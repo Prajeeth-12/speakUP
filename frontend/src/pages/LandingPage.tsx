@@ -10,7 +10,7 @@ const LandingPage: React.FC = () => {
     { icon: Search, title: 'Resource Discovery', desc: 'Curated learning resources based on your specific weak areas.', color: '#10B981' },
     { icon: Mic, title: 'Voice-First Interface', desc: 'Natural speech-to-speech interviews powered by Deepgram.', color: '#F97316' },
     { icon: BarChart3, title: 'Evidence-Grounded Scores', desc: 'Every score traces back to specific transcript turns.', color: '#3B82F6' },
-    { icon: Shield, title: 'Secure Exam Portal', desc: 'Formal coding assessments with SEB lockdown and auto-scoring.', color: '#22C55E' },
+    { icon: Shield, title: 'Resume Claim Audit', desc: 'Verifies claimed projects and skills against live interview answers.', color: '#22C55E' },
   ];
 
   return (
@@ -30,7 +30,7 @@ const LandingPage: React.FC = () => {
             <span className="text-[#DC2626]">Powered by Multimodal AI</span>
           </h1>
           <p className="text-base sm:text-lg text-[#4B5563] max-w-2xl mx-auto mb-8 leading-relaxed font-normal">
-            Adaptive speech-to-speech voice interviews, lockdown coding arena assessments, and granular faculty evaluation scorecards.
+            Adaptive live AI voice interviews, resume claim verification, and granular faculty readiness scorecards.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link to="/login"
@@ -54,7 +54,7 @@ const LandingPage: React.FC = () => {
               <span className="text-xs font-bold text-[#92400E] uppercase tracking-wider">Comprehensive Assessment Suite</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-[#111827] mb-3">Engineered for Placement Excellence</h2>
-            <p className="text-[#6B7280] max-w-xl mx-auto">From real-time adaptive conversational interviews to lockdown technical coding tests.</p>
+            <p className="text-[#6B7280] max-w-xl mx-auto">Real-time adaptive voice interviews paired with structured student readiness analytics.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {features.map(({ icon: Icon, title, desc, color }) => (
@@ -74,7 +74,7 @@ const LandingPage: React.FC = () => {
       <section className="py-16 px-4 bg-[#111827]">
         <div className="max-w-2xl mx-auto text-center">
           <h2 className="text-3xl font-black text-white mb-4">Ready for your upcoming campus drive?</h2>
-          <p className="text-gray-400 mb-8 text-sm">Join St. Joseph's students practicing with realistic AI mock sessions and timed coding challenges.</p>
+          <p className="text-gray-400 mb-8 text-sm">Join St. Joseph's students practicing with realistic AI voice mock interviews and readiness feedback.</p>
           <Link to="/login"
             className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-sm transition-all shadow-lg">
             Access Candidate Portal <ArrowRight size={16} />

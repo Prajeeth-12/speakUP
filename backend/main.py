@@ -15,8 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-# Pydantic imports
-from backend.api.code_execution_api import create_code_execution_api
+# Core imports
 
 # Ensure parent directory is in sys.path so 'import backend' works seamlessly
 _current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -63,24 +62,16 @@ from backend.api.speech_api import create_speech_api
 from backend.middleware import SessionSavingMiddleware
 from backend.services import get_rate_limiter, get_session_registry, initialize_services
 
-# Team-B feature routers (coding platform, exam portal, resume, rubric)
+# Institutional & candidate assessment routers (voice interview, resumes, rubric)
 try:
-    from backend.api.code_execution_api import create_code_execution_api
-    from backend.api.code_review import router as code_review_router
-    from backend.api.drafts import router as drafts_router
     from backend.api.evaluations import router as evaluations_router
-    from backend.api.exams import router as exams_router
-    from backend.api.execution import router as execution_router
-    from backend.api.probing import router as probing_router
-    from backend.api.questions import router as questions_router
     from backend.api.resumes import router as resumes_router
 
-    # sessions_router omitted — uses dormant session.py model that conflicts with core.py InterviewSession
     from backend.database import init_db
     _TEAM_B_ROUTES_AVAILABLE = True
 except Exception as _e:
     import logging as _log
-    _log.getLogger(__name__).warning(f"Team-B routes not loaded: {_e}")
+    _log.getLogger(__name__).warning(f"Assessment routes not loaded: {_e}")
     _TEAM_B_ROUTES_AVAILABLE = False
 
 # Enhanced Azure-compatible logging setup
@@ -242,20 +233,11 @@ logger.info("Interview WebSocket route registered (/ws/interview/{session_id})")
 
 create_institutional_api(app)
 
-# Register team-B platform routers
+# Register assessment routers (resume claims, rubric evaluations)
 if _TEAM_B_ROUTES_AVAILABLE:
-    create_code_execution_api(app)  # Santhosh's full Judge0 impl (/api/code/*)
-    # auth_b_router omitted — superseded by Cognito auth_api (/auth/*)
-    app.include_router(drafts_router)
-    app.include_router(execution_router)
-    app.include_router(probing_router)
-    app.include_router(code_review_router)
     app.include_router(resumes_router)
-    app.include_router(questions_router)
-    app.include_router(questions_router, prefix="/questions")  # alias for frontend direct calls
-    app.include_router(exams_router)
     app.include_router(evaluations_router)
-    logger.info("Team-B platform routes registered (coding, exams, resume, rubric, questions)")
+    logger.info("Assessment routes registered (resumes, rubric evaluations)")
 
 api_key = os.environ.get("GOOGLE_API_KEY", "MISSING_API_KEY")
 

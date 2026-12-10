@@ -1,4 +1,4 @@
-# Core 12-table schema
+# Core interview schema
 from backend.models.core import (
     CandidateAnswer,
     CandidateProfile,
@@ -15,9 +15,8 @@ from backend.models.core import (
 from backend.models.core import (
     InterviewSession as CoreInterviewSession,
 )
-from backend.models.draft import Draft
 
-# V4 institutional models
+# Institutional models
 from backend.models.institutional import (
     Cohort,
     CohortMember,
@@ -25,5 +24,3 @@ from backend.models.institutional import (
     Organization,
     PlacementDrive,
 )
-from backend.models.session import CodingInterviewSession, SessionStage
-from backend.models.user import User, UserRole

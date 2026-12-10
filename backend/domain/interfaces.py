@@ -1,0 +1,26 @@
+"""Clean Python interfaces (ABCs/Protocols) separating business logic from external SDKs."""
+
+from typing import Any, Protocol
+
+
+class ISessionStateStore(Protocol):
+    """Stores active interview state & turn history for fast reconnect recovery."""
+
+    async def save_turn(self, session_id: str, turn: dict[str, Any]) -> None: ...
+    async def get_turns_since(self, session_id: str, last_turn_index: int) -> list[dict[str, Any]]: ...
+    async def get_state(self, session_id: str) -> dict[str, Any] | None: ...
+    async def save_state(self, session_id: str, state: dict[str, Any]) -> None: ...
+
+
+class IEventQueue(Protocol):
+    """Queue interface for async post-interview evaluation jobs."""
+
+    async def enqueue_evaluation(self, session_id: str, payload: dict[str, Any]) -> str: ...
+
+
+class IAnalyticsCache(Protocol):
+    """Short-TTL cache interface for precomputed cohort analytics."""
+
+    async def get(self, key: str) -> Any | None: ...
+    async def set(self, key: str, value: Any, ttl_seconds: int = 60) -> None: ...
+    async def invalidate_prefix(self, prefix: str) -> None: ...

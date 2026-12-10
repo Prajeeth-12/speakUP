@@ -12,7 +12,6 @@ from sqlalchemy.orm import declarative_base
 from .db_manager import DatabaseManager
 
 _db_url = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./project08.db")
-_qb_url = os.getenv("QUESTION_BANK_DATABASE_URL", "")
 
 _is_postgres = _db_url.startswith("postgresql")
 DB_DRIVER = "postgresql" if _is_postgres else "sqlite"  # exposed for health checks
@@ -27,13 +26,6 @@ _AsyncSessionLocal = async_sessionmaker(
 )
 AsyncSessionLocal = _AsyncSessionLocal
 
-_qb_engine = create_async_engine(_qb_url, echo=False, pool_pre_ping=True) if _qb_url else None
-_QuestionBankSessionLocal = (
-    async_sessionmaker(bind=_qb_engine, class_=AsyncSession,
-                       expire_on_commit=False, autoflush=False)
-    if _qb_engine else None
-)
-
 Base = declarative_base()
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -46,16 +38,6 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             raise
         finally:
             await session.close()
-
-async def get_question_bank_db() -> AsyncGenerator[AsyncSession | None, None]:
-    if _QuestionBankSessionLocal is None:
-        yield None
-        return
-    try:
-        async with _QuestionBankSessionLocal() as session:
-            yield session
-    except Exception:
-        yield None
 
 async def init_db() -> None:
     async with _engine.begin() as conn:
@@ -97,12 +79,6 @@ async def init_db() -> None:
         await conn.execute(text(
             "CREATE INDEX IF NOT EXISTS ix_scorecard_user ON candidate_scorecards(user_id)"
         ))
-        # Add difficulty to formal_exams if missing (Alembic-free migration)
-        try:
-            await conn.execute(text("ALTER TABLE formal_exams ADD COLUMN difficulty VARCHAR(50) DEFAULT 'medium'"))
-        except Exception:
-            pass  # Column already exists
-
         # Add topic_focus / question_count to placement_drives if missing
         try:
             await conn.execute(text("ALTER TABLE placement_drives ADD COLUMN topic_focus TEXT DEFAULT ''"))
@@ -114,4 +90,4 @@ async def init_db() -> None:
             pass  # Column already exists
 
 
-__all__ = ["AsyncSessionLocal", "Base", "DatabaseManager", "get_db", "get_question_bank_db", "init_db"]
+__all__ = ["AsyncSessionLocal", "Base", "DatabaseManager", "get_db", "init_db"]

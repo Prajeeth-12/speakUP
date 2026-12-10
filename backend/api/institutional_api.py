@@ -19,19 +19,13 @@ Endpoints:
     POST /orgs/{org_id}/drives/{id}/allocate/csv bulk allocate via CSV upload
     GET  /orgs/{org_id}/drives/{id}/results    drive results/scores per candidate
 
-  Exam Assignment (Formal Coding Tests)
-    GET  /orgs/{org_id}/exams                  list all exams
-    POST /orgs/{org_id}/exams/{id}/assign      assign exam to users (by IDs, emails, or cohorts)
-    GET  /orgs/{org_id}/exams/{id}/assignments list exam assignments with scores & status
-    POST /orgs/{org_id}/exams/{id}/assign/csv  bulk assign via CSV upload
-
   Faculty Analytics
     GET  /orgs/{org_id}/analytics/summary      global KPIs (total assigned, attended, avg scores)
     GET  /orgs/{org_id}/analytics/overview     cohort-level performance
     GET  /orgs/{org_id}/analytics/candidates   per-candidate summary
 
   Candidate-Facing
-    GET  /me/assignments                       candidate's assigned exams & interviews
+    GET  /me/assignments                       candidate's assigned AI interviews
 """
 
 import csv
@@ -524,179 +518,16 @@ async def get_drive_results(org_id: str, drive_id: str, user: dict = require_rol
         raise HTTPException(status_code=500, detail="Failed to fetch drive results")
 
 
-# ── Exam Assignment (Formal Coding Tests) ────────────────────────────────
-
-class OrgExamCreateRequest(BaseModel):
-    title: str
-    description: str = "Formal Scheduled Coding Examination"
-    duration_minutes: int = 60
-    difficulty: str = "medium"
-    seb_required: bool = True
-    max_infractions: int = 3
-    question_ids: list[str | int] = []
-
-
-@router.post("/{org_id}/exams/create")
-async def create_exam_for_org(
-    org_id: str,
-    req: OrgExamCreateRequest,
-    user: dict = require_role("admin", "faculty"),
-):
-    """Admin creates a formal exam scoped to an org.
-
-    Note: formal_exams are global resources (no org_id column).
-    The org_id URL parameter serves as RBAC context only — it ensures
-    the caller is authenticated as admin/faculty of an org.
-    All admins share the same exam pool; org-scoping is via exam_assignments.
-    """
-    from backend.api.exams import CreateExamRequest, create_exam
-    body = CreateExamRequest(
-        title=req.title,
-        description=req.description,
-        duration_minutes=req.duration_minutes,
-        difficulty=req.difficulty,
-        seb_required=req.seb_required,
-        max_infractions=req.max_infractions,
-        question_ids=[str(q) for q in req.question_ids],
-    )
-    async with _db() as db:
-        return await create_exam(body, db, user)
-
-
-@router.get("/{org_id}/exams")
-async def list_exams(org_id: str, user: dict = require_role("admin", "faculty")):
-    try:
-        from sqlalchemy import text
-        async with _db() as db:
-            r = await db.execute(text("""
-                SELECT fe.id, fe.title, fe.description, fe.duration_minutes,
-                       fe.difficulty, fe.seb_required, fe.max_infractions, fe.is_active, fe.created_at,
-                       COUNT(ea.id) AS assigned_count,
-                       COUNT(CASE WHEN ea.status = 'completed' THEN 1 END) AS completed_count,
-                       ROUND(AVG(CASE WHEN ea.status = 'completed' THEN eat.score END), 1) AS avg_score
-                FROM formal_exams fe
-                LEFT JOIN exam_assignments ea ON ea.exam_id::text = fe.id::text
-                LEFT JOIN exam_attempts eat ON eat.exam_id::text = fe.id::text AND eat.candidate_id::text = ea.user_id::text
-                GROUP BY fe.id, fe.title, fe.description, fe.duration_minutes, fe.difficulty, fe.seb_required, fe.max_infractions, fe.is_active, fe.created_at
-                ORDER BY fe.created_at DESC
-            """))
-            return [dict(row) for row in r.mappings().fetchall()]
-    except Exception as e:
-        logger.error(f"list_exams failed: {type(e).__name__}: {e}")
-        raise HTTPException(status_code=500, detail="Failed to list exams")
-
-
-@router.post("/{org_id}/exams/{exam_id}/assign")
-async def assign_exam(
-    org_id: str, exam_id: str,
-    body: ExamAssignRequest,
-    user: dict = require_role("admin", "faculty"),
-):
-    try:
-        from sqlalchemy import text
-        async with _db() as db:
-            resolved, not_found = await _resolve_user_ids(db, body.user_ids, body.emails, body.cohort_ids)
-            assigned = 0
-            for uid in resolved:
-                try:
-                    existing = await db.execute(text("""
-                        SELECT id FROM exam_assignments WHERE exam_id::text = :eid AND user_id::text = :uid
-                    """), {"eid": str(exam_id), "uid": str(uid)})
-                    if not existing.fetchone():
-                        await db.execute(text("""
-                            INSERT INTO exam_assignments (id, exam_id, user_id, status, deadline, assigned_at)
-                            VALUES (:id, :exam_id, :user_id, 'pending', :deadline, CURRENT_TIMESTAMP)
-                        """), {"id": str(uuid.uuid4()), "exam_id": str(exam_id), "user_id": str(uid), "deadline": body.deadline})
-                        assigned += 1
-                except Exception as ex:
-                    logger.warning(f"Error assigning candidate {uid}: {ex}")
-            await db.commit()
-            return {"assigned": assigned, "skipped": len(resolved) - assigned, "not_found_emails": not_found}
-    except Exception as e:
-        logger.error(f"assign_exam failed: {type(e).__name__}: {e}")
-        raise HTTPException(status_code=500, detail="Failed to assign exam")
-
-
-@router.get("/{org_id}/exams/{exam_id}/assignments")
-async def get_exam_assignments(
-    org_id: str, exam_id: str,
-    user: dict = require_role("admin", "faculty"),
-):
-    """List exam assignments with test scores, infraction strikes, and submission timestamps."""
-    try:
-        from sqlalchemy import text
-        async with _db() as db:
-            r = await db.execute(text("""
-                SELECT pu.id AS user_id, pu.name, pu.email,
-                       ea.status, ea.deadline, ea.assigned_at, ea.completed_at,
-                       eat.score, eat.infraction_count, eat.status AS attempt_status, eat.submitted_at
-                FROM exam_assignments ea
-                JOIN platform_users pu ON pu.id::text = ea.user_id::text
-                LEFT JOIN exam_attempts eat ON eat.exam_id::text = ea.exam_id::text AND eat.candidate_id::text = pu.id::text
-                WHERE ea.exam_id::text = :exam_id
-                ORDER BY ea.assigned_at DESC
-            """), {"exam_id": str(exam_id)})
-            return [dict(row) for row in r.mappings().fetchall()]
-    except Exception as e:
-        logger.error(f"get_exam_assignments failed: {type(e).__name__}: {e}")
-        raise HTTPException(status_code=500, detail="Failed to fetch exam assignments")
-
-
-@router.post("/{org_id}/exams/{exam_id}/assign/csv")
-async def assign_exam_csv(
-    org_id: str, exam_id: str,
-    file: UploadFile = File(...),
-    user: dict = require_role("admin", "faculty"),
-):
-    """Bulk assign exam via CSV upload."""
-    try:
-        content = (await file.read()).decode("utf-8-sig")
-        reader = csv.DictReader(io.StringIO(content))
-        emails = []
-        if reader.fieldnames and "email" in [f.lower().strip() for f in reader.fieldnames]:
-            email_col = next(f for f in reader.fieldnames if f.lower().strip() == "email")
-            for row in reader:
-                val = row.get(email_col, "").strip()
-                if val and "@" in val:
-                    emails.append(val)
-        else:
-            reader2 = csv.reader(io.StringIO(content))
-            for row in reader2:
-                if row and "@" in row[0].strip():
-                    emails.append(row[0].strip())
-
-        if not emails:
-            raise HTTPException(status_code=400, detail="No valid emails found in CSV")
-
-        body = ExamAssignRequest(emails=emails)
-        return await assign_exam(org_id, exam_id, body, user)
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"assign_exam_csv failed: {type(e).__name__}: {e}")
-        raise HTTPException(status_code=500, detail="Failed to process CSV")
-
-
 # ── Faculty Analytics ─────────────────────────────────────────────────────
 
 @router.get("/{org_id}/analytics/summary")
 async def analytics_summary(org_id: str, user: dict = require_role("admin", "faculty")):
-    """Global KPIs: total tests assigned, attended/completed, completion rate, avg scores."""
+    """Global KPIs: total interviews assigned, attended/completed, completion rate, avg scores."""
     org_id = _normalize_org_id(org_id)
     try:
         from sqlalchemy import text
         async with _db() as db:
             await _ensure_default_org(db, org_id)
-            exam_stats = await db.execute(text("""
-                SELECT
-                    COUNT(ea.id) AS total_assigned_exams,
-                    COUNT(CASE WHEN ea.status = 'completed' THEN 1 END) AS total_completed_exams,
-                    ROUND(AVG(CASE WHEN ea.status = 'completed' THEN eat.score END), 1) AS avg_exam_score
-                FROM exam_assignments ea
-                LEFT JOIN exam_attempts eat ON eat.exam_id::text = ea.exam_id::text AND eat.candidate_id::text = ea.user_id::text
-            """))
-            es = dict(exam_stats.mappings().fetchone() or {})
-
             drive_stats = await db.execute(text("""
                 SELECT
                     COUNT(da.id) AS total_allocated_interviews,
@@ -708,15 +539,14 @@ async def analytics_summary(org_id: str, user: dict = require_role("admin", "fac
             """))
             ds = dict(drive_stats.mappings().fetchone() or {})
 
-            total_assigned = (es.get("total_assigned_exams") or 0) + (ds.get("total_allocated_interviews") or 0)
-            total_completed = (es.get("total_completed_exams") or 0) + (ds.get("total_completed_interviews") or 0)
+            total_assigned = ds.get("total_allocated_interviews") or 0
+            total_completed = ds.get("total_completed_interviews") or 0
             completion_rate = round((total_completed / total_assigned * 100), 1) if total_assigned > 0 else 0.0
 
             return {
                 "total_assigned": total_assigned,
                 "total_completed": total_completed,
                 "completion_rate": completion_rate,
-                "exams": es,
                 "interviews": ds,
             }
     except Exception as e:
@@ -760,7 +590,7 @@ async def analytics_candidates(
     cohort_id: str | None = None,
     user: dict = require_role("admin", "faculty"),
 ):
-    """Per-candidate performance summary across both coding exams and interview drives."""
+    """Per-candidate performance summary across AI interview drives."""
     org_id = _normalize_org_id(org_id)
     try:
         from sqlalchemy import text
@@ -782,20 +612,15 @@ async def analytics_candidates(
                     ROUND(AVG(cs.overall_score), 2) AS avg_interview_score,
                     ROUND(AVG(cs.readiness_score), 1) AS avg_readiness,
                     MAX(cs.rubric_band) AS best_band,
-                    COUNT(DISTINCT ea.id) AS total_exams_assigned,
-                    COUNT(DISTINCT CASE WHEN ea.status = 'completed' THEN ea.id END) AS total_exams_done,
-                    ROUND(AVG(CASE WHEN ea.status = 'completed' THEN eat.score END), 1) AS avg_exam_score,
                     MAX(da.completed_at) AS last_activity_at
                 FROM platform_users pu
                 LEFT JOIN cohort_members cm ON cm.user_id::text = pu.id::text
                 LEFT JOIN cohorts c ON c.id::text = cm.cohort_id::text AND c.org_id::text = :org_id
                 LEFT JOIN drive_allocations da ON da.user_id::text = pu.id::text
                 LEFT JOIN candidate_scorecards cs ON cs.user_id::text = pu.id::text
-                LEFT JOIN exam_assignments ea ON ea.user_id::text = pu.id::text
-                LEFT JOIN exam_attempts eat ON eat.exam_id::text = ea.exam_id::text AND eat.candidate_id::text = pu.id::text
                 WHERE pu.role = 'candidate' {cohort_filter}
                 GROUP BY pu.id, pu.name, pu.email
-                ORDER BY avg_readiness DESC NULLS LAST, avg_exam_score DESC NULLS LAST
+                ORDER BY avg_readiness DESC NULLS LAST
             """), params)
             return [
                 {
@@ -807,9 +632,6 @@ async def analytics_candidates(
                     "avg_interview_score": row["avg_interview_score"],
                     "avg_readiness": row["avg_readiness"],
                     "best_band": row["best_band"],
-                    "total_exams_assigned": row["total_exams_assigned"],
-                    "total_exams_done": row["total_exams_done"],
-                    "avg_exam_score": row["avg_exam_score"],
                     "last_activity_at": str(row["last_activity_at"]) if row["last_activity_at"] else None,
                 }
                 for row in r.mappings().fetchall()
@@ -826,7 +648,7 @@ me_router = APIRouter(prefix="/me", tags=["candidate-assignments"])
 
 @me_router.get("/assignments")
 async def get_my_assignments(user: dict = Depends(get_current_user)):
-    """Return logged-in candidate's interview + exam assignments."""
+    """Return logged-in candidate's assigned AI interviews."""
     try:
         from sqlalchemy import text
         async with _db() as db:
@@ -847,19 +669,7 @@ async def get_my_assignments(user: dict = Depends(get_current_user)):
             """), {"uid": str(uid), "uemail": str(uemail)})
             interviews = [dict(r) for r in interviews_q.mappings().fetchall()]
 
-            exams_q = await db.execute(text("""
-                SELECT ea.id, ea.status, ea.exam_id, ea.deadline,
-                       fe.title, fe.description, fe.duration_minutes, fe.max_infractions,
-                       eat.score, eat.status AS attempt_status
-                FROM exam_assignments ea
-                LEFT JOIN formal_exams fe ON fe.id::text = ea.exam_id::text
-                LEFT JOIN exam_attempts eat ON eat.exam_id::text = ea.exam_id::text AND (eat.candidate_id::text = ea.user_id::text OR eat.candidate_id::text = :uid)
-                WHERE ea.user_id::text = :uid OR ea.user_id::text IN (SELECT id::text FROM platform_users WHERE LOWER(email) = :uemail)
-                ORDER BY ea.deadline DESC NULLS LAST, ea.assigned_at DESC
-            """), {"uid": str(uid), "uemail": str(uemail)})
-            exams = [dict(r) for r in exams_q.mappings().fetchall()]
-
-            return {"interviews": interviews, "exams": exams}
+            return {"interviews": interviews}
     except Exception as e:
         logger.error(f"get_my_assignments failed: {type(e).__name__}: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch assignments")
