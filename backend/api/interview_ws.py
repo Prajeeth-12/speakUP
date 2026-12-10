@@ -5,10 +5,10 @@ Manages interview state machine, streams structured events, supports reconnect.
 
 Events (server → client):
   INTERVIEW_STARTED  {agenda, blueprint_summary}
+  SYNC_TURNS         {turns}                 ← reconnect delta replay
   QUESTION           {turn_id, content, competency, section}
   FOLLOWUP           {turn_id, content}
   STATE_CHANGED      {new_state, section, competency}
-  TOOL_INVOKED       {tool_type, context}      ← V3: when agent invokes coding
   AGENT_STATUS       {status: thinking|deciding}
   INTERVIEW_ENDED    {reason, summary}
   ERROR              {code, message}
@@ -57,6 +57,7 @@ async def interview_ws(
     websocket: WebSocket,
     session_id: str,
     token: str | None = Query(None),
+    last_turn_index: int = Query(-1),
 ):
     """
     Bidirectional WebSocket for a live interview session.
@@ -88,26 +89,35 @@ async def interview_ws(
         return
 
     logger.info(f"WS interview connected: session={session_id}")
+    from backend.infrastructure.cache import get_session_store
+    session_store = get_session_store()
 
-    # Send interview started event
+    # Send interview started event (or replay missed turns on reconnect)
     try:
-        intro = session_manager.get_interviewer_introduction()
-        await _safe_send(websocket, {
-            "type": "INTERVIEW_STARTED",
-            "session_id": session_id,
-            "agenda": intro or "Welcome to your AI interview. I'll ask you a series of questions.",
-        })
-
-        # Send first question from the agent
-        await _safe_send(websocket, {"type": "AGENT_STATUS", "status": "thinking"})
-        first_response = await asyncio.to_thread(session_manager.process_message, "")
-        if first_response:
+        if last_turn_index >= 0:
+            missed = await session_store.get_turns_since(session_id, last_turn_index)
+            if missed:
+                await _safe_send(websocket, {"type": "SYNC_TURNS", "turns": missed})
+        else:
+            intro = session_manager.get_interviewer_introduction()
             await _safe_send(websocket, {
-                "type": "QUESTION",
-                "turn_id": str(uuid.uuid4()),
-                "content": first_response.get("content", ""),
-                "question_type": first_response.get("response_type", "question"),
+                "type": "INTERVIEW_STARTED",
+                "session_id": session_id,
+                "agenda": intro or "Welcome to your AI interview. I'll ask you a series of questions.",
             })
+
+            # Send first question from the agent
+            await _safe_send(websocket, {"type": "AGENT_STATUS", "status": "thinking"})
+            first_response = await asyncio.to_thread(session_manager.process_message, "")
+            if first_response:
+                content = first_response.get("content", "")
+                await session_store.save_turn(session_id, {"turn_index": 0, "speaker": "ai", "text": content})
+                await _safe_send(websocket, {
+                    "type": "QUESTION",
+                    "turn_id": str(uuid.uuid4()),
+                    "content": content,
+                    "question_type": first_response.get("response_type", "question"),
+                })
     except Exception as e:
         logger.error(f"WS intro failed: {type(e).__name__}")
 

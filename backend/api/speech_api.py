@@ -465,15 +465,20 @@ def create_speech_api(app):
     async def _handle_deepgram_polly_stream(
         websocket: WebSocket,
         token: str | None = None,
-        session_id: str | None = None
+        session_id: str | None = None,
+        last_turn_index: int = -1,
     ):
         """
-        Interview voice stream: Deepgram STT → LLM → Amazon Polly TTS.
-        Browser sends raw PCM16 audio, receives transcript events + PCM audio chunks.
-        Same event protocol as the previous Gemini Live handler so the frontend
-        needs zero changes.
+        Interview voice stream: Deepgram STT → LLM → Deepgram/Polly TTS.
+        Supports reconnect delta sync via last_turn_index and logs per-turn latency.
         """
+        import time as _time
+        from backend.infrastructure.cache import get_session_store
+        from backend.services.interview import AdaptiveDepthEngine, split_sentences_for_tts
+
         await websocket.accept()
+        session_store = get_session_store()
+        depth_engine = AdaptiveDepthEngine()
 
         if not _DEEPGRAM_AVAILABLE:
             await websocket.send_json({"type": "error", "error": "deepgram-sdk not installed"})
@@ -574,16 +579,26 @@ def create_speech_api(app):
             except Exception:
                 pass
 
-        # ── Task: LLM + Polly for each final transcript ──
+        # ── Task: LLM + TTS for each final transcript ──
+
+        turn_counter = [0]
+        if session_id and last_turn_index >= 0:
+            missed = await session_store.get_turns_since(session_id, last_turn_index)
+            if missed:
+                turn_counter[0] = max(int(t.get("turn_index", 0)) for t in missed) + 1
+                await ws_send_queue.put({"type": "sync_turns", "turns": missed})
 
         async def llm_tts_processor():
-            # Speak the opening question immediately on connect
-            if session_manager:
+            # Speak the opening question immediately on connect (skip if reconnecting mid-session)
+            if session_manager and last_turn_index < 0:
                 try:
                     await asyncio.sleep(0.5)  # let AudioContext unlock in browser
                     intro_result = await asyncio.to_thread(session_manager.process_message, "")
                     intro_text = intro_result.get("content", "") if isinstance(intro_result, dict) else str(intro_result)
                     if intro_text:
+                        idx = turn_counter[0]
+                        turn_counter[0] += 1
+                        await session_store.save_turn(session_id or "", {"turn_index": idx, "speaker": "ai", "text": intro_text})
                         await _speak(intro_text)
                 except Exception as e:
                     logger.warning(f"Could not generate opening question: {e}")
@@ -594,6 +609,13 @@ def create_speech_api(app):
                     continue
 
                 logger.info(f"🎤 User said: '{transcript[:80]}'")
+                t_start = _time.perf_counter()
+
+                user_idx = turn_counter[0]
+                turn_counter[0] += 1
+                await session_store.save_turn(session_id or "", {"turn_index": user_idx, "speaker": "student", "text": transcript})
+                depth_signal = depth_engine.evaluate_answer("technical", transcript)
+                await session_store.save_state(session_id or "", {"last_turn_index": user_idx, "difficulty_tier": depth_signal.difficulty_tier})
 
                 # Record user turn for coach agent
                 if session_manager:
@@ -620,10 +642,16 @@ def create_speech_api(app):
                 if not ai_text:
                     continue
 
+                llm_ms = int((_time.perf_counter() - t_start) * 1000)
+                ai_idx = turn_counter[0]
+                turn_counter[0] += 1
+                await session_store.save_turn(session_id or "", {"turn_index": ai_idx, "speaker": "ai", "text": ai_text, "llm_ms": llm_ms})
+
                 # Send full text to browser immediately (display before audio starts)
                 await ws_send_queue.put({
                     "type": "transcript", "role": "assistant",
-                    "text": ai_text, "is_final": True
+                    "text": ai_text, "is_final": True,
+                    "turn_index": ai_idx, "llm_ms": llm_ms,
                 })
 
                 # Record assistant turn for coach
@@ -633,14 +661,20 @@ def create_speech_api(app):
                     except Exception:
                         pass
 
-                await _speak(ai_text)
+                await _speak(ai_text, t_start=t_start, llm_ms=llm_ms)
 
-        async def _speak(text: str):
-            """Stream PCM chunks from Deepgram TTS to browser as they arrive."""
+        async def _speak(text: str, t_start: float | None = None, llm_ms: int = 0):
+            """Stream PCM chunks sentence-by-sentence from Deepgram TTS for low first-audio latency."""
             try:
-                async for chunk_bytes in deepgram_tts_stream(text):
-                    chunk_b64 = base64.b64encode(chunk_bytes).decode()
-                    await ws_send_queue.put({"type": "audio", "data": chunk_b64})
+                first_audio_logged = False
+                for sentence in split_sentences_for_tts(text):
+                    async for chunk_bytes in deepgram_tts_stream(sentence):
+                        if not first_audio_logged and t_start is not None:
+                            ttfa_ms = int((_time.perf_counter() - t_start) * 1000)
+                            logger.info(f"🔊 Turn latency: llm={llm_ms}ms, first_audio={ttfa_ms}ms")
+                            first_audio_logged = True
+                        chunk_b64 = base64.b64encode(chunk_bytes).decode()
+                        await ws_send_queue.put({"type": "audio", "data": chunk_b64})
                 await ws_send_queue.put({"type": "turn_ended", "stop_reason": "END_TURN"})
             except Exception as e:
                 logger.error(f"Deepgram TTS error: {e}")
@@ -706,10 +740,11 @@ def create_speech_api(app):
     async def websocket_stream_endpoint(
         websocket: WebSocket,
         token: str | None = Query(None, description="Optional JWT token for authentication"),
-        session_id: str | None = Query(None, description="Optional session ID for linking speech tasks")
+        session_id: str | None = Query(None, description="Optional session ID for linking speech tasks"),
+        last_turn_index: int = Query(-1, description="Last received turn index for reconnect delta sync"),
     ):
-        """Primary interview voice stream: Deepgram STT → LLM → Polly TTS."""
-        await _handle_deepgram_polly_stream(websocket, token, session_id)
+        """Primary interview voice stream: Deepgram STT → LLM → Deepgram TTS."""
+        await _handle_deepgram_polly_stream(websocket, token, session_id, last_turn_index)
 
     @router.post("/api/text-to-speech")
     async def text_to_speech(

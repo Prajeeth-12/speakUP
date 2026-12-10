@@ -246,10 +246,16 @@ class AgentSessionManager:
         # Generate real interviewer response via LLM (text-path fallback)
         try:
             from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+            from backend.services.interview import build_bounded_context
+
             llm = self.llm_service.get_llm()
             system_prompt = self._get_interviewer().get_system_prompt()
+            summary, recent_history = build_bounded_context(self.conversation_history, recent_limit=6)
+            if summary:
+                system_prompt += f"\n\nEARLIER CONVERSATION SUMMARY:\n{summary}"
+
             lc_messages = [SystemMessage(content=system_prompt)]
-            for msg in self.conversation_history:
+            for msg in recent_history:
                 role = msg.get("role", "user")
                 text = msg.get("content", "")
                 if isinstance(text, dict):
