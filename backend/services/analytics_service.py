@@ -83,3 +83,38 @@ class AnalyticsService:
             }
             for r in res.mappings().fetchall()
         ]
+
+    async def record_evaluation_completed(
+        self,
+        user_id: str,
+        dimension_breakdown: list[dict[str, Any]],
+    ) -> int:
+        """Update CohortDimensionRollup for the student's cohorts and clear heatmap cache."""
+        if not dimension_breakdown:
+            return 0
+
+        cohorts_res = await self.db.execute(
+            text("""
+                SELECT c.id, c.org_id
+                FROM cohort_members cm
+                JOIN cohorts c ON c.id::text = cm.cohort_id::text
+                WHERE cm.user_id::text = :uid
+            """),
+            {"uid": str(user_id)},
+        )
+        cohort_rows = cohorts_res.fetchall()
+        updated = 0
+        for cohort_id, org_id in cohort_rows:
+            for dim in dimension_breakdown:
+                name = str(dim.get("name", "")).strip()
+                if not name:
+                    continue
+                await self.repo.upsert_dimension_rollup(
+                    org_id=uuid.UUID(str(org_id)),
+                    cohort_id=uuid.UUID(str(cohort_id)),
+                    dimension_name=name,
+                    new_score=float(dim.get("score", 0.0)),
+                )
+                updated += 1
+            await self.cache.invalidate_prefix(f"analytics:{org_id}:")
+        return updated

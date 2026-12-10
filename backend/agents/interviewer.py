@@ -74,10 +74,21 @@ class InterviewerAgent:
             self._setup_time_callbacks()
 
         self.state = InterviewState()
+        self.current_depth_hint: str = "probe_deeper"
 
         self.event_bus.subscribe(EventType.SESSION_START, self._handle_session_start)
         self.event_bus.subscribe(EventType.SESSION_END, self._handle_session_end)
         self.event_bus.subscribe(EventType.SESSION_RESET, self._handle_session_reset)
+
+    def apply_depth_signal(self, signal) -> None:
+        """Update session difficulty & pacing hint from AdaptiveDepthEngine without altering prompt templates."""
+        tier_map = {"L1": "easy", "L2": "medium", "L3": "hard"}
+        tier = getattr(signal, "difficulty_tier", None)
+        if tier in tier_map:
+            self.difficulty_level = tier_map[tier]
+        hint = getattr(signal, "recommendation", None)
+        if hint:
+            self.current_depth_hint = hint
 
     # ------------------------------------------------------------------
     # System prompt — this is what Nova Sonic receives as its instructions

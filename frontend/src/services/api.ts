@@ -42,7 +42,7 @@ export interface InterviewStartRequest {
 
 // Speech recognition types
 export interface SpeechTranscriptionEvent {
-  type: 'transcript' | 'error' | 'connected' | 'speech_started' | 'utterance_end' | 'audio' | 'turn_ended' | 'renewed' | 'interview_ending';
+  type: 'transcript' | 'error' | 'connected' | 'speech_started' | 'utterance_end' | 'audio' | 'turn_ended' | 'renewed' | 'interview_ending' | 'sync_turns' | 'turn_metrics';
   text?: string;
   is_final?: boolean;
   error?: string;
@@ -50,11 +50,16 @@ export interface SpeechTranscriptionEvent {
   timestamp?: string | number;
   event_time?: string;
   last_spoken_at?: number;
-  data?: string; // base64 audio chunk from Amazon Nova 2 Sonic / Gemini Live
+  data?: string; // base64 audio chunk
   role?: 'user' | 'assistant';
   stop_reason?: string;
   engine?: string;
   state?: any;
+  turn_index?: number;
+  turns?: Array<{ turn_index: number; speaker: string; text: string }>;
+  llm_ms?: number;
+  ttfa_ms?: number;
+  difficulty_tier?: string;
 }
 
 export interface StreamingSpeechOptions {
@@ -69,6 +74,8 @@ export interface StreamingSpeechOptions {
   onTurnEnded?: (stopReason: string) => void;
   onInterviewEnding?: (state?: any) => void;
   onUserSpeaking?: (isSpeaking: boolean) => void;
+  onSyncTurns?: (turns: Array<{ turn_index: number; speaker: string; text: string }>) => void;
+  onTurnMetrics?: (metrics: { turn_index: number; llm_ms: number; ttfa_ms: number; difficulty_tier?: string }) => void;
 }
 
 export class StreamingSpeechRecognition {
@@ -81,6 +88,9 @@ export class StreamingSpeechRecognition {
   private options: StreamingSpeechOptions;
   private isMuted: boolean = false;
   private keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+  private reconnectAttempts: number = 0;
+  private lastTurnIndex: number = -1;
+  private manuallyStopped: boolean = false;
 
   constructor(options: StreamingSpeechOptions) {
     this.options = options;
@@ -110,6 +120,7 @@ export class StreamingSpeechRecognition {
   }
 
   async start(): Promise<void> {
+    this.manuallyStopped = false;
     try {
       // Get microphone access with acoustic echo cancellation
       this.mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -133,6 +144,7 @@ export class StreamingSpeechRecognition {
   }
 
   stop(): void {
+    this.manuallyStopped = true;
     if (this.keepAliveTimer) { clearInterval(this.keepAliveTimer); this.keepAliveTimer = null; }
     // Stop Web Audio processing
     if (this.processor) {
@@ -160,10 +172,15 @@ export class StreamingSpeechRecognition {
 
   private async connectWebSocket(): Promise<void> {
     return new Promise((resolve, reject) => {
-      let wsUrl = `${WS_BASE_URL}/api/speech-to-text/stream`;
+      const params = new URLSearchParams();
       if (this.options.sessionId) {
-        wsUrl += `?session_id=${encodeURIComponent(this.options.sessionId)}`;
+        params.set('session_id', this.options.sessionId);
       }
+      if (this.lastTurnIndex >= 0) {
+        params.set('last_turn_index', String(this.lastTurnIndex));
+      }
+      const query = params.toString();
+      const wsUrl = `${WS_BASE_URL}/api/speech-to-text/stream${query ? `?${query}` : ''}`;
       
       this.ws = new WebSocket(wsUrl);
       this.ws.binaryType = 'arraybuffer';
@@ -171,6 +188,7 @@ export class StreamingSpeechRecognition {
       this.ws.onopen = () => {
         this.isConnected = true;
         this.reconnectAttempts = 0;
+        if (this.keepAliveTimer) clearInterval(this.keepAliveTimer);
         // Keep Deepgram STT alive — send KeepAlive every 5s regardless of mic state
         this.keepAliveTimer = setInterval(() => {
           if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -182,12 +200,23 @@ export class StreamingSpeechRecognition {
       
       this.ws.onclose = (event) => {
         this.isConnected = false;
+        if (this.keepAliveTimer) { clearInterval(this.keepAliveTimer); this.keepAliveTimer = null; }
+        if (!this.manuallyStopped && this.reconnectAttempts < 3 && this.options.sessionId) {
+          this.reconnectAttempts += 1;
+          const delayMs = 1000 * Math.pow(2, this.reconnectAttempts - 1);
+          setTimeout(() => {
+            if (!this.manuallyStopped) {
+              this.connectWebSocket().catch(() => this.options.onDisconnected());
+            }
+          }, delayMs);
+          return;
+        }
         this.options.onDisconnected();
-        console.log('Nova Sonic WebSocket closed:', event);
+        console.log('Voice WebSocket closed:', event);
       };
       
       this.ws.onerror = (event) => {
-        console.error('Nova Sonic WebSocket error:', event);
+        console.error('Voice WebSocket error:', event);
         reject(new Error('WebSocket connection failed'));
       };
       
@@ -197,8 +226,28 @@ export class StreamingSpeechRecognition {
           
           switch (data.type) {
             case 'transcript':
+              if (typeof data.turn_index === 'number' && data.turn_index > this.lastTurnIndex) {
+                this.lastTurnIndex = data.turn_index;
+              }
               if (data.text !== undefined) {
                 this.options.onTranscript(data.text, data.is_final || false, data.role);
+              }
+              break;
+            case 'sync_turns':
+              if (Array.isArray(data.turns) && data.turns.length > 0) {
+                const maxIdx = Math.max(...data.turns.map(t => t.turn_index));
+                if (maxIdx > this.lastTurnIndex) this.lastTurnIndex = maxIdx;
+                this.options.onSyncTurns?.(data.turns);
+              }
+              break;
+            case 'turn_metrics':
+              if (typeof data.turn_index === 'number' && this.options.onTurnMetrics) {
+                this.options.onTurnMetrics({
+                  turn_index: data.turn_index,
+                  llm_ms: data.llm_ms ?? 0,
+                  ttfa_ms: data.ttfa_ms ?? 0,
+                  difficulty_tier: data.difficulty_tier,
+                });
               }
               break;
             case 'audio':

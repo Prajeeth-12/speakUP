@@ -421,6 +421,27 @@ class AgentSessionManager:
                 self.logger.error("Coach agent not available for final summary generation")
                 return None
             summary_result = coach_agent.generate_final_summary_with_resources(self.conversation_history)
+            if isinstance(summary_result, dict) and self.session_config.resume_content:
+                try:
+                    from backend.services.evaluation import audit_claims_against_turns, extract_structured_claims
+                    _, _, claims = extract_structured_claims(self.session_config.resume_content)
+                    turns = [
+                        {"turn_index": i, "speaker": m.get("role", ""), "text": m.get("content", "")}
+                        for i, m in enumerate(self.conversation_history)
+                    ]
+                    audited = audit_claims_against_turns(claims, turns)
+                    summary_result["claim_audit"] = [
+                        {
+                            "claim_text": a.claim_text,
+                            "skill_tag": a.skill_tag,
+                            "status": a.status,
+                            "cited_turn_indices": a.cited_turn_indices,
+                            "rationale": a.rationale,
+                        }
+                        for a in audited
+                    ]
+                except Exception as audit_err:
+                    self.logger.debug(f"Post-interview claim audit skipped: {audit_err}")
             return summary_result
         except Exception as e:
             self.logger.exception(f"Exception in _generate_final_coaching_summary: {e}")

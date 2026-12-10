@@ -81,6 +81,24 @@ def create_file_processing_api(app):
                     logger.warning(f"RAG pipeline failed (non-fatal): {type(e).__name__}")
 
             logger.info("Successfully processed resume file")  # no filename in logs (PII)
+            try:
+                from backend.database import AsyncSessionLocal
+                from backend.repositories import ResumeRepository
+                from backend.services.evaluation import extract_structured_claims
+                parsed_skills, parsed_projects, parsed_claims = extract_structured_claims(validated_text)
+                if parsed_claims or parsed_skills:
+                    async with AsyncSessionLocal() as db:
+                        await ResumeRepository(db).save_parsed_resume(
+                            user_id=str(current_user["id"]),
+                            raw_text=validated_text,
+                            skills=parsed_skills,
+                            projects=parsed_projects,
+                            claims=parsed_claims,
+                        )
+                        await db.commit()
+            except Exception as db_err:
+                logger.debug(f"Resume claim persistence skipped: {db_err}")
+
             return ResumeUploadResponse(
                 filename=file.filename or "unknown_file",
                 resume_text=validated_text,

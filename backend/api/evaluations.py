@@ -1,4 +1,5 @@
 import json
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -7,8 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.auth_api import get_current_user
 from backend.database import get_db
+from backend.infrastructure.queue import get_eval_queue
 from backend.models.rubric import RubricEvaluation
-from backend.services.evaluation import compute_weighted_score, generate_interview_roadmap
+from backend.repositories import ResumeRepository, SessionRepository
+from backend.services.analytics_service import AnalyticsService
+from backend.services.evaluation import (
+    audit_claims_against_turns,
+    compute_weighted_score,
+    generate_interview_roadmap,
+)
 
 router = APIRouter(prefix="/evaluations", tags=["Rubric Scorer & Study Roadmap"])
 
@@ -25,7 +33,6 @@ class ScoreEvaluationRequest(BaseModel):
     session_id: str | None = None
     rubric_template_id: str | None = None
     dimension_scores: list[DimensionScoreInput] | None = None
-    # Legacy fallback fields (kept for existing callers)
     correctness_score: float = 0.0
     complexity_score: float = 0.0
     system_design_score: float = 0.0
@@ -52,6 +59,7 @@ class EvaluationResponse(BaseModel):
     communication_score: float
     veracity_score: float
     dimension_breakdown: list[dict] = []
+    claim_audit: list[dict] = []
     executive_summary: str
     weaknesses: list[str]
     strengths: list[str]
@@ -69,7 +77,7 @@ async def score_evaluation(
     db: AsyncSession = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
-    """Compute weighted rubric score across configured dimensions and synthesize a personalized study plan."""
+    """Compute weighted rubric score, audit resume claims, update batch rollups, and return study plan."""
     strengths: list[str] = []
     weaknesses: list[str] = []
 
@@ -104,7 +112,39 @@ async def score_evaluation(
         else:
             weaknesses.append("Structure verbal walkthroughs before diving into details.")
 
-    roadmap_data = generate_personalized_roadmap(weaknesses, unverified_claims=req.unverified_claims)
+    # Auto-audit stored resume claims against session turns (if available)
+    claim_audit_payload: list[dict] = []
+    unverified_list = list(req.unverified_claims)
+    try:
+        claim_items = await ResumeRepository(db).get_claim_items(req.candidate_id)
+        if claim_items and req.session_id:
+            try:
+                turns_orm = await SessionRepository(db).get_turns(uuid.UUID(req.session_id))
+                turns = [{"turn_index": t.turn_index, "speaker": t.speaker, "transcript": t.transcript} for t in turns_orm]
+            except Exception:
+                turns = []
+            if turns:
+                audited = audit_claims_against_turns(
+                    [{"claim_text": c.claim_text, "skill_tag": c.skill_tag} for c in claim_items],
+                    turns,
+                )
+                for item, res in zip(claim_items, audited):
+                    item.verification_status = res.status
+                    item.cited_turn_indices = res.cited_turn_indices
+                    item.rationale = res.rationale
+                    claim_audit_payload.append({
+                        "claim_text": res.claim_text,
+                        "skill_tag": res.skill_tag,
+                        "status": res.status,
+                        "cited_turn_indices": res.cited_turn_indices,
+                        "rationale": res.rationale,
+                    })
+                    if res.status == "unverified":
+                        unverified_list.append(res.claim_text)
+    except Exception:
+        pass
+
+    roadmap_data = generate_personalized_roadmap(weaknesses, unverified_claims=unverified_list)
     summary = (
         f"Candidate achieved an overall readiness index of {overall:.1f}%. "
         f"Strength: {strengths[0] if strengths else 'steady baseline reasoning'} "
@@ -122,6 +162,7 @@ async def score_evaluation(
         communication_score=req.communication_score,
         veracity_score=req.veracity_score,
         dimension_breakdown=json.dumps(breakdown),
+        claim_audit=json.dumps(claim_audit_payload),
         executive_summary=summary,
         weaknesses=json.dumps(weaknesses),
         strengths=json.dumps(strengths),
@@ -129,6 +170,22 @@ async def score_evaluation(
     )
     db.add(evaluation)
     await db.flush()
+
+    # Enqueue and apply cohort rollup update + invalidate heatmap cache
+    eval_queue = get_eval_queue()
+    await eval_queue.enqueue_evaluation(
+        req.session_id or evaluation.id,
+        {"candidate_id": req.candidate_id, "breakdown": breakdown},
+    )
+
+    async def _update_rollups(job: dict) -> None:
+        p = job["payload"]
+        await AnalyticsService(db).record_evaluation_completed(
+            user_id=p["candidate_id"],
+            dimension_breakdown=p["breakdown"],
+        )
+
+    await eval_queue.process_one(_update_rollups, max_retries=1)
 
     return EvaluationResponse(
         id=evaluation.id,
@@ -141,6 +198,7 @@ async def score_evaluation(
         communication_score=evaluation.communication_score,
         veracity_score=evaluation.veracity_score,
         dimension_breakdown=breakdown,
+        claim_audit=claim_audit_payload,
         executive_summary=evaluation.executive_summary,
         weaknesses=weaknesses,
         strengths=strengths,
@@ -166,8 +224,6 @@ async def get_evaluation(
     if not evaluation:
         raise HTTPException(status_code=404, detail="No evaluation found for this session")
 
-    roadmap_raw = json.loads(evaluation.coach_roadmap_30d)
-    breakdown_raw = json.loads(evaluation.dimension_breakdown or "[]")
     return EvaluationResponse(
         id=evaluation.id,
         candidate_id=evaluation.candidate_id,
@@ -178,9 +234,10 @@ async def get_evaluation(
         system_design_score=evaluation.system_design_score,
         communication_score=evaluation.communication_score,
         veracity_score=evaluation.veracity_score,
-        dimension_breakdown=breakdown_raw,
+        dimension_breakdown=json.loads(evaluation.dimension_breakdown or "[]"),
+        claim_audit=json.loads(evaluation.claim_audit or "[]"),
         executive_summary=evaluation.executive_summary,
         weaknesses=json.loads(evaluation.weaknesses),
         strengths=json.loads(evaluation.strengths),
-        coach_roadmap_30d=[CoachRoadmapItem(**item) for item in roadmap_raw],
+        coach_roadmap_30d=[CoachRoadmapItem(**item) for item in json.loads(evaluation.coach_roadmap_30d)],
     )

@@ -92,6 +92,31 @@ logger = logging.getLogger(__name__)
 # Global service instances
 tts_service = TTSService()
 rate_limiter = get_rate_limiter()
+_LATENCY_SAMPLES: list[dict[str, int]] = []  # last 200 turns: {llm_ms, ttfa_ms}
+
+
+def record_turn_latency(llm_ms: int, ttfa_ms: int) -> dict[str, int]:
+    entry = {"llm_ms": llm_ms, "ttfa_ms": ttfa_ms}
+    _LATENCY_SAMPLES.append(entry)
+    if len(_LATENCY_SAMPLES) > 200:
+        del _LATENCY_SAMPLES[: len(_LATENCY_SAMPLES) - 200]
+    return entry
+
+
+def get_latency_percentiles() -> dict[str, Any]:
+    if not _LATENCY_SAMPLES:
+        return {"sample_count": 0, "p50_llm_ms": 0, "p95_llm_ms": 0, "p50_ttfa_ms": 0, "p95_ttfa_ms": 0}
+    llms = sorted(s["llm_ms"] for s in _LATENCY_SAMPLES)
+    ttfas = sorted(s["ttfa_ms"] for s in _LATENCY_SAMPLES)
+    p50_idx = len(llms) // 2
+    p95_idx = min(len(llms) - 1, int(len(llms) * 0.95))
+    return {
+        "sample_count": len(_LATENCY_SAMPLES),
+        "p50_llm_ms": llms[p50_idx],
+        "p95_llm_ms": llms[p95_idx],
+        "p50_ttfa_ms": ttfas[p50_idx],
+        "p95_ttfa_ms": ttfas[p95_idx],
+    }
 
 
 def get_voice_provider() -> str:
@@ -587,6 +612,15 @@ def create_speech_api(app):
             if missed:
                 turn_counter[0] = max(int(t.get("turn_index", 0)) for t in missed) + 1
                 await ws_send_queue.put({"type": "sync_turns", "turns": missed})
+            if session_manager and not session_manager.conversation_history:
+                all_turns = await session_store.get_turns_since(session_id, -1)
+                for t in all_turns:
+                    role = "user" if t.get("speaker") == "student" else "assistant"
+                    session_manager.conversation_history.append({
+                        "role": role,
+                        "agent": "interviewer" if role == "assistant" else None,
+                        "content": t.get("text", ""),
+                    })
 
         async def llm_tts_processor():
             # Speak the opening question immediately on connect (skip if reconnecting mid-session)
@@ -615,6 +649,8 @@ def create_speech_api(app):
                 turn_counter[0] += 1
                 await session_store.save_turn(session_id or "", {"turn_index": user_idx, "speaker": "student", "text": transcript})
                 depth_signal = depth_engine.evaluate_answer("technical", transcript)
+                if session_manager:
+                    session_manager._get_interviewer().apply_depth_signal(depth_signal)
                 await session_store.save_state(session_id or "", {"last_turn_index": user_idx, "difficulty_tier": depth_signal.difficulty_tier})
 
                 # Record user turn for coach agent
@@ -661,9 +697,9 @@ def create_speech_api(app):
                     except Exception:
                         pass
 
-                await _speak(ai_text, t_start=t_start, llm_ms=llm_ms)
+                await _speak(ai_text, t_start=t_start, llm_ms=llm_ms, turn_index=ai_idx, difficulty_tier=depth_signal.difficulty_tier)
 
-        async def _speak(text: str, t_start: float | None = None, llm_ms: int = 0):
+        async def _speak(text: str, t_start: float | None = None, llm_ms: int = 0, turn_index: int = -1, difficulty_tier: str = "L1"):
             """Stream PCM chunks sentence-by-sentence from Deepgram TTS for low first-audio latency."""
             try:
                 first_audio_logged = False
@@ -671,7 +707,15 @@ def create_speech_api(app):
                     async for chunk_bytes in deepgram_tts_stream(sentence):
                         if not first_audio_logged and t_start is not None:
                             ttfa_ms = int((_time.perf_counter() - t_start) * 1000)
+                            record_turn_latency(llm_ms, ttfa_ms)
                             logger.info(f"🔊 Turn latency: llm={llm_ms}ms, first_audio={ttfa_ms}ms")
+                            await ws_send_queue.put({
+                                "type": "turn_metrics",
+                                "turn_index": turn_index,
+                                "llm_ms": llm_ms,
+                                "ttfa_ms": ttfa_ms,
+                                "difficulty_tier": difficulty_tier,
+                            })
                             first_audio_logged = True
                         chunk_b64 = base64.b64encode(chunk_bytes).decode()
                         await ws_send_queue.put({"type": "audio", "data": chunk_b64})
@@ -781,6 +825,13 @@ def create_speech_api(app):
         Restricted to Admin and Faculty roles.
         """
         return JSONResponse(rate_limiter.get_usage_stats())
+
+    @router.get("/api/speech/latency-stats")
+    async def get_speech_latency_stats(
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ):
+        """Return P50/P95 voice turn latency stats (LLM + Time-To-First-Audio)."""
+        return JSONResponse(get_latency_percentiles())
 
     # Additional endpoints for new speech task management
     @router.post("/speech/start-task", response_model=SpeechTaskResponse)

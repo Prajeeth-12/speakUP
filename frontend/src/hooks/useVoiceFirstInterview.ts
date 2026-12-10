@@ -121,6 +121,25 @@ export function useVoiceFirstInterview(
       onInterviewEnding: () => {
         onEndInterview?.();
       },
+      onSyncTurns: (turns) => {
+        setVoiceMessages(prev => {
+          const seen = new Set(prev.map(m => `${m.role}:${m.content}`));
+          const recovered: Message[] = [];
+          for (const t of turns) {
+            const role = t.speaker === 'student' ? 'user' : 'assistant';
+            const key = `${role}:${t.text}`;
+            if (!seen.has(key) && t.text?.trim()) {
+              recovered.push({
+                role,
+                agent: role === 'assistant' ? 'interviewer' : 'user',
+                content: t.text,
+                timestamp: new Date().toISOString(),
+              });
+            }
+          }
+          return recovered.length > 0 ? [...prev, ...recovered] : prev;
+        });
+      },
       onError: (err) => {
         console.error('[Voice] error:', err);
         toast({ title: 'Voice Error', description: err, variant: 'destructive' });

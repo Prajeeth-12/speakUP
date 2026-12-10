@@ -1012,10 +1012,39 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                 {(() => {
                   const d = timingControl.actualSummaryData || finalSummary.data;
                   return (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-                      {d?.prep_list?.length > 0 && <PrepListDisplay items={d.prep_list} />}
-                      {d?.coaching_cards?.length > 0 && <CoachingCardsDisplay cards={d.coaching_cards} />}
-                    </div>
+                    <>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+                        {d?.prep_list?.length > 0 && <PrepListDisplay items={d.prep_list} />}
+                        {d?.coaching_cards?.length > 0 && <CoachingCardsDisplay cards={d.coaching_cards} />}
+                      </div>
+
+                      {Array.isArray(d?.claim_audit) && d.claim_audit.length > 0 && (
+                        <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl p-4 sm:p-6 mt-4">
+                          <h3 className="text-base sm:text-lg font-bold text-[#111827] mb-3">
+                            Resume Claim Verification
+                          </h3>
+                          <div className="space-y-2.5">
+                            {d.claim_audit.map((c: any, idx: number) => (
+                              <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-gray-50 border border-gray-100 text-xs">
+                                <div>
+                                  <p className="font-semibold text-gray-900">{c.claim_text}</p>
+                                  <p className="text-[11px] text-gray-500 mt-0.5">{c.rationale}</p>
+                                </div>
+                                <span className={`shrink-0 px-2.5 py-1 rounded-full font-bold capitalize border ${
+                                  c.status === 'verified'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : c.status === 'surface_level'
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : 'bg-red-50 text-red-700 border-red-200'
+                                }`}>
+                                  {String(c.status).replace('_', ' ')}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   );
                 })()}
               </div>
