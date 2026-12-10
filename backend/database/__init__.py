@@ -79,15 +79,22 @@ async def init_db() -> None:
         await conn.execute(text(
             "CREATE INDEX IF NOT EXISTS ix_scorecard_user ON candidate_scorecards(user_id)"
         ))
-        # Add topic_focus / question_count to placement_drives if missing
-        try:
-            await conn.execute(text("ALTER TABLE placement_drives ADD COLUMN topic_focus TEXT DEFAULT ''"))
-        except Exception:
-            pass  # Column already exists
-        try:
-            await conn.execute(text("ALTER TABLE placement_drives ADD COLUMN question_count INTEGER DEFAULT 5"))
-        except Exception:
-            pass  # Column already exists
+        # Safe additive column migrations for existing dev databases
+        for ddl in (
+            "ALTER TABLE placement_drives ADD COLUMN topic_focus TEXT DEFAULT ''",
+            "ALTER TABLE placement_drives ADD COLUMN question_count INTEGER DEFAULT 5",
+            "ALTER TABLE placement_drives ADD COLUMN rubric_template_id VARCHAR(36)",
+            "ALTER TABLE platform_users ADD COLUMN org_id VARCHAR(36)",
+            "ALTER TABLE interview_sessions ADD COLUMN org_id VARCHAR(36)",
+            "ALTER TABLE interview_sessions ADD COLUMN allocation_id VARCHAR(36)",
+            "ALTER TABLE rubric_evaluations ADD COLUMN rubric_template_id VARCHAR(36)",
+            "ALTER TABLE rubric_evaluations ADD COLUMN dimension_breakdown TEXT DEFAULT '[]'",
+            "ALTER TABLE rubric_evaluations ADD COLUMN claim_audit TEXT DEFAULT '[]'",
+        ):
+            try:
+                await conn.execute(text(ddl))
+            except Exception:
+                pass  # Column already exists
 
 
 __all__ = ["AsyncSessionLocal", "Base", "DatabaseManager", "get_db", "init_db"]

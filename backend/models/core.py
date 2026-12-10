@@ -17,10 +17,13 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -96,6 +99,7 @@ class PlatformUser(Base):
     __tablename__ = "platform_users"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    org_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="SET NULL"), index=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     name: Mapped[str | None] = mapped_column(String(255))
     auth_provider: Mapped[str] = mapped_column(String(50), default="cognito")
@@ -161,9 +165,19 @@ class InterviewBlueprint(Base):
 
 class InterviewSession(Base):
     __tablename__ = "interview_sessions"
+    __table_args__ = (
+        Index(
+            "ix_sessions_user_completed",
+            "user_id",
+            "ended_at",
+            postgresql_where=text("status = 'completed'"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("platform_users.id", ondelete="CASCADE"), nullable=False)
+    org_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="SET NULL"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("platform_users.id", ondelete="CASCADE"), nullable=False, index=True)
+    allocation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("drive_allocations.id", ondelete="SET NULL"), index=True)
     blueprint_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("interview_blueprints.id", ondelete="SET NULL"))
     status: Mapped[str] = mapped_column(String(50), default="created")  # created|in_progress|completed|cancelled|failed
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -181,6 +195,58 @@ class InterviewSession(Base):
     report: Mapped[Optional["InterviewReport"]] = relationship(back_populates="session", uselist=False, cascade="all, delete-orphan")
     resources: Mapped[list["RecommendedResource"]] = relationship(back_populates="session", cascade="all, delete-orphan")
     speech_tasks: Mapped[list["SpeechTask"]] = relationship(back_populates="session", cascade="all, delete-orphan")
+
+
+# ── Normalized Live Turns, Mentor Calibration & Resume Claim Verification ────
+
+class InterviewTurn(Base):
+    """Canonical ordered turn log for deterministic playback, reconnect, and evidence citation."""
+
+    __tablename__ = "interview_turns"
+    __table_args__ = (
+        UniqueConstraint("session_id", "turn_index", name="uq_turn_session_seq"),
+        Index("ix_turns_session_seq", "session_id", "turn_index"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("interview_sessions.id", ondelete="CASCADE"), nullable=False)
+    turn_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    speaker: Mapped[str] = mapped_column(String(20), nullable=False)  # ai | student
+    transcript: Mapped[str] = mapped_column(Text, nullable=False)
+    stt_confidence: Mapped[float | None] = mapped_column(Float)
+    response_latency_ms: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class MentorNote(Base):
+    """Faculty calibration notes and human verification overrides on an interview session."""
+
+    __tablename__ = "mentor_notes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("interview_sessions.id", ondelete="CASCADE"), nullable=False, index=True)
+    faculty_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("platform_users.id", ondelete="CASCADE"), nullable=False)
+    override_score: Mapped[float | None] = mapped_column(Float)
+    verified_ready: Mapped[bool] = mapped_column(Boolean, default=False)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ResumeClaimItem(Base):
+    """Normalized per-claim audit record linked to a candidate resume upload."""
+
+    __tablename__ = "resume_claim_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    resume_id: Mapped[str] = mapped_column(String(36), ForeignKey("resume_claims.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    claim_text: Mapped[str] = mapped_column(Text, nullable=False)
+    skill_tag: Mapped[str] = mapped_column(String(100), default="general")
+    category: Mapped[str] = mapped_column(String(50), default="project")  # project | skill | metric
+    verification_status: Mapped[str] = mapped_column(String(30), default="untested")  # untested | verified | surface_level | unverified
+    cited_turn_indices: Mapped[dict | None] = mapped_column(JSONB)
+    rationale: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 # ── 5. interview_questions ─────────────────────────────────────────────────
