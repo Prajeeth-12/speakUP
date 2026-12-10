@@ -641,6 +641,108 @@ async def analytics_candidates(
         raise HTTPException(status_code=500, detail="Failed to fetch candidate analytics")
 
 
+@router.get("/{org_id}/analytics/heatmap")
+async def analytics_heatmap(org_id: str, user: dict = require_role("admin", "faculty")):
+    """Return precomputed weak-topic heatmap across cohorts (cached 60s)."""
+    org_id = _normalize_org_id(org_id)
+    from backend.services.analytics_service import AnalyticsService
+    async with _db() as db:
+        await _ensure_default_org(db, org_id)
+        svc = AnalyticsService(db)
+        return await svc.get_cohort_heatmap(org_id)
+
+
+@router.get("/{org_id}/shortlist")
+async def placement_shortlist(
+    org_id: str,
+    min_score: float = 75.0,
+    user: dict = require_role("admin", "faculty"),
+):
+    """Filter students meeting placement readiness threshold."""
+    org_id = _normalize_org_id(org_id)
+    from backend.services.analytics_service import AnalyticsService
+    async with _db() as db:
+        await _ensure_default_org(db, org_id)
+        svc = AnalyticsService(db)
+        return await svc.get_readiness_shortlist(org_id, min_score=min_score)
+
+
+class MentorNoteRequest(BaseModel):
+    override_score: float | None = None
+    verified_ready: bool = False
+    notes: str = ""
+
+
+@router.post("/{org_id}/sessions/{session_id}/mentor-note")
+async def add_mentor_note(
+    org_id: str,
+    session_id: str,
+    body: MentorNoteRequest,
+    user: dict = require_role("admin", "faculty"),
+):
+    """Faculty records calibration notes or placement verification on a session."""
+    from backend.models.core import MentorNote
+    async with _db() as db:
+        note = MentorNote(
+            session_id=uuid.UUID(session_id),
+            faculty_id=uuid.UUID(str(user["id"])),
+            override_score=body.override_score,
+            verified_ready=body.verified_ready,
+            notes=body.notes,
+        )
+        db.add(note)
+        await db.commit()
+        return {"id": str(note.id), "session_id": session_id, "verified_ready": note.verified_ready}
+
+
+class RubricDimensionInput(BaseModel):
+    name: str
+    description: str = ""
+    weight: float = 0.25
+    max_score: int = 10
+
+
+class RubricTemplateRequest(BaseModel):
+    name: str
+    pass_threshold: float = 70.0
+    dimensions: list[RubricDimensionInput]
+
+
+@router.post("/{org_id}/rubrics")
+async def create_rubric(
+    org_id: str,
+    body: RubricTemplateRequest,
+    user: dict = require_role("admin", "faculty"),
+):
+    """Create a college-configurable rubric template for placement drives."""
+    org_id = _normalize_org_id(org_id)
+    from backend.repositories import DriveRepository
+    async with _db() as db:
+        await _ensure_default_org(db, org_id)
+        repo = DriveRepository(db)
+        tmpl = await repo.create_rubric_template(
+            org_id=uuid.UUID(org_id),
+            name=body.name,
+            dimensions=[d.model_dump() for d in body.dimensions],
+            pass_threshold=body.pass_threshold,
+        )
+        await db.commit()
+        return {"id": str(tmpl.id), "name": tmpl.name, "pass_threshold": tmpl.pass_threshold}
+
+
+@router.get("/{org_id}/rubrics")
+async def list_rubrics(org_id: str, user: dict = require_role("admin", "faculty")):
+    """List rubric templates configured for an organization."""
+    org_id = _normalize_org_id(org_id)
+    from sqlalchemy import select
+    from backend.models.institutional import RubricTemplate
+    async with _db() as db:
+        res = await db.execute(
+            select(RubricTemplate).where(RubricTemplate.org_id == uuid.UUID(org_id), RubricTemplate.is_active == True)
+        )
+        return [{"id": str(r.id), "name": r.name, "pass_threshold": r.pass_threshold} for r in res.scalars().all()]
+
+
 # ── Candidate-Facing: My Assignments ─────────────────────────────────────
 
 me_router = APIRouter(prefix="/me", tags=["candidate-assignments"])

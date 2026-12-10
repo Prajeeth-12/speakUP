@@ -8,23 +8,38 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.api.auth_api import get_current_user
 from backend.database import get_db
 from backend.models.rubric import RubricEvaluation
+from backend.services.evaluation import compute_weighted_score, generate_interview_roadmap
 
-router = APIRouter(prefix="/evaluations", tags=["Rubric Scorer & 30-Day Coach (Member B5)"])
+router = APIRouter(prefix="/evaluations", tags=["Rubric Scorer & Study Roadmap"])
+
+
+class DimensionScoreInput(BaseModel):
+    name: str
+    score: float
+    max_score: int = 10
+    weight: float = 0.25
+
 
 class ScoreEvaluationRequest(BaseModel):
     candidate_id: str
     session_id: str | None = None
-    correctness_score: float  # 0.0 to 10.0
-    complexity_score: float   # 0.0 to 10.0
-    system_design_score: float # 0.0 to 10.0
-    communication_score: float # 0.0 to 10.0
-    veracity_score: float      # 0.0 to 10.0
+    rubric_template_id: str | None = None
+    dimension_scores: list[DimensionScoreInput] | None = None
+    # Legacy fallback fields (kept for existing callers)
+    correctness_score: float = 0.0
+    complexity_score: float = 0.0
+    system_design_score: float = 0.0
+    communication_score: float = 0.0
+    veracity_score: float = 0.0
+    unverified_claims: list[str] = []
     summary_notes: str | None = ""
+
 
 class CoachRoadmapItem(BaseModel):
     week: int
     focus: str
     tasks: list[str]
+
 
 class EvaluationResponse(BaseModel):
     id: str
@@ -36,51 +51,17 @@ class EvaluationResponse(BaseModel):
     system_design_score: float
     communication_score: float
     veracity_score: float
+    dimension_breakdown: list[dict] = []
     executive_summary: str
     weaknesses: list[str]
     strengths: list[str]
     coach_roadmap_30d: list[CoachRoadmapItem]
 
-def generate_personalized_roadmap(weaknesses: list[str]) -> list[dict]:
-    """Assemble an actionable, anti-generic 30-day technical practice roadmap."""
-    return [
-        {
-            "week": 1,
-            "focus": "Algorithmic Efficiency & Big-O Rigor",
-            "tasks": [
-                "Drill 10 medium Two-Pointer and Sliding Window problems",
-                "Profile space complexity using AST loop analyzers",
-                "Practice writing deterministic unit tests for edge cases",
-            ],
-        },
-        {
-            "week": 2,
-            "focus": "System Design Trade-Offs & Persistence",
-            "tasks": [
-                "Design a distributed rate limiter with Redis token buckets",
-                "Compare B-Tree vs LSM-Tree database indexing tradeoffs",
-                "Conduct mock peer architectural review on message queues",
-            ],
-        },
-        {
-            "week": 3,
-            "focus": "Resume Claim Defense & Project Deep-Dive",
-            "tasks": [
-                "Prepare quantifiable metrics for top 2 resume projects",
-                "Audit microservice failure recovery paths (circuit breakers)",
-                "Run through 3 dynamic AI follow-up drills",
-            ],
-        },
-        {
-            "week": 4,
-            "focus": "Full Mock Simulation & SEB Assessment",
-            "tasks": [
-                "Complete 60-minute formal exam under SEB lockdown environment",
-                "Conduct full 45-minute live behavioral + technical interview",
-                "Review longitudinal scorecard improvements",
-            ],
-        },
-    ]
+
+def generate_personalized_roadmap(weaknesses: list[str], unverified_claims: list[str] | None = None) -> list[dict]:
+    """Assemble an actionable 4-week study plan for live voice interviews."""
+    return generate_interview_roadmap(weaknesses, unverified_claims=unverified_claims)
+
 
 @router.post("/score", response_model=EvaluationResponse)
 async def score_evaluation(
@@ -88,52 +69,59 @@ async def score_evaluation(
     db: AsyncSession = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
-    """Compute weighted rubric score across 5 dimensions and synthesize 30-day coach plan."""
-    # Weighted score calculation (out of 100)
-    # Weights: Correctness 30%, Complexity 25%, System Design 20%, Communication 15%, Veracity 10%
-    overall = (
-        (req.correctness_score * 3.0)
-        + (req.complexity_score * 2.5)
-        + (req.system_design_score * 2.0)
-        + (req.communication_score * 1.5)
-        + (req.veracity_score * 1.0)
-    )
+    """Compute weighted rubric score across configured dimensions and synthesize a personalized study plan."""
+    strengths: list[str] = []
+    weaknesses: list[str] = []
 
-    strengths = []
-    weaknesses = []
-
-    if req.correctness_score >= 8.0:
-        strengths.append("High solution accuracy and robust handling of algorithmic constraints.")
+    if req.dimension_scores:
+        breakdown = [d.model_dump() for d in req.dimension_scores]
+        overall = compute_weighted_score(breakdown)
+        for d in req.dimension_scores:
+            ratio = d.score / (d.max_score or 10)
+            if ratio >= 0.8:
+                strengths.append(f"Strong {d.name} ({d.score}/{d.max_score}).")
+            elif ratio < 0.65:
+                weaknesses.append(f"Needs deeper clarity on {d.name} ({d.score}/{d.max_score}).")
     else:
-        weaknesses.append("Test case pass rate indicates vulnerability to boundary conditions.")
+        breakdown = [
+            {"name": "Core CS Fundamentals", "score": req.correctness_score, "max_score": 10, "weight": 0.30},
+            {"name": "Problem Reasoning", "score": req.complexity_score, "max_score": 10, "weight": 0.25},
+            {"name": "System Thinking", "score": req.system_design_score, "max_score": 10, "weight": 0.20},
+            {"name": "Communication Clarity", "score": req.communication_score, "max_score": 10, "weight": 0.15},
+            {"name": "Resume Claim Integrity", "score": req.veracity_score, "max_score": 10, "weight": 0.10},
+        ]
+        overall = compute_weighted_score(breakdown)
+        if req.correctness_score >= 8.0:
+            strengths.append("Solid core CS reasoning and clear technical explanations.")
+        else:
+            weaknesses.append("Core CS concepts and edge-case explanations need sharper depth.")
+        if req.system_design_score >= 8.0:
+            strengths.append("Strong articulation of architecture and trade-offs.")
+        else:
+            weaknesses.append("System trade-offs and bottleneck reasoning need practice.")
+        if req.communication_score >= 8.0:
+            strengths.append("Structured and concise verbal communication.")
+        else:
+            weaknesses.append("Structure verbal walkthroughs before diving into details.")
 
-    if req.complexity_score >= 8.0:
-        strengths.append("Optimal Big-O time and auxiliary memory complexity bounds.")
-    else:
-        weaknesses.append("Sub-optimal quadratic runtime; refactor to linear hash lookup.")
-
-    if req.communication_score >= 8.0:
-        strengths.append("Structured articulation of architectural trade-offs.")
-    else:
-        weaknesses.append("Concise explanations; recommend proactive walkthrough of system state.")
-
-    roadmap_data = generate_personalized_roadmap(weaknesses)
-
+    roadmap_data = generate_personalized_roadmap(weaknesses, unverified_claims=req.unverified_claims)
     summary = (
-        f"Candidate achieved overall readiness index of {overall:.1f}%. "
-        f"Demonstrated strength in {strengths[0] if strengths else 'core reasoning'}. "
-        f"Targeted growth recommended for {weaknesses[0] if weaknesses else 'further scaling'}."
+        f"Candidate achieved an overall readiness index of {overall:.1f}%. "
+        f"Strength: {strengths[0] if strengths else 'steady baseline reasoning'} "
+        f"Focus area: {weaknesses[0] if weaknesses else 'advanced trade-offs'}."
     )
 
     evaluation = RubricEvaluation(
         session_id=req.session_id,
         candidate_id=req.candidate_id,
+        rubric_template_id=req.rubric_template_id,
         overall_score=round(overall, 2),
         correctness_score=req.correctness_score,
         complexity_score=req.complexity_score,
         system_design_score=req.system_design_score,
         communication_score=req.communication_score,
         veracity_score=req.veracity_score,
+        dimension_breakdown=json.dumps(breakdown),
         executive_summary=summary,
         weaknesses=json.dumps(weaknesses),
         strengths=json.dumps(strengths),
@@ -152,11 +140,13 @@ async def score_evaluation(
         system_design_score=evaluation.system_design_score,
         communication_score=evaluation.communication_score,
         veracity_score=evaluation.veracity_score,
+        dimension_breakdown=breakdown,
         executive_summary=evaluation.executive_summary,
         weaknesses=weaknesses,
         strengths=strengths,
         coach_roadmap_30d=[CoachRoadmapItem(**item) for item in roadmap_data],
     )
+
 
 @router.get("/{session_id}", response_model=EvaluationResponse)
 async def get_evaluation(
@@ -177,6 +167,7 @@ async def get_evaluation(
         raise HTTPException(status_code=404, detail="No evaluation found for this session")
 
     roadmap_raw = json.loads(evaluation.coach_roadmap_30d)
+    breakdown_raw = json.loads(evaluation.dimension_breakdown or "[]")
     return EvaluationResponse(
         id=evaluation.id,
         candidate_id=evaluation.candidate_id,
@@ -187,6 +178,7 @@ async def get_evaluation(
         system_design_score=evaluation.system_design_score,
         communication_score=evaluation.communication_score,
         veracity_score=evaluation.veracity_score,
+        dimension_breakdown=breakdown_raw,
         executive_summary=evaluation.executive_summary,
         weaknesses=json.loads(evaluation.weaknesses),
         strengths=json.loads(evaluation.strengths),

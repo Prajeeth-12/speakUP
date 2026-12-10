@@ -57,9 +57,14 @@ const LandingPage: React.FC = () => {
             <p className="text-[#6B7280] max-w-xl mx-auto">Real-time adaptive voice interviews paired with structured student readiness analytics.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {features.map(({ icon: Icon, title, desc, color }) => (
-              <div key={title} className="bg-white rounded-2xl p-6 border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:-translate-y-1 hover:shadow-[0_6px_20px_rgba(0,0,0,0.06)] transition-all">
-                <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-4 shadow-xs" style={{ backgroundColor: color }}>
+            {features.map(({ icon: Icon, title, desc, color }, idx) => (
+              <div
+                key={title}
+                className={`group bg-white rounded-2xl p-6 border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:-translate-y-1 hover:shadow-[0_10px_28px_rgba(0,0,0,0.07)] transition-all ${
+                  idx === 0 || idx === 5 ? 'lg:col-span-2 bg-gradient-to-br from-white to-amber-50/30' : ''
+                }`}
+              >
+                <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-4 shadow-xs group-hover:scale-105 transition-transform" style={{ backgroundColor: color }}>
                   <Icon size={20} className="text-white" />
                 </div>
                 <h3 className="text-base font-bold text-[#111827] mb-2">{title}</h3>

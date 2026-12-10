@@ -186,6 +186,8 @@ export const AdminDashboard: React.FC<Props> = ({ orgId, token }) => {
   const [cohortList, setCohortList] = useState<CohortItem[]>([]);
   const [candidates, setCandidates] = useState<CandidateRow[]>([]);
   const [drives, setDrives] = useState<DriveRow[]>([]);
+  const [heatmap, setHeatmap] = useState<{ cohort_name: string; dimension_name: string; avg_score: number; sample_count: number }[]>([]);
+  const [shortlist, setShortlist] = useState<{ user_id: string; name: string; email: string; avg_readiness: number; best_band: string | null }[]>([]);
 
   // Modal states
   const [showAssignDriveModal, setShowAssignDriveModal] = useState<DriveRow | null>(null);
@@ -203,18 +205,22 @@ export const AdminDashboard: React.FC<Props> = ({ orgId, token }) => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [sum, coh, cohItems, cands, drv] = await Promise.all([
+      const [sum, coh, cohItems, cands, drv, hm, sl] = await Promise.all([
         apiFetch(`/orgs/${orgId}/analytics/summary`, token).catch(() => null),
         apiFetch(`/orgs/${orgId}/analytics/overview`, token).catch(() => []),
         apiFetch(`/orgs/${orgId}/cohorts`, token).catch(() => []),
         apiFetch(`/orgs/${orgId}/analytics/candidates`, token).catch(() => []),
         apiFetch(`/orgs/${orgId}/drives`, token).catch(() => []),
+        apiFetch(`/orgs/${orgId}/analytics/heatmap`, token).catch(() => []),
+        apiFetch(`/orgs/${orgId}/shortlist?min_score=75`, token).catch(() => []),
       ]);
       setSummary(sum);
       setCohorts(coh || []);
       setCohortList(cohItems || []);
       setCandidates(cands || []);
       setDrives(drv || []);
+      setHeatmap(hm || []);
+      setShortlist(sl || []);
     } catch (e) {
       console.error('Failed to load dashboard data:', e);
     } finally {
@@ -852,27 +858,57 @@ export const AdminDashboard: React.FC<Props> = ({ orgId, token }) => {
                 </div>
               </div>
 
-              {/* Department breakdown */}
-              <div className="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs">
-                <h3 className="text-sm font-bold text-gray-900 mb-1">Departmental Readiness Breakdown</h3>
-                <p className="text-xs text-gray-400 mb-4">Autonomous College Accreditation & Placement Metrics</p>
-                <div className="divide-y divide-gray-100 text-xs">
-                  {[
-                    { dept: 'Computer Science and Engineering', students: 180, clearance: '88%' },
-                    { dept: 'Information Technology', students: 120, clearance: '84%' },
-                    { dept: 'Artificial Intelligence & Data Science', students: 60, clearance: '91%' },
-                    { dept: 'Electronics and Communication Engineering', students: 140, clearance: '79%' },
-                  ].map((row) => (
-                    <div key={row.dept} className="flex items-center justify-between py-3">
-                      <div>
-                        <p className="font-bold text-gray-900">{row.dept}</p>
-                        <p className="text-[11px] text-gray-400">{row.students} registered candidates</p>
-                      </div>
-                      <span className="font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-100">
-                        {row.clearance} Cleared
-                      </span>
+              {/* Live Cohort Weak-Topic Heatmap & Placement Readiness Shortlist */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs">
+                  <h3 className="text-sm font-bold text-gray-900 mb-1">Cohort Weak-Topic Heatmap</h3>
+                  <p className="text-xs text-gray-400 mb-4">Precomputed batch averages sorted from weakest to strongest dimension</p>
+                  {heatmap.length === 0 ? (
+                    <p className="text-xs text-gray-400 py-8 text-center">No dimension rollups recorded yet.</p>
+                  ) : (
+                    <div className="divide-y divide-gray-100 text-xs">
+                      {heatmap.map((h, i) => (
+                        <div key={i} className="flex items-center justify-between py-3">
+                          <div>
+                            <p className="font-bold text-gray-900">{h.dimension_name}</p>
+                            <p className="text-[11px] text-gray-400">{h.cohort_name} · {h.sample_count} samples</p>
+                          </div>
+                          <span className={`font-bold px-3 py-1 rounded-xl border ${
+                            h.avg_score < 6 ? 'text-red-700 bg-red-50 border-red-100' :
+                            h.avg_score < 8 ? 'text-amber-700 bg-amber-50 border-amber-100' :
+                            'text-emerald-700 bg-emerald-50 border-emerald-100'
+                          }`}>
+                            {h.avg_score}/10
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
+                </div>
+
+                <div className="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs">
+                  <h3 className="text-sm font-bold text-gray-900 mb-1">Placement Readiness Shortlist (&ge; 75%)</h3>
+                  <p className="text-xs text-gray-400 mb-4">Students cleared by live AI voice interviews</p>
+                  {shortlist.length === 0 ? (
+                    <p className="text-xs text-gray-400 py-8 text-center">No shortlisted candidates above 75% yet.</p>
+                  ) : (
+                    <div className="divide-y divide-gray-100 text-xs">
+                      {shortlist.map((s) => (
+                        <div key={s.user_id} className="flex items-center justify-between py-3">
+                          <div>
+                            <p className="font-bold text-gray-900">{s.name}</p>
+                            <p className="text-[11px] text-gray-400 font-mono">{s.email}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <BandBadge band={s.best_band} />
+                            <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">
+                              {s.avg_readiness}%
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

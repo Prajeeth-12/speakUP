@@ -1,5 +1,4 @@
 import json
-import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -9,51 +8,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.api.auth_api import get_current_user
 from backend.database import get_db
 from backend.models.resume_claim import ResumeClaim
+from backend.repositories import ResumeRepository
+from backend.services.evaluation import audit_claims_against_turns, extract_structured_claims
 
-router = APIRouter(prefix="/resumes", tags=["Resume Parsing & Claim Ingestion (Member B2)"])
+router = APIRouter(prefix="/resumes", tags=["Resume Parsing & Claim Verification"])
 
-KNOWN_SKILLS = [
-    "Python", "FastAPI", "PostgreSQL", "React", "Next.js", "TypeScript", "JavaScript",
-    "Docker", "Kubernetes", "Redis", "AWS", "SQL", "MongoDB", "C++", "Java",
-    "System Design", "Microservices", "GraphQL", "Tailwind CSS", "Git", "CI/CD"
-]
 
 def extract_claims_from_text(text: str) -> tuple[list[str], list[str], list[str]]:
-    """Extract skills, projects, and verifiable claims from resume text."""
-    # 1. Skill Extraction via dictionary matcher
-    found_skills = []
-    text_lower = text.lower()
-    for skill in KNOWN_SKILLS:
-        if re.search(rf"\b{re.escape(skill.lower())}\b", text_lower):
-            found_skills.append(skill)
+    """Backward-compatible wrapper returning skills, projects, and plain claim strings."""
+    skills, projects, claims = extract_structured_claims(text)
+    return skills, projects, [c["claim_text"] for c in claims]
 
-    # 2. Projects & Claim extraction
-    lines = [line.strip() for line in text.split("\n") if line.strip()]
-    projects = []
-    claims = []
-
-    for line in lines:
-        # Detect metric-based claims (percentages, latencies, scaling figures)
-        if any(keyword in line.lower() for keyword in ["%","ms","reduced","optimized","designed","built","architected","scaled","deployed"]):
-            if len(line) > 25:
-                claims.append(line)
-        if any(keyword in line.lower() for keyword in ["project:", "system", "platform", "service", "engine", "application"]):
-            if len(line) > 15 and len(line) < 100:
-                projects.append(line)
-
-    if not claims:
-        claims = [
-            "Built distributed backend service using FastAPI and PostgreSQL.",
-            "Designed caching layer using Redis to optimize database read latency.",
-        ]
-    if not projects:
-        projects = ["AI Mock Interview Platform", "Real-Time Event Processing Pipeline"]
-
-    return found_skills, projects, claims
 
 class ParseResumeTextRequest(BaseModel):
     user_id: str
     resume_text: str
+
 
 class ResumeClaimResponse(BaseModel):
     id: str
@@ -61,6 +31,11 @@ class ResumeClaimResponse(BaseModel):
     skills: list[str]
     projects: list[str]
     claims: list[str]
+
+
+class ClaimAuditRequest(BaseModel):
+    turns: list[dict]
+
 
 @router.post("/parse", response_model=ResumeClaimResponse)
 async def parse_resume(
@@ -70,25 +45,62 @@ async def parse_resume(
 ):
     """Parse candidate resume into skills, projects, and verifiable technical claims."""
     target_user_id = req.user_id if req.user_id and user.get("role") in ("admin", "faculty") else user["id"]
-    skills, projects, claims = extract_claims_from_text(req.resume_text)
+    skills, projects, structured_claims = extract_structured_claims(req.resume_text)
 
-    claim_record = ResumeClaim(
+    repo = ResumeRepository(db)
+    claim_record = await repo.save_parsed_resume(
         user_id=target_user_id,
         raw_text=req.resume_text,
-        extracted_skills=json.dumps(skills),
-        extracted_projects=json.dumps(projects),
-        verifiable_claims=json.dumps(claims),
+        skills=skills,
+        projects=projects,
+        claims=structured_claims,
     )
-    db.add(claim_record)
-    await db.flush()
 
     return ResumeClaimResponse(
         id=claim_record.id,
         user_id=claim_record.user_id,
         skills=skills,
         projects=projects,
-        claims=claims,
+        claims=[c["claim_text"] for c in structured_claims],
     )
+
+
+@router.post("/{user_id}/audit")
+async def audit_resume_claims(
+    user_id: str,
+    req: ClaimAuditRequest,
+    db: AsyncSession = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
+    """Cross-check a student's resume claims against spoken interview turns."""
+    if user.get("role") == "candidate" and user.get("id") != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden: Cannot audit another candidate's claims")
+
+    repo = ResumeRepository(db)
+    items = await repo.get_claim_items(user_id)
+    claims_payload = [{"claim_text": item.claim_text, "skill_tag": item.skill_tag} for item in items]
+    audited = audit_claims_against_turns(claims_payload, req.turns)
+
+    for item, res in zip(items, audited):
+        item.verification_status = res.status
+        item.cited_turn_indices = res.cited_turn_indices
+        item.rationale = res.rationale
+    await db.flush()
+
+    return {
+        "user_id": user_id,
+        "claims": [
+            {
+                "claim_text": r.claim_text,
+                "skill_tag": r.skill_tag,
+                "status": r.status,
+                "cited_turn_indices": r.cited_turn_indices,
+                "rationale": r.rationale,
+            }
+            for r in audited
+        ],
+    }
+
 
 @router.get("/{user_id}", response_model=ResumeClaimResponse)
 async def get_user_claims(
