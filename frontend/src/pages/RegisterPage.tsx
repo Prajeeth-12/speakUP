@@ -136,7 +136,17 @@ const RegisterPage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="relative overflow-hidden max-w-md w-full mx-auto rounded-2xl border border-[#EBEBEB] bg-white p-7 sm:p-8 shadow-[0_8px_30px_-18px_rgba(10,10,10,0.12)]">
+        <div className="max-w-md w-full mx-auto">
+          <div className="hidden lg:block mb-5">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 rounded-full text-xs font-semibold text-[#52525B] hover:text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors"
+            >
+              <ArrowLeft size={14} />
+              <span>Back to home</span>
+            </Link>
+          </div>
+          <div className="relative overflow-hidden w-full rounded-2xl border border-[#EBEBEB] bg-white p-7 sm:p-8 shadow-[0_8px_30px_-18px_rgba(10,10,10,0.12)]">
           <BorderBeam duration={9} />
           <div className="mb-8">
             <h2 className="text-3xl font-normal tracking-[-0.02em] text-black mb-2">Create account</h2>
@@ -229,6 +239,7 @@ const RegisterPage: React.FC = () => {
               Sign in
             </Link>
           </p>
+          </div>
         </div>
       </div>
     </div>

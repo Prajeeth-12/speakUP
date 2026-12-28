@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useInterviewSession } from '@/hooks/useInterviewSession';
 import Header from '@/components/Header';
 import { CandidateLayout } from '@/components/CandidateLayout';
@@ -16,7 +16,7 @@ import { FileUpload } from '@/components/ui/file-upload';
 import { CompanyLogo } from '@/components/ui/company-logo';
 import {
   BarChart3, Building2, FileText, UploadCloud,
-  ArrowRight, Target, CheckCircle,
+  ArrowLeft, ArrowRight, Target, CheckCircle,
   Clock, MessageSquare,
   ScrollText,
   Code2, Server, Palette, Layers, LineChart, BrainCircuit, CloudCog, Briefcase
@@ -44,6 +44,7 @@ const Index = () => {
 
   const { getToken } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const autoStartedRef = useRef(false);
@@ -259,6 +260,17 @@ const Index = () => {
 
     return (
       <div className="max-w-3xl mx-auto space-y-6">
+        <div>
+          <button
+            type="button"
+            onClick={() => navigate('/home')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 rounded-full text-xs font-semibold text-[#52525B] hover:text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Home</span>
+          </button>
+        </div>
+
         <div className="pb-6 border-b border-[#EBEBEB] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
             <CompanyLogo brand={preset.brand} className="mt-1" />
@@ -405,6 +417,27 @@ const Index = () => {
   const renderConfigurationForm = () => (
     <div ref={configSectionRef} id="config-section" className="relative">
       <div className="max-w-5xl mx-auto">
+        <div className="mb-4">
+          <button
+            type="button"
+            onClick={() => {
+              if (activePreset && showCustomForm) {
+                setShowCustomForm(false);
+              } else {
+                navigate('/home');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 rounded-full text-xs font-semibold text-[#52525B] hover:text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>
+              {activePreset && showCustomForm
+                ? `Back to ${activePreset.company} briefing`
+                : 'Back to Home'}
+            </span>
+          </button>
+        </div>
+
         {/* Clean Page Header */}
         <div className="pb-6 mb-6 border-b border-[#EBEBEB] space-y-4">
           <div>
