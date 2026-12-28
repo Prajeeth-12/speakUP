@@ -85,6 +85,15 @@ class InterviewerAgent:
         self.candidate_profile = None
         self.candidate_brief: str = ""
         self.claim_tracker = ClaimTracker(claims=[], initial_difficulty_tier=2)
+        self._recent_question_tokens: list[set[str]] = []
+        self.consecutive_repeat_count: int = 0
+        self.skipped_question_topics: list[str] = []
+        self._pillar_counts: dict[str, int] = {
+            "Resume Deep-Dive": 0,
+            "DSA & Problem Solving": 0,
+            "LLD & Systems": 0,
+            "Behavioral & LP": 0,
+        }
         self._init_candidate_intelligence()
 
         self.event_bus.subscribe(EventType.SESSION_START, self._handle_session_start)
@@ -113,6 +122,73 @@ class InterviewerAgent:
                 else ""
             )
             self.claim_tracker = ClaimTracker(claims=[], initial_difficulty_tier=tier_num)
+
+    def sync_prior_claim_statuses(self, status_by_text: dict[str, str]) -> None:
+        """Apply persisted claim verification statuses from previous sessions so untested/surface-level claims go first."""
+        if not status_by_text:
+            return
+        for c in self.claim_tracker.claims:
+            prior = status_by_text.get(c.claim_text.strip())
+            if prior in ("verified", "surface_level", "challenged", "untested", "skipped"):
+                c.status = prior
+        self.claim_tracker._refresh_memory()
+
+    @staticmethod
+    def _question_tokens(text: str) -> set[str]:
+        import re
+        stop = {
+            "the", "and", "for", "with", "that", "this", "from", "your", "you", "how",
+            "what", "could", "would", "can", "about", "into", "when", "where", "which",
+            "mentioned", "noted", "said", "explained", "described", "walk", "through",
+            "state", "give", "using", "used", "find", "given",
+        }
+        # Focus on the actual question sentence(s) rather than the acknowledgment prefix
+        parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", (text or "").strip()) if p.strip()]
+        q_part = " ".join(p for p in parts if "?" in p) or (parts[-1] if parts else "")
+        return {w for w in re.findall(r"[a-z0-9]{3,}", q_part.lower()) if w not in stop}
+
+    def is_repeated_question(self, text: str) -> bool:
+        """Return True if text asks substantially the same question as one of the last 2 AI turns."""
+        tokens = self._question_tokens(text)
+        if len(tokens) < 3 or not self._recent_question_tokens:
+            return False
+        for prev in self._recent_question_tokens[-2:]:
+            if not prev:
+                continue
+            overlap = len(tokens & prev) / max(1, min(len(tokens), len(prev)))
+            if overlap >= 0.55:
+                return True
+        return False
+
+    def _classify_pillar(self, text: str) -> str:
+        low = (text or "").lower()
+        if any(k in low for k in ("algorithm", "subarray", "hash map", "hash-map", "tree", "graph", "array", "complexity", "big o", "o(n)", "dynamic programming", "heap", "sliding window")):
+            return "DSA & Problem Solving"
+        if any(k in low for k in ("leadership", "conflict", "teammate", "deadline", "ownership", "mistake", "star", "tell me about a time", "disagree")):
+            return "Behavioral & LP"
+        if any(k in low for k in ("solid", "low-level", "lld", "schema", "scalab", "architecture", "system design", "concurrency", "race condition", "pool", "queue", "cache", "index", "websocket")):
+            return "LLD & Systems"
+        return "Resume Deep-Dive"
+
+    def next_recommended_pillar(self) -> str:
+        """Pick the next rubric pillar based on elapsed interview progress (35/30/20/15 budget)."""
+        progress = 0.0
+        if self.time_manager and self.time_manager.is_active:
+            progress = self.time_manager.get_time_context().progress_percentage
+        else:
+            progress = min(100.0, (self.state.asked_question_count / max(1, self.question_count)) * 100.0)
+
+        if progress < 35:
+            ordered = ["Resume Deep-Dive", "LLD & Systems", "DSA & Problem Solving", "Behavioral & LP"]
+        elif progress < 65:
+            ordered = ["DSA & Problem Solving", "LLD & Systems", "Resume Deep-Dive", "Behavioral & LP"]
+        elif progress < 85:
+            ordered = ["LLD & Systems", "Behavioral & LP", "DSA & Problem Solving", "Resume Deep-Dive"]
+        else:
+            ordered = ["Behavioral & LP", "LLD & Systems", "Resume Deep-Dive", "DSA & Problem Solving"]
+
+        # Prefer the first pillar with the fewest turns so coverage stays balanced
+        return min(ordered, key=lambda p: (self._pillar_counts.get(p, 0), ordered.index(p)))
 
     def apply_depth_signal(
         self,
@@ -182,12 +258,26 @@ TIME AWARENESS:
                 f"tier={d.get('difficulty_tier')} | focus={d.get('focus')} | reason={d.get('reason')}"
             )
         memory_block = self.claim_tracker.format_prompt_state()
+        next_pillar = self.next_recommended_pillar()
+        pillar_summary = ", ".join(f"{k}: {v}" for k, v in self._pillar_counts.items())
+        retry_guard = ""
+        if self.consecutive_repeat_count >= 2:
+            retry_guard = (
+                f"\n- CRITICAL ANTI-REPETITION RULE: You have already asked the previous question twice and the candidate did not answer it directly. "
+                f"DO NOT ask or rephrase that question again. Briefly acknowledge and IMMEDIATELY pivot to a fresh question in the '{next_pillar}' pillar."
+            )
+        elif self.consecutive_repeat_count == 1:
+            retry_guard = (
+                "\n- Retry budget: You have 1 retry remaining on the current question. If the candidate still sidesteps, move on next turn."
+            )
         state_context = f"""
 CURRENT INTERVIEW STATE:
 - Questions asked so far: {self.state.asked_question_count}
 - Topics/skills already covered: {covered}
+- Rubric pillar coverage (target 35% Resume / 30% DSA / 20% LLD / 15% Behavioral): {pillar_summary}
+- Recommended next pillar: {next_pillar}
 - Interview phase: {self.state.phase.value}
-- Difficulty level: {self.difficulty_level}{directive_line}
+- Difficulty level: {self.difficulty_level}{directive_line}{retry_guard}
 {memory_block}
 """
 
@@ -239,6 +329,17 @@ CURRENT INTERVIEW STATE:
                 self.state.phase = InterviewPhase.QUESTIONING
 
         if role == "assistant":
+            if self.is_repeated_question(text):
+                self.consecutive_repeat_count += 1
+            else:
+                self.consecutive_repeat_count = 0
+                pillar = self._classify_pillar(text)
+                self._pillar_counts[pillar] = self._pillar_counts.get(pillar, 0) + 1
+            q_toks = self._question_tokens(text)
+            if q_toks:
+                self._recent_question_tokens.append(q_toks)
+                if len(self._recent_question_tokens) > 6:
+                    self._recent_question_tokens = self._recent_question_tokens[-6:]
             self.state.ask_question(text)
             self.claim_tracker.record_question_asked(text, turn_id=self.state.asked_question_count)
         elif role == "user":

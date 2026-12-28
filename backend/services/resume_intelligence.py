@@ -219,7 +219,11 @@ def _default_verification_questions(claim_text: str, techs: list[str], metrics: 
     snippet = _truncate_word_boundary(claim_text, 92)
     q1 = f"In '{snippet}', how did you structure {anchor} and what key trade-off did you make?"
     if metrics:
-        q2 = f"How did you benchmark or verify the reported {metrics[0]} improvement?"
+        m0 = metrics[0]
+        if re.search(r"(?:k|qps|rps|\+)$", m0, re.IGNORECASE):
+            q2 = f"How did you load-test and validate handling {m0} in practice?"
+        else:
+            q2 = f"How did you benchmark or verify the reported {m0} improvement?"
         return [q1, q2]
     q2 = f"What edge case or failure mode did you hit while building that with {anchor}?"
     return [q1, q2]

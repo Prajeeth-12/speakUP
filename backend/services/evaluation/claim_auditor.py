@@ -73,15 +73,24 @@ def extract_structured_claims(text: str) -> tuple[list[str], list[str], list[dic
 
     for raw_line in raw_lines:
         is_bullet = raw_line.startswith(("-", "•", "*"))
+        is_numbered = bool(re.match(r"^\d+[\.)]\s+", raw_line))
         line = re.sub(r"^[\s•\-*]+", "", raw_line).strip()
+        if is_numbered:
+            line = re.sub(r"^\d+[\.)]\s+", "", line).strip()
         if not line:
             continue
         low = line.lower()
         is_project_header = (
             low.startswith("project:")
             or (
+                is_numbered
+                and not is_bullet
+                and 8 <= len(line) <= 120
+                and not any(low.startswith(w + " ") for w in _ACTION_WORDS)
+            )
+            or (
                 not is_bullet
-                and bool(re.search(r"\b(platform|system|engine|portal|service)\b", low))
+                and bool(re.search(r"\b(platform|system|engine|portal|service|scheduler|pipeline|app|dashboard)\b", low))
                 and not any(role_w in low for role_w in ("engineer", "intern", "developer", "technologies:"))
                 and 10 < len(line) <= 100
             )
@@ -106,7 +115,10 @@ def extract_structured_claims(text: str) -> tuple[list[str], list[str], list[dic
 
 def _verbatim_quote(raw_text: str, max_len: int = 220) -> str:
     cleaned = " ".join((raw_text or "").split())
-    return cleaned[:max_len]
+    if len(cleaned) <= max_len:
+        return cleaned
+    cut = cleaned[:max_len].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return f"{cut}…"
 
 
 def _llm_audit_single_claim(claim_text: str, turn_map: dict[int, str], llm: Any) -> dict[str, Any] | None:

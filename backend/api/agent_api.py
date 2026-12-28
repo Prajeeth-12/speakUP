@@ -4,6 +4,7 @@ Refactored for multi-session support with database persistence.
 """
 
 import asyncio
+import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
@@ -80,6 +81,9 @@ class SessionTimeRemainingResponse(BaseModel):
     """Response for session time remaining check."""
     time_remaining_minutes: int
     session_active: bool
+    interview_remaining_seconds: int | None = None
+    interview_duration_minutes: int | None = None
+    interview_phase: str | None = None
 
 class SessionPingResponse(BaseModel):
     """Response for session ping/extension."""
@@ -180,14 +184,18 @@ def create_agent_api(app):
             dims = dict(summary.get("dimension_scores") or {})
             # Embed concise strengths/weaknesses/summary so ScorecardView renders full details from history
             if summary.get("patterns_tendencies") and "summary" not in dims:
-                dims["summary"] = str(summary["patterns_tendencies"])[:500]
+                clean_summary = re.sub(r"\*\*(.*?)\*\*", r"\1", str(summary["patterns_tendencies"]))
+                dims["summary"] = clean_summary[:500]
             for src_key, dst_key in (("strengths", "strengths"), ("weaknesses", "weaknesses")):
                 val = summary.get(src_key)
                 if isinstance(val, list):
-                    dims[dst_key] = val[:5]
+                    dims[dst_key] = [
+                        re.sub(r"\*\*(.*?)\*\*", r"\1", str(x)).replace("**", "").lstrip("-•* ").strip()
+                        for x in val[:5]
+                    ]
                 elif isinstance(val, str) and val.strip():
                     dims[dst_key] = [
-                        line.lstrip("-•* ").strip()
+                        re.sub(r"\*\*(.*?)\*\*", r"\1", line).replace("**", "").lstrip("-•* ").strip()
                         for line in val.splitlines()
                         if line.strip()
                     ][:5]
@@ -204,10 +212,29 @@ def create_agent_api(app):
                 role=role_name,
             )
 
+            # Sync claim_audit verdicts back into resume_claim_items so /profile updates live
+            claim_audit = summary.get("claim_audit") or []
             from sqlalchemy import text
 
             from backend.database import AsyncSessionLocal
             async with AsyncSessionLocal() as db:
+                if claim_audit:
+                    try:
+                        from backend.repositories import ResumeRepository
+                        repo = ResumeRepository(db)
+                        db_items = await repo.get_claim_items(str(user_id))
+                        verdict_by_text = {
+                            str(a.get("claim_text", "")).strip(): a for a in claim_audit if isinstance(a, dict)
+                        }
+                        for item in db_items:
+                            matched = verdict_by_text.get(item.claim_text.strip())
+                            if matched and matched.get("status"):
+                                item.verification_status = str(matched["status"])
+                                item.cited_turn_indices = list(matched.get("cited_turn_indices") or [])
+                                item.rationale = str(matched.get("rationale") or "")
+                    except Exception as claim_sync_err:
+                        logger.debug(f"Claim status sync skipped: {claim_sync_err}")
+
                 await db.execute(text("""
                     UPDATE drive_allocations
                     SET status = 'completed', completed_at = CURRENT_TIMESTAMP
@@ -282,7 +309,24 @@ def create_agent_api(app):
             # Pass empty message to trigger initialization/introduction phase
             initial_response = session_manager.process_message(message="")
             logger.info(f"Generated initial introduction for session {session_manager.session_id}")
-            
+
+            # Upgrade #3: hydrate prior claim verification statuses so untested/surface-level claims are prioritized
+            if current_user and current_user.get("id"):
+                try:
+                    from backend.database import AsyncSessionLocal
+                    from backend.repositories import ResumeRepository
+                    async with AsyncSessionLocal() as db:
+                        repo = ResumeRepository(db)
+                        db_items = await repo.get_claim_items(str(current_user["id"]))
+                        status_map = {item.claim_text.strip(): item.verification_status for item in db_items}
+                        if status_map:
+                            session_manager._get_interviewer().sync_prior_claim_statuses(status_map)
+                except Exception as sync_err:
+                    logger.debug(f"Prior claim status hydration skipped: {sync_err}")
+
+            # Flaw #6: pre-warm coach & LLM client asynchronously so Turn 1 has no cold-start penalty
+            asyncio.create_task(asyncio.to_thread(session_manager._get_coach))
+
             # FIXED: Make database save non-blocking to improve response time
             asyncio.create_task(_save_session_async(session_registry, session_manager.session_id, "start_interview"))
             
@@ -575,10 +619,28 @@ def create_agent_api(app):
                     time_remaining_minutes=0,
                     session_active=False
                 )
-            
+
+            interview_rem_sec: int | None = None
+            interview_dur_min: int | None = None
+            interview_phase: str | None = None
+            try:
+                sm = await session_registry.get_session_manager(session_id)
+                if sm:
+                    interviewer = sm._get_interviewer()
+                    interview_dur_min = interviewer.interview_duration_minutes
+                    if interviewer.time_manager and interviewer.time_manager.is_active:
+                        tc = interviewer.time_manager.get_time_context()
+                        interview_rem_sec = max(0, int(round(tc.remaining_minutes * 60)))
+                        interview_phase = tc.current_phase.value
+            except Exception:
+                pass
+
             return SessionTimeRemainingResponse(
                 time_remaining_minutes=time_remaining,
-                session_active=True
+                session_active=True,
+                interview_remaining_seconds=interview_rem_sec,
+                interview_duration_minutes=interview_dur_min,
+                interview_phase=interview_phase,
             )
             
         except Exception as e:

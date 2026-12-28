@@ -710,8 +710,75 @@ def create_speech_api(app):
                     except Exception as e:
                         logger.error(f"record_voice_turn error: {e}")
 
-                # LLM response (sync, run in thread)
+                # Upgrade #2: Stream LLM tokens -> sentence-pipelined Deepgram TTS for low TTFA (~1.1-1.4s)
                 ai_text = ""
+                if session_manager and hasattr(session_manager, "stream_voice_reply"):
+                    sentence_queue: asyncio.Queue[str | None] = asyncio.Queue()
+                    stream_error: list[Exception] = []
+
+                    def _run_llm_stream():
+                        try:
+                            for sent in session_manager.stream_voice_reply(transcript, evaluate_depth=False):
+                                loop.call_soon_threadsafe(sentence_queue.put_nowait, sent)
+                        except Exception as exc:
+                            stream_error.append(exc)
+                        finally:
+                            loop.call_soon_threadsafe(sentence_queue.put_nowait, None)
+
+                    stream_task = asyncio.create_task(asyncio.to_thread(_run_llm_stream))
+                    collected_sentences: list[str] = []
+                    first_audio_logged = False
+                    ai_idx = turn_counter[0]
+                    turn_counter[0] += 1
+
+                    try:
+                        while True:
+                            sent = await sentence_queue.get()
+                            if sent is None:
+                                break
+                            collected_sentences.append(sent)
+                            # Stream TTS audio for this sentence immediately while LLM generates the next
+                            async for chunk_bytes in deepgram_tts_stream(sent):
+                                if not first_audio_logged:
+                                    ttfa_ms = int((_time.perf_counter() - t_start) * 1000)
+                                    record_turn_latency(ttfa_ms, ttfa_ms)
+                                    logger.info(f"🔊 Streamed TTFA: first_audio={ttfa_ms}ms")
+                                    await ws_send_queue.put({
+                                        "type": "turn_metrics",
+                                        "turn_index": ai_idx,
+                                        "llm_ms": ttfa_ms,
+                                        "ttfa_ms": ttfa_ms,
+                                        "difficulty_tier": depth_signal.difficulty_tier,
+                                    })
+                                    first_audio_logged = True
+                                chunk_b64 = base64.b64encode(chunk_bytes).decode()
+                                await ws_send_queue.put({"type": "audio", "data": chunk_b64})
+                        await stream_task
+                        ai_text = " ".join(collected_sentences).strip()
+                        if ai_text:
+                            llm_ms = int((_time.perf_counter() - t_start) * 1000)
+                            await session_store.save_turn(
+                                session_id or "",
+                                {"turn_index": ai_idx, "speaker": "ai", "text": ai_text, "llm_ms": llm_ms},
+                            )
+                            await ws_send_queue.put({
+                                "type": "transcript",
+                                "role": "assistant",
+                                "text": ai_text,
+                                "is_final": True,
+                                "turn_index": ai_idx,
+                                "llm_ms": llm_ms,
+                            })
+                            try:
+                                session_manager.record_voice_turn("assistant", ai_text)
+                            except Exception:
+                                pass
+                            await ws_send_queue.put({"type": "turn_ended", "stop_reason": "END_TURN"})
+                            continue
+                    except Exception as e:
+                        logger.warning(f"Streamed voice reply failed, falling back: {e}")
+
+                # Fallback non-streaming path
                 try:
                     if session_manager:
                         llm_result = await asyncio.to_thread(session_manager.process_message, transcript, evaluate_depth=False)

@@ -288,21 +288,140 @@ class AgentSessionManager:
                         ai_text = retry_resp.content if hasattr(retry_resp, "content") else ai_text
                 except Exception:
                     pass
+
+            # Hard anti-repetition safety net: never repeat the same question more than twice
+            if interviewer.consecutive_repeat_count >= 2 and interviewer.is_repeated_question(ai_text):
+                next_pillar = interviewer.next_recommended_pillar()
+                pivot_msgs = lc_messages + [
+                    AIMessage(content=ai_text),
+                    HumanMessage(
+                        content=(
+                            f"You already asked that same question twice. Do NOT ask it again. "
+                            f"Briefly acknowledge and ask a completely different question in the '{next_pillar}' area."
+                        )
+                    ),
+                ]
+                pivot_resp = llm.invoke(pivot_msgs)
+                ai_text = pivot_resp.content if hasattr(pivot_resp, "content") else ai_text
         except Exception as e:
             self.logger.error(f"Text-path LLM call failed: {e}")
             ai_text = "I appreciate your response. Could you tell me more about your experience?"
 
-        self._get_interviewer().record_turn("assistant", ai_text)
+        interviewer.record_turn("assistant", ai_text)
+        ai_low = ai_text.lower()
+        is_closing = (
+            interviewer.should_end_interview()
+            or "that covers what i wanted to discuss" in ai_low
+            or "thank you for your time today" in ai_low
+            or ("thank you for your time" in ai_low and "?" not in ai_text[-80:])
+        )
         response_data = {
             "role": "assistant",
             "agent": "interviewer",
             "content": ai_text,
-            "response_type": "question",
+            "response_type": "closing" if is_closing else "question",
             "timestamp": datetime.utcnow().isoformat(),
-            "metadata": self._get_interviewer().get_state_summary()
+            "metadata": interviewer.get_state_summary()
         }
         self.conversation_history.append(response_data)
         return response_data
+
+    def stream_voice_reply(self, message: str, *, evaluate_depth: bool = False):
+        """
+        Upgrade #2: Stream interviewer LLM tokens and yield complete sentences as soon as they finish
+        so Deepgram TTS can synthesize sentence #1 while sentence #2 is still generating (~1.1-1.4s TTFA).
+        Runs per-turn coaching feedback on a background thread so it never delays voice audio.
+        """
+        import re
+        import threading
+        from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+        from backend.services.interview import build_bounded_context
+
+        start_time = datetime.utcnow()
+        user_msg = {"role": "user", "content": message, "timestamp": start_time.isoformat()}
+        self.conversation_history.append(user_msg)
+        self.event_bus.publish(Event(
+            event_type=EventType.USER_MESSAGE,
+            source='AgentSessionManager',
+            data={"message": user_msg}
+        ))
+
+        interviewer = self._get_interviewer()
+        if evaluate_depth:
+            from backend.services.interview import AdaptiveDepthEngine
+            if self._depth_engine is None:
+                self._depth_engine = AdaptiveDepthEngine()
+            next_claim = interviewer.claim_tracker.next_target_claim()
+            focus_claim = next_claim.technologies[0] if next_claim and next_claim.technologies else None
+            depth_sig = self._depth_engine.evaluate_answer("technical", message, focus_claim=focus_claim)
+            interviewer.apply_depth_signal(
+                depth_sig,
+                transcript_text=message,
+                turn_id=len(self.conversation_history) - 1,
+            )
+
+        interviewer.record_turn("user", message)
+        # Offload per-turn coach evaluation so it never adds 1.5-2s to live voice latency
+        threading.Thread(target=self._generate_coaching_feedback, args=(user_msg,), daemon=True).start()
+
+        llm = self.llm_service.get_llm()
+        system_prompt = interviewer.get_system_prompt()
+        summary, recent_history = build_bounded_context(self.conversation_history, recent_limit=6)
+        if summary:
+            system_prompt += f"\n\nEARLIER CONVERSATION SUMMARY:\n{summary}"
+
+        lc_messages = [SystemMessage(content=system_prompt)]
+        for msg in recent_history:
+            role = msg.get("role", "user")
+            text = msg.get("content", "")
+            if isinstance(text, dict):
+                text = str(text)
+            if role == "user":
+                lc_messages.append(HumanMessage(content=text))
+            elif role == "assistant" and msg.get("agent") == "interviewer":
+                lc_messages.append(AIMessage(content=text))
+
+        full_parts: list[str] = []
+        buf = ""
+        sentence_end_re = re.compile(r"([.!?])\s+")
+
+        for chunk in llm.stream(lc_messages):
+            token = chunk.content if hasattr(chunk, "content") else str(chunk)
+            if not token:
+                continue
+            full_parts.append(token)
+            buf += token
+            while True:
+                m = sentence_end_re.search(buf)
+                if not m:
+                    break
+                end_idx = m.end()
+                sentence = buf[:end_idx].strip()
+                buf = buf[end_idx:]
+                if sentence:
+                    yield sentence
+
+        tail = buf.strip()
+        if tail:
+            yield tail
+
+        ai_text = "".join(full_parts).strip()
+        if ai_text:
+            interviewer.record_turn("assistant", ai_text)
+            ai_low = ai_text.lower()
+            is_closing = (
+                interviewer.should_end_interview()
+                or "that covers what i wanted to discuss" in ai_low
+                or ("thank you for your time" in ai_low and "?" not in ai_text[-80:])
+            )
+            self.conversation_history.append({
+                "role": "assistant",
+                "agent": "interviewer",
+                "content": ai_text,
+                "response_type": "closing" if is_closing else "question",
+                "timestamp": datetime.utcnow().isoformat(),
+                "metadata": interviewer.get_state_summary(),
+            })
 
     # ------------------------------------------------------------------
     # Coaching feedback (unchanged — CoachAgent uses Gemini)
