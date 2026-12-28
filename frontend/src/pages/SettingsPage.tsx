@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import Header from '@/components/Header';
+import { useNavigate } from 'react-router-dom';
+import { CandidateLayout } from '@/components/CandidateLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { Mic, MessageSquare, User, Save, Loader2 } from 'lucide-react';
+import { Mic, MessageSquare, User, Save, Loader2, LogOut } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DEFAULT_INTERVIEW_PREFERENCES,
@@ -21,9 +22,9 @@ const VOICES = [
 ];
 
 const STYLES: { value: InterviewPreferences['interviewStyle']; label: string }[] = [
-  { value: 'formal', label: 'Formal' },
+  { value: 'formal', label: 'Professional' },
   { value: 'casual', label: 'Conversational' },
-  { value: 'technical', label: 'Technical' },
+  { value: 'technical', label: 'Technical Deep-dive' },
   { value: 'aggressive', label: 'Challenging' },
 ];
 
@@ -34,7 +35,8 @@ const DIFFICULTIES: { value: InterviewPreferences['difficulty']; label: string }
 ];
 
 const SettingsPage: React.FC = () => {
-  const { user, getToken } = useAuth();
+  const { user, getToken, logout } = useAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
 
   const [prefs, setPrefs] = useState<InterviewPreferences>(() => readLocalPreferences());
@@ -76,38 +78,38 @@ const SettingsPage: React.FC = () => {
     icon,
     children,
   }) => (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-6">
-      <div className="flex items-center gap-2.5 mb-5 pb-4 border-b border-slate-100">
-        <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+    <div className="bg-white rounded-2xl border border-[#EBEBEB] p-6">
+      <div className="flex items-center gap-2.5 mb-5 pb-4 border-b border-[#EBEBEB]">
+        <div className="w-8 h-8 rounded-full bg-[#F3EFFE] text-[#6D28D9] flex items-center justify-center">
           {icon}
         </div>
-        <h2 className="text-sm font-bold text-slate-900 font-display">{title}</h2>
+        <h2 className="text-sm font-semibold text-[#0A0A0A]">{title}</h2>
       </div>
       {children}
     </div>
   );
 
   const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 py-3.5 border-b border-slate-100 last:border-0">
-      <label className="text-sm text-slate-600 font-medium shrink-0">{label}</label>
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 py-3.5 border-b border-[#EBEBEB] last:border-0">
+      <label className="text-sm text-[#52525B] font-medium shrink-0">{label}</label>
       {children}
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      <Header />
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-6">
+    <CandidateLayout>
+      <div className="max-w-3xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-6 border-b border-[#EBEBEB]">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 font-display">Settings</h1>
-            <p className="text-xs text-slate-500 mt-0.5">Manage your default voice and interview preferences</p>
+            <h1 className="text-2xl font-bold text-[#0A0A0A] tracking-[-0.4px]">Settings</h1>
+            <p className="text-sm text-[#52525B] mt-1">Manage your default voice and interview preferences</p>
           </div>
           {dirty && (
             <button
+              type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition-all disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#6D28D9] hover:bg-black text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer shrink-0"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
               <span>{saving ? 'Saving...' : 'Save changes'}</span>
@@ -115,13 +117,13 @@ const SettingsPage: React.FC = () => {
           )}
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-5">
           <Section title="Voice Settings" icon={<Mic size={16} />}>
             <Field label="AI Voice">
               <select
                 value={prefs.voice}
                 onChange={(e) => updatePref('voice', e.target.value)}
-                className="text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-600"
+                className="text-sm font-medium text-[#0A0A0A] bg-[#FAFAFA] border border-[#EBEBEB] rounded-xl px-3.5 py-2 focus:bg-white focus:outline-none focus:border-[#947AFC]"
               >
                 {VOICES.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -139,7 +141,7 @@ const SettingsPage: React.FC = () => {
                 value={prefs.targetRole}
                 onChange={(e) => updatePref('targetRole', e.target.value)}
                 placeholder="Software Engineer"
-                className="text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 w-full sm:w-56 sm:text-right focus:bg-white focus:outline-none focus:border-indigo-600"
+                className="text-sm font-medium text-[#0A0A0A] bg-[#FAFAFA] border border-[#EBEBEB] rounded-xl px-3.5 py-2 w-full sm:w-64 text-left focus:bg-white focus:outline-none focus:border-[#947AFC]"
               />
             </Field>
             <Field label="Target company (optional)">
@@ -148,7 +150,7 @@ const SettingsPage: React.FC = () => {
                 value={prefs.company}
                 onChange={(e) => updatePref('company', e.target.value)}
                 placeholder="e.g. Stripe, Google"
-                className="text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 w-full sm:w-56 sm:text-right focus:bg-white focus:outline-none focus:border-indigo-600"
+                className="text-sm font-medium text-[#0A0A0A] bg-[#FAFAFA] border border-[#EBEBEB] rounded-xl px-3.5 py-2 w-full sm:w-64 text-left focus:bg-white focus:outline-none focus:border-[#947AFC]"
               />
             </Field>
             <Field label="Default style">
@@ -158,10 +160,10 @@ const SettingsPage: React.FC = () => {
                     key={s.value}
                     type="button"
                     onClick={() => updatePref('interviewStyle', s.value)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                       prefs.interviewStyle === s.value
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        ? 'bg-[#6D28D9] text-white'
+                        : 'bg-[#F4F4F5] text-[#52525B] hover:bg-[#EBEBEB] hover:text-[#0A0A0A]'
                     }`}
                   >
                     {s.label}
@@ -176,10 +178,10 @@ const SettingsPage: React.FC = () => {
                     key={d.value}
                     type="button"
                     onClick={() => updatePref('difficulty', d.value)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                       prefs.difficulty === d.value
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        ? 'bg-[#6D28D9] text-white'
+                        : 'bg-[#F4F4F5] text-[#52525B] hover:bg-[#EBEBEB] hover:text-[#0A0A0A]'
                     }`}
                   >
                     {d.label}
@@ -194,28 +196,41 @@ const SettingsPage: React.FC = () => {
                 max={30}
                 value={prefs.duration}
                 onChange={(e) => updatePref('duration', Number(e.target.value))}
-                className="w-36 accent-indigo-600 cursor-pointer"
+                className="w-40 accent-[#6D28D9] cursor-pointer"
               />
             </Field>
           </Section>
 
           <Section title="Account" icon={<User size={16} />}>
             <Field label="Name">
-              <span className="text-sm font-semibold text-slate-900">{user?.name || '—'}</span>
+              <span className="text-sm font-medium text-[#0A0A0A]">{user?.name || '—'}</span>
             </Field>
             <Field label="Email">
-              <span className="text-sm font-semibold text-slate-900">{user?.email || '—'}</span>
+              <span className="text-sm font-medium text-[#0A0A0A]">{user?.email || '—'}</span>
+            </Field>
+            <Field label="Session">
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  navigate('/login');
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#FEE2E2] bg-[#FEE2E2]/40 hover:bg-[#FEE2E2] text-[#B91C1C] text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <LogOut size={13} />
+                <span>Sign out</span>
+              </button>
             </Field>
           </Section>
 
           {!dirty && (
-            <p className="text-xs text-center text-slate-500">
+            <p className="text-xs text-[#71717A]">
               Preferences sync to your account and apply automatically when configuring a new interview.
             </p>
           )}
         </div>
       </div>
-    </div>
+    </CandidateLayout>
   );
 };
 

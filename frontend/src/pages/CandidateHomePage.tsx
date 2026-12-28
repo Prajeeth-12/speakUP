@@ -13,20 +13,25 @@ const CandidateHomePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!user) return;
+    let active = true;
     const loadHistory = async () => {
       try {
         const items = await getScorecardHistory(10);
-        setHistory(Array.isArray(items) ? items : []);
+        if (active) setHistory(Array.isArray(items) ? items : []);
       } catch (err) {
         console.error('Failed to load interview history:', err);
-        setHistory([]);
+        if (active) setHistory([]);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     loadHistory();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const firstName = user?.name?.split(' ')[0] || 'there';
   const hour = new Date().getHours();
@@ -41,19 +46,19 @@ const CandidateHomePage: React.FC = () => {
   return (
     <CandidateLayout>
       {/* Top Welcome Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#EBEBEB]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight font-display">
-            {greeting}, <span className="text-indigo-600">{firstName}</span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#0A0A0A] tracking-[-0.5px]">
+            {greeting}, <span className="text-[#6D28D9]">{firstName}</span>
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Launch a real-time AI voice mock interview, update your resume claims, or review past scorecards.
+          <p className="text-sm text-[#52525B] mt-1">
+            Launch a live voice mock interview, update your resume claims, or review past scorecards.
           </p>
         </div>
 
         <button
           onClick={() => navigate('/interview')}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-xs hover:shadow-[0_6px_18px_rgba(79,70,229,0.25)] cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#6D28D9] hover:bg-black text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
         >
           <Mic className="w-4 h-4" />
           <span>Start AI Interview</span>
@@ -62,31 +67,31 @@ const CandidateHomePage: React.FC = () => {
 
       {/* Overview Stats Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-2xl border border-[#EBEBEB] p-5 flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-full bg-[#F3EFFE] text-[#6D28D9] flex items-center justify-center shrink-0">
             <BarChart3 className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Completed Sessions</p>
-            <p className="text-xl font-bold text-slate-900 font-mono">{history.length}</p>
+            <p className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">Completed Sessions</p>
+            <p className="text-xl font-bold text-[#0A0A0A] font-mono">{history.length}</p>
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-2xl border border-[#EBEBEB] p-5 flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-full bg-[#F3EFFE] text-[#6D28D9] flex items-center justify-center shrink-0">
             <Award className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Latest Score</p>
-            <p className="text-xl font-bold text-slate-900 font-mono">{latestScore !== null ? `${latestScore}%` : '—'}</p>
+            <p className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">Latest Score</p>
+            <p className="text-xl font-bold text-[#0A0A0A] font-mono">{latestScore !== null ? `${latestScore}%` : '—'}</p>
           </div>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-2xl border border-[#EBEBEB] p-5 flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-full bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
             <TrendingUp className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Average Readiness</p>
-            <p className="text-xl font-bold text-slate-900 font-mono">{avgScore !== null ? `${avgScore}%` : '—'}</p>
+            <p className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">Average Readiness</p>
+            <p className="text-xl font-bold text-[#0A0A0A] font-mono">{avgScore !== null ? `${avgScore}%` : '—'}</p>
           </div>
         </div>
       </div>
@@ -96,16 +101,16 @@ const CandidateHomePage: React.FC = () => {
         <section className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <BarChart3 className="w-4 h-4 text-indigo-600" />
-              <h2 className="text-sm font-bold text-slate-900 font-display">Recent Interviews &amp; Scorecards</h2>
-              <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+              <BarChart3 className="w-4 h-4 text-[#6D28D9]" />
+              <h2 className="text-sm font-semibold text-[#0A0A0A]">Recent Interviews &amp; Scorecards</h2>
+              <span className="text-[11px] font-semibold text-[#52525B] bg-[#F4F4F5] px-2.5 py-0.5 rounded-full">
                 {history.length}
               </span>
             </div>
             {history.length > 0 && (
               <button
                 onClick={() => navigate('/profile?tab=history')}
-                className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#6D28D9] hover:underline cursor-pointer"
               >
                 View all
               </button>
@@ -114,22 +119,22 @@ const CandidateHomePage: React.FC = () => {
 
           <div className="space-y-3.5">
             {loading ? (
-              <div className="p-12 text-center text-slate-500 bg-white rounded-2xl border border-slate-200/80 flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+              <div className="p-12 text-center text-[#52525B] bg-white rounded-2xl border border-[#EBEBEB] flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-[#6D28D9]" />
                 <span className="text-xs font-medium">Loading interview history…</span>
               </div>
             ) : history.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-10 flex flex-col items-center justify-center text-center shadow-2xs min-h-[240px]">
-                <div className="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 mb-4">
-                  <Mic className="w-6 h-6" />
+              <div className="bg-white rounded-2xl border border-[#EBEBEB] p-10 flex flex-col items-center justify-center text-center min-h-[240px]">
+                <div className="w-12 h-12 rounded-full bg-[#F3EFFE] flex items-center justify-center text-[#6D28D9] mb-4">
+                  <Mic className="w-5 h-5" />
                 </div>
-                <h3 className="text-sm font-bold text-slate-900 font-display">No completed interviews yet</h3>
-                <p className="text-xs text-slate-500 mt-1.5 max-w-sm leading-relaxed">
+                <h3 className="text-base font-semibold text-[#0A0A0A]">No completed interviews yet</h3>
+                <p className="text-xs text-[#52525B] mt-1.5 max-w-sm leading-relaxed">
                   Configure your target role, upload a resume, and run your first live AI voice mock interview to see scorecards here.
                 </p>
                 <button
                   onClick={() => navigate('/interview')}
-                  className="mt-5 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all cursor-pointer"
+                  className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-black hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Mic className="w-3.5 h-3.5" />
                   <span>Launch First Interview</span>

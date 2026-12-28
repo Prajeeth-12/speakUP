@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useInterviewSession } from '@/hooks/useInterviewSession';
 import Header from '@/components/Header';
+import { CandidateLayout } from '@/components/CandidateLayout';
 import InterviewSession from '@/components/InterviewSession';
 import AgentStageBackground from '@/components/AgentStageBackground';
 import PostInterviewReport from '@/components/PostInterviewReport';
@@ -262,92 +263,84 @@ const Index = () => {
 
   // ── Config Form ──
   const renderConfigurationForm = () => (
-    <div ref={configSectionRef} id="config-section" className="py-12 sm:py-16 bg-[#F8FAFC] relative overflow-hidden">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="max-w-6xl mx-auto">
+    <div ref={configSectionRef} id="config-section" className="relative">
+      <div className="max-w-5xl mx-auto">
+        {/* Clean Page Header */}
+        <div className="pb-6 mb-6 border-b border-[#EBEBEB]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#0A0A0A] tracking-[-0.5px]">
+            Configure Your Mock Interview
+          </h1>
+          <p className="text-[#52525B] text-sm mt-1">
+            Pick your target role, style, difficulty, and optionally attach your resume or job description before starting.
+          </p>
+        </div>
 
-          {/* Section Header */}
-          <div className="text-center mb-10 sm:mb-12">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-slate-200 shadow-2xs mb-3">
-              <Settings className="w-3.5 h-3.5 text-indigo-600" />
-              <span className="text-xs font-bold text-slate-700 tracking-wider uppercase">
-                Interview Configuration
-              </span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-2 tracking-tight font-display">
-              Configure Your Mock Interview
-            </h2>
-            <p className="text-slate-600 text-xs sm:text-sm lg:text-base max-w-2xl mx-auto leading-relaxed">
-              Customize target role, difficulty, interviewer style, job description, and resume before starting your voice session.
-            </p>
-          </div>
-
-          {/* Bento Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-            {/* Job Role */}
-            <div
-              ref={jobRoleSectionRef}
-              className={`lg:col-span-8 bg-white border rounded-2xl p-6 lg:p-7 shadow-2xs transition-all duration-300 flex flex-col justify-between ${
-                showRequiredError ? 'border-rose-400 ring-2 ring-rose-500/15' : 'border-slate-200/80 hover:border-indigo-200'
-              }`}
-            >
-              <div>
-                <div className="flex items-center gap-3 mb-5">
-                  <div className={`p-2.5 rounded-xl text-white ${showRequiredError ? 'bg-rose-600' : 'bg-indigo-600'}`}>
-                    <Target className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className={`text-lg font-bold font-display ${showRequiredError ? 'text-rose-700' : 'text-slate-900'}`}>
-                      Target Role
-                    </h3>
-                    <p className="text-slate-500 text-xs">What role are you practicing for?</p>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full font-semibold text-xs bg-indigo-50 text-indigo-700 border border-indigo-200/80">
-                    Required
-                  </span>
+        {/* Bento Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+          {/* Job Role */}
+          <div
+            ref={jobRoleSectionRef}
+            className={`lg:col-span-8 bg-white border rounded-2xl p-6 transition-all duration-200 flex flex-col justify-between ${
+              showRequiredError ? 'border-rose-400 ring-2 ring-rose-500/15' : 'border-[#EBEBEB] hover:border-[#947AFC]/40'
+            }`}
+          >
+            <div>
+              <div className="flex items-center gap-3 mb-5">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center text-white ${showRequiredError ? 'bg-rose-600' : 'bg-[#161618] text-[#947AFC]'}`}>
+                  <Target className="w-4 h-4" />
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-4">
-                  {popularRoles.map((role) => {
-                    const RoleIcon = role.icon;
-                    const selected = jobRole === role.title;
-                    return (
-                      <button
-                        key={role.title}
-                        type="button"
-                        onClick={() => setJobRole(role.title)}
-                        className={`relative p-3 rounded-xl border text-left transition-all duration-200 flex items-center justify-between gap-2 cursor-pointer ${
-                          selected
-                            ? 'border-indigo-600 bg-indigo-50/75 text-indigo-950 font-bold ring-1 ring-indigo-600/20'
-                            : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50 text-slate-800'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                              selected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            <RoleIcon className="w-3.5 h-3.5" />
-                          </span>
-                          <span className="text-xs font-semibold truncate">{role.title}</span>
-                        </div>
-                        {selected && <CheckCircle className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
-                      </button>
-                    );
-                  })}
+                <div className="flex-1">
+                  <h3 className={`text-base font-semibold ${showRequiredError ? 'text-rose-700' : 'text-[#0A0A0A]'}`}>
+                    Target Role
+                  </h3>
+                  <p className="text-[#52525B] text-xs">What role are you practicing for?</p>
                 </div>
+                <span className="px-2.5 py-0.5 rounded-full font-semibold text-xs bg-[#F3EFFE] text-[#6D28D9]">
+                  Required
+                </span>
               </div>
 
-              <Input
-                placeholder="Or enter custom role (e.g., Cloud Architect, AI Systems Engineer)..."
-                value={jobRole}
-                onChange={(e) => setJobRole(e.target.value)}
-                className={`bg-slate-50/60 text-slate-900 placeholder-slate-400 border rounded-xl px-4 py-3 text-sm focus:bg-white focus:border-indigo-600 ${
-                  showRequiredError && !jobRole.trim() ? 'border-rose-400' : 'border-slate-200'
-                }`}
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+                {popularRoles.map((role) => {
+                  const RoleIcon = role.icon;
+                  const selected = jobRole === role.title;
+                  return (
+                    <button
+                      key={role.title}
+                      type="button"
+                      onClick={() => setJobRole(role.title)}
+                      className={`relative px-3.5 py-2.5 rounded-xl border text-left transition-all duration-200 flex items-center justify-between gap-2 cursor-pointer ${
+                        selected
+                          ? 'border-[#6D28D9] bg-[#F3EFFE] text-[#0A0A0A] font-semibold'
+                          : 'border-[#EBEBEB] bg-white hover:border-[#947AFC]/50 hover:bg-[#FAFAFA] text-[#18181B]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                            selected ? 'bg-[#6D28D9] text-white' : 'bg-[#F4F4F5] text-[#52525B]'
+                          }`}
+                        >
+                          <RoleIcon className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="text-[13px] font-medium whitespace-nowrap">{role.title}</span>
+                      </div>
+                      {selected && <CheckCircle className="w-4 h-4 text-[#6D28D9] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            <Input
+              placeholder="Or enter custom role (e.g., Cloud Architect, AI Systems Engineer)..."
+              value={jobRole}
+              onChange={(e) => setJobRole(e.target.value)}
+              className={`bg-[#FAFAFA] text-[#0A0A0A] placeholder-[#71717A] border rounded-xl px-4 py-3 text-sm focus:bg-white focus:border-[#947AFC] ${
+                showRequiredError && !jobRole.trim() ? 'border-rose-400' : 'border-[#EBEBEB]'
+              }`}
+            />
+          </div>
 
             {/* Right column */}
             <div className="lg:col-span-4 space-y-6 flex flex-col justify-between">
@@ -575,27 +568,26 @@ const Index = () => {
           </div>
 
           {/* Launch Button */}
-          <div className="text-center pt-2">
+          <div className="text-center pt-4 pb-6">
             <button
+              type="button"
               onClick={handleStartInterview}
               disabled={isLoading}
-              className={`btn-theme-primary text-sm sm:text-base py-3.5 px-10 rounded-xl shadow-md transition-all duration-200 font-bold cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-2 text-sm py-3.5 px-10 rounded-full bg-[#6D28D9] hover:bg-black text-white transition-colors font-semibold cursor-pointer ${
                 isLoading ? 'opacity-60 cursor-not-allowed' : ''
               }`}
             >
-              <div className="flex items-center justify-center space-x-2">
-                {isLoading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Initializing Voice Session...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Start AI Voice Interview</span>
-                    <ArrowRight className="w-4 h-4 ml-1" />
-                  </>
-                )}
-              </div>
+              {isLoading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Initializing Voice Session...</span>
+                </>
+              ) : (
+                <>
+                  <span>Start AI Voice Interview</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
             {!jobRole.trim() && (
               <p className="mt-2.5 text-xs text-rose-600 font-medium">
@@ -603,26 +595,21 @@ const Index = () => {
               </p>
             )}
           </div>
-        </div>
       </div>
     </div>
   );
 
-  // ── Footer ──
-  const renderFooter = () => {
-    if (state !== 'configuring') return null;
+  if (state === 'configuring' && !isAutoStarting) {
     return (
-      <footer className="w-full mt-auto bg-slate-950 text-slate-400 border-t border-slate-800/80 py-6 px-6 text-center text-xs">
-        <p className="font-semibold text-slate-200 mb-1">
-          AI Voice Interview · Adaptive Mock Interview &amp; Claim Verification
-        </p>
-        <span>&copy; 2026 AI Voice Interview Platform. All rights reserved.</span>
-      </footer>
+      <CandidateLayout>
+        {renderConfigurationForm()}
+        <BackendDownNotification isOpen={showBackendNotification} onClose={() => setShowBackendNotification(false)} />
+      </CandidateLayout>
     );
-  };
+  }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#111827] relative overflow-hidden font-sans">
+    <div className="min-h-screen flex flex-col bg-white text-[#0A0A0A] relative overflow-hidden font-sans">
       {state !== 'interviewing' && state !== 'post_interview' && (
         <Header showReset={state === 'completed'} onReset={actions.resetInterview} />
       )}
@@ -635,19 +622,11 @@ const Index = () => {
               showBadge
               className="w-56 h-60 rounded-3xl mb-5 shadow-[0_20px_50px_rgba(2,6,23,0.25)] border border-white/10"
             />
-            <h2 className="text-xl font-bold text-slate-900 mb-2 font-display">Preparing Voice Interview Session</h2>
-            <p className="text-sm text-slate-600 max-w-md">
+            <h2 className="text-xl font-bold text-[#0A0A0A] mb-2">Preparing Voice Interview Session</h2>
+            <p className="text-sm text-[#52525B] max-w-md">
               Initializing AI interviewer audio session &amp; loading interview context...
             </p>
           </div>
-        )}
-
-        {state === 'configuring' && !isAutoStarting && (
-          <>
-            {renderHeroSection()}
-            {renderConfigurationForm()}
-            {renderFooter()}
-          </>
         )}
 
         {state === 'interviewing' && (

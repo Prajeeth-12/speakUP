@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Header from '@/components/Header';
 import { ParticleAgent } from '@/components/ui/particle-agent';
 import { Mic } from 'lucide-react';
 
@@ -30,17 +29,42 @@ const LandingPage: React.FC = () => {
       className="min-h-screen bg-white text-[#0A0A0A] flex flex-col antialiased"
       style={{ fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif' }}
     >
-      <Header variant="gladia" />
-
-      {/* 1. Split Editorial Hero with Soft Lavender Atmospheric Glow & Pure-Black Right-Side ParticleAgent Stage */}
+      {/* 1. Split Editorial Hero — clean top row (app name left, Sign in / Sign up right), no top navbar */}
       <section
         id="hero-section"
-        className="relative pt-28 sm:pt-32 pb-16 sm:pb-20 px-6 border-b border-[#947AFC]/25 bg-white overflow-hidden"
+        className="relative pb-16 sm:pb-20 px-6 border-b border-[#947AFC]/25 bg-white overflow-hidden"
         style={{
           backgroundImage:
             'radial-gradient(85% 65% at 24% 12%, rgba(243, 239, 254, 0.95) 0%, rgba(148, 122, 252, 0.22) 42%, rgba(255, 255, 255, 0.96) 78%), radial-gradient(60% 60% at 80% 88%, rgba(148, 122, 252, 0.26) 0%, rgba(255, 255, 255, 0) 70%)',
         }}
       >
+        {/* Minimal Landing Header Row */}
+        <div className="relative z-20 max-w-6xl mx-auto pt-6 pb-10 sm:pb-14 flex items-center justify-between gap-4">
+          <Link to="/" className="inline-flex items-center gap-2.5 shrink-0">
+            <span className="w-8 h-8 rounded-full bg-[#161618] text-[#947AFC] inline-flex items-center justify-center">
+              <Mic size={15} />
+            </span>
+            <span className="text-[15px] font-semibold tracking-[-0.1px] text-[#0A0A0A]">
+              AI Voice Interview
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/login"
+              className="rounded-full px-4 py-2 text-[14px] font-semibold text-[#0A0A0A] hover:bg-black/[0.05] transition-colors"
+            >
+              Sign in
+            </Link>
+            <Link
+              to="/register"
+              className="rounded-full bg-[#6D28D9] text-white px-5 py-2 text-[14px] font-semibold hover:bg-black transition-colors"
+            >
+              Sign up
+            </Link>
+          </div>
+        </div>
+
         <div className="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Copy & Pill CTAs */}
           <div className="lg:col-span-6 flex flex-col items-start text-left gap-6">

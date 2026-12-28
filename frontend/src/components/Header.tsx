@@ -56,7 +56,8 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
     if (isAuthenticated) {
       if (location.pathname.startsWith('/interview')) return 1;
       if (location.pathname.startsWith('/profile')) return 2;
-      return 0;
+      if (location.pathname.startsWith('/home')) return 0;
+      return -1;
     }
     return landingSectionIdx;
   }, [isAuthenticated, location.pathname, landingSectionIdx]);
@@ -180,23 +181,20 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
     );
   }
 
-  // Standard clean blue-tone header for authenticated app pages
+  // Authenticated top header matching the monochrome + lavender Stitch theme
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-[#EBEBEB]">
       <div className="max-w-7xl mx-auto flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-3 px-4 sm:px-8 h-16">
         <Link
           to={isAuthenticated ? '/home' : '/'}
           className="flex items-center gap-2.5 group select-none min-w-0 justify-self-start"
         >
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs group-hover:bg-indigo-700 transition-colors shrink-0">
-            <Mic size={18} />
+          <div className="w-8 h-8 rounded-full bg-[#161618] text-[#947AFC] flex items-center justify-center shrink-0">
+            <Mic size={15} />
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-bold text-slate-900 leading-tight tracking-tight whitespace-nowrap font-display">
+            <div className="text-[15px] font-semibold text-[#0A0A0A] leading-tight tracking-[-0.1px] whitespace-nowrap">
               AI Voice Interview
-            </div>
-            <div className="text-[10px] text-indigo-600 font-semibold tracking-wider uppercase leading-none mt-0.5 whitespace-nowrap">
-              Adaptive Voice Platform
             </div>
           </div>
         </Link>
