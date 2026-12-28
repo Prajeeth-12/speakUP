@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth, UserRole } from '@/contexts/AuthContext';
-import { Eye, EyeOff, Mic, ArrowRight, AlertCircle, GraduationCap, Users } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { Eye, EyeOff, Mic, ArrowRight, AlertCircle } from 'lucide-react';
 
 const RegisterPage: React.FC = () => {
   const { register, isAuthenticated, user } = useAuth();
@@ -11,13 +11,12 @@ const RegisterPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState<UserRole>('candidate');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   React.useEffect(() => {
     if (isAuthenticated && user) {
-      navigate(user.role === 'candidate' ? '/home' : '/dashboard', { replace: true });
+      navigate('/home', { replace: true });
     }
   }, [isAuthenticated, user]);
 
@@ -27,9 +26,10 @@ const RegisterPage: React.FC = () => {
     if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
     setError(''); setLoading(true);
     try {
-      await register(email, password, name, role);
+      await register(email, password, name);
+      navigate('/home', { replace: true });
     } catch (err: any) {
-      let detailMsg = 'Registration failed. Please try again.';
+      let detailMsg = err?.message || 'Registration failed. Please try again.';
       const d = err?.response?.data?.detail;
       if (typeof d === 'string') {
         detailMsg = d;
@@ -39,11 +39,6 @@ const RegisterPage: React.FC = () => {
       setError(detailMsg);
     } finally { setLoading(false); }
   };
-
-  const roleOptions: { value: UserRole; label: string; desc: string; icon: React.ReactNode }[] = [
-    { value: 'candidate', label: 'Candidate', desc: 'Practice interviews & track progress', icon: <GraduationCap size={18} /> },
-    { value: 'faculty', label: 'Faculty', desc: 'Manage cohorts & view analytics', icon: <Users size={18} /> },
-  ];
 
   return (
     <div className="min-h-screen bg-white flex">
@@ -58,24 +53,22 @@ const RegisterPage: React.FC = () => {
         </div>
         <div className="relative z-10">
           <Link to="/" className="flex items-center gap-3">
-            <img
-              src="/college-logo.png"
-              alt="St. Joseph's College of Engineering"
-              className="w-12 h-12 rounded-full object-contain bg-white p-1 shadow-md shrink-0"
-            />
+            <div className="w-12 h-12 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-md shrink-0">
+              <Mic size={22} />
+            </div>
             <div>
-              <span className="text-white font-extrabold text-lg tracking-tight block leading-tight">St. Joseph's College of Engineering</span>
-              <span className="text-amber-400 font-semibold text-xs tracking-wider uppercase">AI Placement & Assessment Portal</span>
+              <span className="text-white font-extrabold text-lg tracking-tight block leading-tight">AI Voice Interview</span>
+              <span className="text-amber-400 font-semibold text-xs tracking-wider uppercase">Adaptive Practice Platform</span>
             </div>
           </Link>
         </div>
         <div className="relative z-10 space-y-5">
           <h1 className="text-4xl font-black text-white leading-tight">
-            Start your journey<br />
-            <span className="text-[#EAB308]">to placement success.</span>
+            Start practicing<br />
+            <span className="text-[#EAB308]">with real AI probing.</span>
           </h1>
           <ul className="space-y-3">
-            {['Adaptive AI voice interviews', 'Real-time coaching & feedback', 'Evidence-grounded scoring', 'Placement drive management'].map(f => (
+            {['Adaptive AI voice interviews', 'Real-time coaching & feedback', 'Evidence-grounded scoring', 'Resume claim verification'].map(f => (
               <li key={f} className="flex items-center gap-2.5 text-gray-400 text-sm">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#EAB308] shrink-0" />
                 {f}
@@ -84,14 +77,12 @@ const RegisterPage: React.FC = () => {
           </ul>
         </div>
         <div className="relative z-10 flex items-center gap-3 pt-4 border-t border-white/10">
-          <img
-            src="/college-logo.png"
-            alt="St. Joseph's College of Engineering"
-            className="w-8 h-8 rounded-full object-contain bg-white p-0.5 shrink-0"
-          />
+          <div className="w-8 h-8 rounded-lg bg-white/10 text-amber-400 flex items-center justify-center shrink-0">
+            <Mic size={16} />
+          </div>
           <div>
-            <p className="text-white text-xs font-bold">St. Joseph's College of Engineering</p>
-            <p className="text-gray-400 text-[11px]">Department of Placement & Training</p>
+            <p className="text-white text-xs font-bold">AI Voice Interview Platform</p>
+            <p className="text-gray-400 text-[11px]">Personalized technical mock interviews</p>
           </div>
         </div>
       </div>
@@ -100,14 +91,12 @@ const RegisterPage: React.FC = () => {
       <div className="flex-1 flex flex-col justify-center px-6 sm:px-12 lg:px-16 py-12">
         <div className="lg:hidden mb-8">
           <Link to="/" className="flex items-center gap-3">
-            <img
-              src="/college-logo.png"
-              alt="St. Joseph's College of Engineering"
-              className="w-10 h-10 rounded-full object-contain bg-white border border-amber-200 p-0.5 shadow-xs shrink-0"
-            />
+            <div className="w-10 h-10 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-xs shrink-0">
+              <Mic size={18} />
+            </div>
             <div>
-              <span className="text-[#111827] font-black text-sm block leading-tight">St. Joseph's College of Engineering</span>
-              <span className="text-[#DC2626] font-bold text-[10px] tracking-wide uppercase">AI Placement Portal</span>
+              <span className="text-[#111827] font-black text-sm block leading-tight">AI Voice Interview</span>
+              <span className="text-[#DC2626] font-bold text-[10px] tracking-wide uppercase">Practice Portal</span>
             </div>
           </Link>
         </div>
@@ -115,7 +104,7 @@ const RegisterPage: React.FC = () => {
         <div className="max-w-sm w-full mx-auto">
           <div className="mb-8">
             <h2 className="text-3xl font-black text-[#111827] mb-2">Create account</h2>
-            <p className="text-[#6B7280] text-sm">Free forever for students and faculty</p>
+            <p className="text-[#6B7280] text-sm">Start practicing AI voice interviews in seconds</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -125,25 +114,6 @@ const RegisterPage: React.FC = () => {
                 <p className="text-sm text-[#DC2626]">{error}</p>
               </div>
             )}
-
-            {/* Role picker */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-[#111827]">I am a</label>
-              <div className="grid grid-cols-2 gap-2">
-                {roleOptions.map(opt => (
-                  <button key={opt.value} type="button" onClick={() => setRole(opt.value)}
-                    className={`flex flex-col items-start gap-1 p-3 rounded-xl border-2 text-left transition-all ${
-                      role === opt.value
-                        ? 'border-[#DC2626] bg-red-50'
-                        : 'border-gray-200 bg-white hover:border-gray-300'
-                    }`}>
-                    <div className={`${role === opt.value ? 'text-[#DC2626]' : 'text-gray-400'}`}>{opt.icon}</div>
-                    <span className={`text-sm font-bold ${role === opt.value ? 'text-[#DC2626]' : 'text-[#111827]'}`}>{opt.label}</span>
-                    <span className="text-xs text-gray-400 leading-tight">{opt.desc}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
 
             {/* Name */}
             <div className="space-y-1.5">

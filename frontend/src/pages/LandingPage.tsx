@@ -22,24 +22,24 @@ const LandingPage: React.FC = () => {
         style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #FFFDF7 60%, #FEF9E7 100%)' }}>
         <div className="max-w-4xl mx-auto relative z-10">
           <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white border border-amber-200/80 text-xs font-bold text-[#92400E] mb-6 shadow-xs">
-            <img src="/college-logo.png" alt="St. Joseph's Emblem" className="w-4 h-4 object-contain rounded-full" />
-            <span>St. Joseph's College of Engineering · AI Placement & Assessment Portal</span>
+            <Mic size={14} className="text-[#DC2626]" />
+            <span>AI Voice Interview · Adaptive Technical Mock Platform</span>
           </div>
           <h1 className="text-4xl sm:text-5xl font-black text-[#111827] leading-tight mb-4 tracking-tight">
-            Next-Gen Placement Preparation<br />
-            <span className="text-[#DC2626]">Powered by Multimodal AI</span>
+            Next-Gen Interview Preparation<br />
+            <span className="text-[#DC2626]">Powered by Real-Time Voice AI</span>
           </h1>
           <p className="text-base sm:text-lg text-[#4B5563] max-w-2xl mx-auto mb-8 leading-relaxed font-normal">
-            Adaptive live AI voice interviews, resume claim verification, and granular faculty readiness scorecards.
+            Adaptive live AI voice interviews, resume claim verification, and evidence-grounded performance scorecards.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link to="/login"
               className="flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-sm shadow-md hover:shadow-[0_4px_20px_rgba(220,38,38,0.3)] transition-all">
-              Sign In to Portal <ArrowRight size={16} />
+              Sign In <ArrowRight size={16} />
             </Link>
             <Link to="/register"
               className="flex items-center gap-2 px-8 py-3.5 rounded-xl border border-gray-300 bg-white text-[#111827] font-bold text-sm hover:bg-gray-50 transition-all shadow-xs">
-              Candidate Registration
+              Create Free Account
             </Link>
           </div>
         </div>
@@ -51,10 +51,10 @@ const LandingPage: React.FC = () => {
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-50 border border-amber-200 mb-3">
               <span className="w-2 h-2 rounded-full bg-[#EAB308]" />
-              <span className="text-xs font-bold text-[#92400E] uppercase tracking-wider">Comprehensive Assessment Suite</span>
+              <span className="text-xs font-bold text-[#92400E] uppercase tracking-wider">Voice-First Interview Suite</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-black text-[#111827] mb-3">Engineered for Placement Excellence</h2>
-            <p className="text-[#6B7280] max-w-xl mx-auto">Real-time adaptive voice interviews paired with structured student readiness analytics.</p>
+            <h2 className="text-3xl sm:text-4xl font-black text-[#111827] mb-3">Engineered for Real Interview Readiness</h2>
+            <p className="text-[#6B7280] max-w-xl mx-auto">Real-time adaptive voice probing paired with structured claim verification and actionable scorecards.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {features.map(({ icon: Icon, title, desc, color }, idx) => (
@@ -78,11 +78,11 @@ const LandingPage: React.FC = () => {
       {/* CTA */}
       <section className="py-16 px-4 bg-[#111827]">
         <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-3xl font-black text-white mb-4">Ready for your upcoming campus drive?</h2>
-          <p className="text-gray-400 mb-8 text-sm">Join St. Joseph's students practicing with realistic AI voice mock interviews and readiness feedback.</p>
+          <h2 className="text-3xl font-black text-white mb-4">Ready for your next technical interview?</h2>
+          <p className="text-gray-400 mb-8 text-sm">Practice with realistic AI voice probing, adaptive difficulty, and detailed scorecard feedback.</p>
           <Link to="/login"
             className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-sm transition-all shadow-lg">
-            Access Candidate Portal <ArrowRight size={16} />
+            Start Practicing <ArrowRight size={16} />
           </Link>
         </div>
       </section>
@@ -91,14 +91,16 @@ const LandingPage: React.FC = () => {
       <footer className="bg-[#0B0F17] border-t border-gray-800 text-gray-400 py-8 px-4 text-xs">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <img src="/college-logo.png" alt="St. Joseph's Crest" className="w-8 h-8 rounded-full object-contain bg-white p-0.5 shrink-0" />
+            <div className="w-8 h-8 rounded-lg bg-[#DC2626] text-white flex items-center justify-center shrink-0">
+              <Mic size={16} />
+            </div>
             <div>
-              <span className="font-bold text-gray-200 block text-xs">St. Joseph's College of Engineering</span>
-              <span className="text-gray-400 text-[10px]">Autonomous Institution · Accredited by NAAC</span>
+              <span className="font-bold text-gray-200 block text-xs">AI Voice Interview</span>
+              <span className="text-gray-400 text-[10px]">Adaptive Voice Mock Interview Platform</span>
             </div>
           </div>
           <p className="text-gray-500 text-center sm:text-right">
-            AI Placement & Assessment Portal · Department of Training & Placement
+            Deepgram Streaming Voice · Adaptive Probing · Evidence-Grounded Scorecards
           </p>
         </div>
       </footer>

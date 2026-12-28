@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import axios from 'axios';
 
-export type UserRole = 'candidate' | 'faculty' | 'admin';
+export type UserRole = 'user';
 
 export interface User {
   id: string;
@@ -15,11 +15,8 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  isCandidate: boolean;
-  isFaculty: boolean;
-  isAdmin: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (email: string, password: string, name: string, role?: UserRole) => Promise<User>;
+  register: (email: string, password: string, name: string) => Promise<User>;
   logout: () => Promise<void>;
   getToken: () => string | null;
 }
@@ -41,56 +38,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   useEffect(() => {
     const loadUser = async () => {
-      let storedUser = localStorage.getItem(USER_KEY);
-      let storedToken = localStorage.getItem(ACCESS_TOKEN_KEY);
-
-      // Support direct token handover when launching Safe Exam Browser
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlToken = urlParams.get('auth_token') || urlParams.get('token');
-        const urlUserRaw = urlParams.get('auth_user');
-
-        if (urlToken) {
-          storedToken = urlToken;
-          localStorage.setItem(ACCESS_TOKEN_KEY, urlToken);
-
-          if (urlUserRaw) {
-            try {
-              storedUser = decodeURIComponent(urlUserRaw);
-              localStorage.setItem(USER_KEY, storedUser);
-            } catch {
-              // fallback
-            }
-          }
-          if (!storedUser) {
-            const fallbackUser: User = {
-              id: 'candidate',
-              email: 'candidate@assessment.com',
-              name: 'Examination Candidate',
-              role: 'candidate',
-            };
-            storedUser = JSON.stringify(fallbackUser);
-            localStorage.setItem(USER_KEY, storedUser);
-          }
-        }
-      }
+      const storedUser = localStorage.getItem(USER_KEY);
+      const storedToken = localStorage.getItem(ACCESS_TOKEN_KEY);
 
       if (storedUser && storedToken) {
-        const parsed: User = JSON.parse(storedUser);
-        // Default role to candidate for older tokens without role field
-        if (!parsed.role) parsed.role = 'candidate';
+        const parsed: User = { ...JSON.parse(storedUser), role: 'user' };
         setUser(parsed);
         axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
         try {
           const { data } = await axios.get<User>(`${API_URL}/auth/me`);
-          // Use role from backend (/auth/me); fallback to parsed.role, then 'candidate'
-          const resolvedRole: UserRole = (data.role as UserRole) || parsed.role || 'candidate';
-          const updated = { ...parsed, ...data, role: resolvedRole };
+          const updated: User = { ...parsed, ...data, role: 'user' };
           setUser(updated);
           localStorage.setItem(USER_KEY, JSON.stringify(updated));
         } catch (err: any) {
-          const isSEB = typeof window !== 'undefined' && (/SEB|SafeExamBrowser/i.test(navigator.userAgent || '') || !!(window as any).SafeExamBrowser);
-          if (!isSEB && err?.response && (err.response.status === 401 || err.response.status === 403)) {
+          if (err?.response && (err.response.status === 401 || err.response.status === 403)) {
             localStorage.removeItem(ACCESS_TOKEN_KEY);
             localStorage.removeItem(REFRESH_TOKEN_KEY);
             localStorage.removeItem(USER_KEY);
@@ -104,34 +65,45 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     loadUser();
   }, []);
 
-  const register = async (email: string, password: string, name: string, role: UserRole = 'candidate'): Promise<User> => {
+  const register = async (email: string, password: string, name: string): Promise<User> => {
     setIsLoading(true);
     try {
-      const { data } = await axios.post<AuthTokens>(`${API_URL}/auth/register`, { email, password, name, role });
-      const u: User = { ...data.user, role: data.user.role || role };
+      const { data } = await axios.post<AuthTokens>(`${API_URL}/auth/register`, {
+        email,
+        password,
+        name,
+        role: 'user',
+      });
+      const u: User = { ...data.user, role: 'user' };
       localStorage.setItem(ACCESS_TOKEN_KEY, data.access_token);
       localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh_token);
       localStorage.setItem(USER_KEY, JSON.stringify(u));
       setUser(u);
       axios.defaults.headers.common['Authorization'] = `Bearer ${data.access_token}`;
       return u;
-    } catch (e) { throw e; }
-    finally { setIsLoading(false); }
+    } catch (e) {
+      throw e;
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const login = async (email: string, password: string): Promise<User> => {
     setIsLoading(true);
     try {
       const { data } = await axios.post<AuthTokens>(`${API_URL}/auth/login`, { email, password });
-      const u: User = { ...data.user, role: data.user.role || (email.toLowerCase().includes('admin') ? 'admin' : email.toLowerCase().includes('faculty') ? 'faculty' : 'candidate') };
+      const u: User = { ...data.user, role: 'user' };
       localStorage.setItem(ACCESS_TOKEN_KEY, data.access_token);
       localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh_token);
       localStorage.setItem(USER_KEY, JSON.stringify(u));
       setUser(u);
       axios.defaults.headers.common['Authorization'] = `Bearer ${data.access_token}`;
       return u;
-    } catch (e) { throw e; }
-    finally { setIsLoading(false); }
+    } catch (e) {
+      throw e;
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const logout = async () => {
@@ -147,11 +119,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   return (
     <AuthContext.Provider value={{
-      user, isAuthenticated: !!user, isLoading,
-      isCandidate: user?.role === 'candidate',
-      isFaculty: user?.role === 'faculty',
-      isAdmin: user?.role === 'admin',
-      login, register, logout, getToken,
+      user,
+      isAuthenticated: !!user,
+      isLoading,
+      login,
+      register,
+      logout,
+      getToken,
     }}>
       {children}
     </AuthContext.Provider>

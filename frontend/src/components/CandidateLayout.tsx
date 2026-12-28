@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, User, FileText, ChevronDown, LogOut, Settings, Menu, X, ShieldCheck } from 'lucide-react';
+import { Home, User, FileText, ChevronDown, LogOut, Settings, Menu, Mic } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface CandidateLayoutProps {
@@ -31,10 +31,11 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
       const parts = user.name.trim().split(' ');
       return parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}`.toUpperCase() : user.name.slice(0, 2).toUpperCase();
     }
-    return user?.email?.slice(0, 2).toUpperCase() || 'CA';
+    return user?.email?.slice(0, 2).toUpperCase() || 'U';
   };
 
   const isHome = location.pathname === '/home' || location.pathname === '/';
+  const isInterview = location.pathname.startsWith('/interview');
   const isProfile = location.pathname.startsWith('/profile');
   const searchParams = new URLSearchParams(location.search);
   const currentTab = searchParams.get('tab');
@@ -68,20 +69,18 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
       >
         {/* Brand Header */}
         <div className="p-5 flex items-center gap-3 border-b border-gray-100">
-          <img
-            src="/college-logo.png"
-            alt="St. Joseph's Logo"
-            className="w-10 h-10 rounded-full object-contain bg-white border border-amber-200/80 p-0.5 shadow-xs shrink-0"
-          />
+          <div className="w-10 h-10 rounded-xl bg-[#dc2626] text-white flex items-center justify-center shadow-xs shrink-0">
+            <Mic className="w-5 h-5" />
+          </div>
           <div className="min-w-0">
             <h1 className="text-xs font-extrabold text-gray-900 leading-tight truncate">
-              St. Joseph's
+              AI Voice Interview
             </h1>
-            <h2 className="text-[11px] font-bold text-gray-800 leading-tight truncate">
-              College of Engineering
+            <h2 className="text-[11px] font-semibold text-gray-600 leading-tight truncate">
+              Practice Platform
             </h2>
             <p className="text-[10px] text-gray-400 font-medium leading-none mt-0.5">
-              Placement Portal
+              Personal Workspace
             </p>
           </div>
         </div>
@@ -98,6 +97,16 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
             <span>Home</span>
           </Link>
 
+          {/* Start Interview */}
+          <Link
+            to="/interview"
+            onClick={() => setMobileSidebarOpen(false)}
+            className={navItemClass(isInterview)}
+          >
+            <Mic className="w-4 h-4 shrink-0" />
+            <span>AI Interview</span>
+          </Link>
+
           {/* Profile direct link */}
           <Link
             to="/profile"
@@ -105,7 +114,7 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
             className={navItemClass(isProfile && !isReport)}
           >
             <User className="w-4 h-4 shrink-0" />
-            <span>Profile</span>
+            <span>Profile & Resume</span>
           </Link>
 
           {/* Report */}
@@ -115,15 +124,15 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
             className={navItemClass(isReport)}
           >
             <FileText className="w-4 h-4 shrink-0" />
-            <span>Report</span>
+            <span>Scorecards</span>
           </Link>
         </nav>
 
-        {/* Institutional Badge Footer */}
+        {/* Footer Info */}
         <div className="p-4 border-t border-gray-100">
           <div className="px-3 py-2 rounded-xl bg-gray-50 border border-gray-100 flex items-center gap-2 text-[10px] text-gray-500 font-medium">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span className="truncate">Autonomous Institution • Anna Univ</span>
+            <Mic className="w-3.5 h-3.5 text-[#dc2626] shrink-0" />
+            <span className="truncate">Real-Time Voice Probing</span>
           </div>
         </div>
       </aside>
@@ -151,10 +160,10 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
               </div>
               <div className="text-left hidden sm:block">
                 <p className="text-xs font-bold text-gray-900 leading-tight">
-                  {user?.name || 'candidate'}
+                  {user?.name || 'User'}
                 </p>
-                <p className="text-[10px] text-gray-400 capitalize leading-tight">
-                  {user?.role || 'Candidate'}
+                <p className="text-[10px] text-gray-400 leading-tight truncate max-w-[140px]">
+                  {user?.email || 'Interview Member'}
                 </p>
               </div>
               <ChevronDown
@@ -169,7 +178,7 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
               <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-2xl border border-gray-100 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
                 <div className="px-4 py-2 border-b border-gray-50">
                   <p className="text-xs font-bold text-gray-900 truncate">
-                    {user?.name || 'Candidate'}
+                    {user?.name || 'User'}
                   </p>
                   <p className="text-[10px] text-gray-400 truncate">{user?.email}</p>
                 </div>

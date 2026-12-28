@@ -12,9 +12,10 @@ import {
   Sparkles, BarChart3, Building2, FileText, UploadCloud,
   Settings, ArrowRight, Target, CheckCircle,
   Clock, MessageSquare,
-  Mic, Shield, ScrollText, Lock
+  Mic, ScrollText
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { fetchUserPreferences } from '@/types/preferences';
 import { InterviewStartRequest, api } from '@/services/api';
 import { useToast } from "@/hooks/use-toast";
 
@@ -33,12 +34,10 @@ const Index = () => {
     actions
   } = useInterviewSession();
 
-  const { user } = useAuth();
+  const { getToken } = useAuth();
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
 
-  const isCandidate = user?.role === 'candidate';
-  const isAdminOrFaculty = user?.role === 'admin' || user?.role === 'faculty';
   const autoStartedRef = useRef(false);
   const [isAutoStarting, setIsAutoStarting] = useState(false);
 
@@ -72,6 +71,21 @@ const Index = () => {
       setShowBackendNotification(true);
     }
   };
+
+  useEffect(() => {
+    let active = true;
+    fetchUserPreferences(getToken()).then((prefs) => {
+      if (!active) return;
+      if (!searchParams.get('role') && prefs.targetRole) setJobRole((prev) => prev || prefs.targetRole);
+      if (!searchParams.get('company') && prefs.company) setCompany((prev) => prev || prefs.company);
+      if (!searchParams.get('style') && prefs.interviewStyle) setStyle(prefs.interviewStyle);
+      if (prefs.difficulty) setDifficulty(prefs.difficulty);
+      if (!searchParams.get('duration') && prefs.duration) setInterviewDuration(prefs.duration);
+    });
+    return () => {
+      active = false;
+    };
+  }, [getToken, searchParams]);
 
   useEffect(() => {
     checkBackendHealth();
@@ -199,12 +213,12 @@ const Index = () => {
 
     const config: InterviewStartRequest = {
       job_role: jobRole,
-      job_description: isAdminOrFaculty ? (jobDescription || undefined) : undefined,
+      job_description: jobDescription || undefined,
       resume_content: resumeContent || undefined,
-      style: isAdminOrFaculty ? style : 'formal',
-      difficulty: isAdminOrFaculty ? difficulty : 'medium',
+      style,
+      difficulty,
       company_name: company || undefined,
-      interview_duration_minutes: isAdminOrFaculty ? interviewDuration : 15,
+      interview_duration_minutes: interviewDuration,
       use_time_based_interview: true,
     };
 
@@ -221,17 +235,15 @@ const Index = () => {
       <div className="container mx-auto max-w-4xl relative z-10">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 border border-red-200/60 text-xs font-bold text-[#DC2626] mb-4">
           <Sparkles className="w-3.5 h-3.5 text-[#DC2626]" />
-          <span>St. Joseph's College of Engineering &bull; Placement Assessment Portal</span>
+          <span>AI Voice Interview Platform</span>
         </div>
 
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#111827] leading-[1.2] mb-3 tracking-tight">
-          AI Voice Interview Assessment
+          AI Voice Interview Practice
         </h1>
 
         <p className="text-sm sm:text-base text-[#4B5563] max-w-2xl mx-auto mb-6 leading-relaxed">
-          {isAdminOrFaculty
-            ? 'Administrative mode: Configure evaluation criteria, interview styles, and technical difficulty parameters for campus recruitment drives.'
-            : 'Live conversational placement simulation with real-time feedback and evaluation.'}
+          Live conversational mock interview with adaptive technical depth, resume claim probing, and evidence-grounded feedback.
         </p>
 
         <div className="flex items-center justify-center gap-3">
@@ -239,7 +251,7 @@ const Index = () => {
             onClick={scrollToConfig}
             className="btn-theme-primary text-sm sm:text-base font-bold shadow-md px-6 py-2.5"
           >
-            {isAdminOrFaculty ? 'Configure Assessment' : 'Setup & Launch'}
+            Setup &amp; Launch
           </button>
         </div>
       </div>
@@ -257,16 +269,14 @@ const Index = () => {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FEF3C7] border border-amber-300 shadow-sm mb-3">
               <Settings className="w-3.5 h-3.5 text-[#92400E]" />
               <span className="text-xs font-bold text-[#92400E] tracking-wider uppercase">
-                {isAdminOrFaculty ? 'Faculty & Admin Controls' : 'Placement Assessment Setup'}
+                Interview Configuration
               </span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#111827] mb-2 tracking-tight">
-              {isAdminOrFaculty ? 'Configure Examination Parameters' : 'Setup Your Placement Interview'}
+              Configure Your Mock Interview
             </h2>
             <p className="text-[#4B5563] text-xs sm:text-sm lg:text-base max-w-2xl mx-auto leading-relaxed">
-              {isAdminOrFaculty
-                ? 'Manage test rubrics, difficulty calibration, interview styles, and candidate evaluation quotas.'
-                : 'Select your target placement track and review your credentials before launching the live AI interview.'}
+              Customize target role, difficulty, interviewer style, job description, and resume before starting your voice session.
             </p>
           </div>
 
@@ -348,171 +358,126 @@ const Index = () => {
                 />
               </div>
 
-              {/* Duration (admin only) */}
-              {isAdminOrFaculty && (
-                <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all">
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <div className="p-2 rounded-lg bg-[#EAB308] text-[#111827] shadow-sm">
-                      <Clock className="w-4 h-4 text-[#111827]" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-[#111827]">Duration (Admin Control)</h3>
-                      <p className="text-xs font-semibold text-[#DC2626]">{interviewDuration} minutes</p>
-                    </div>
+              {/* Duration */}
+              <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className="p-2 rounded-lg bg-[#EAB308] text-[#111827] shadow-sm">
+                    <Clock className="w-4 h-4 text-[#111827]" />
                   </div>
-                  <div className="space-y-2 pt-2">
-                    <input
-                      type="range"
-                      min="5"
-                      max="30"
-                      value={interviewDuration}
-                      onChange={(e) => setInterviewDuration(parseInt(e.target.value))}
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#DC2626]"
-                    />
-                    <div className="flex justify-between text-[11px] text-[#6B7280] font-medium">
-                      <span>5m • Quick</span>
-                      <span>15m • Standard</span>
-                      <span>30m • Deep</span>
-                    </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#111827]">Interview Duration</h3>
+                    <p className="text-xs font-semibold text-[#DC2626]">{interviewDuration} minutes</p>
                   </div>
                 </div>
-              )}
+                <div className="space-y-2 pt-2">
+                  <input
+                    type="range"
+                    min="5"
+                    max="30"
+                    value={interviewDuration}
+                    onChange={(e) => setInterviewDuration(parseInt(e.target.value))}
+                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#DC2626]"
+                  />
+                  <div className="flex justify-between text-[11px] text-[#6B7280] font-medium">
+                    <span>5m • Quick</span>
+                    <span>15m • Standard</span>
+                    <span>30m • Deep</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Admin-only: Style + Difficulty */}
-          {isAdminOrFaculty && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-              {/* Interview Style */}
-              <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 rounded-xl bg-[#DC2626] text-white shadow-sm">
-                    <MessageSquare className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-bold text-[#111827]">Interview Style (Admin Control)</h3>
-                    <p className="text-[#4B5563] text-xs">Configure questioning persona</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {interviewStyles.map((s) => (
-                    <button
-                      key={s.value}
-                      type="button"
-                      onClick={() => setStyle(s.value as any)}
-                      className={`p-3 rounded-xl border text-left transition-all ${
-                        style === s.value
-                          ? 'border-2 border-[#DC2626] bg-[#FEF3C7] text-[#92400E] font-bold shadow-sm'
-                          : 'border-gray-200 bg-white hover:border-[#DC2626]/40 text-[#111827]'
-                      }`}
-                    >
-                      <div className="text-xs font-bold mb-0.5">{s.label}</div>
-                      <div className="text-[10px] text-[#4B5563] leading-relaxed">{s.description}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Difficulty */}
-              <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 rounded-xl bg-[#DC2626] text-white shadow-sm">
-                    <BarChart3 className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-bold text-[#111827]">Difficulty Level (Admin Control)</h3>
-                    <p className="text-[#4B5563] text-xs">Adjust problem complexity and probing depth</p>
-                  </div>
-                </div>
-                <div className="space-y-2.5">
-                  {difficultyLevels.map((level) => (
-                    <button
-                      key={level.value}
-                      type="button"
-                      onClick={() => setDifficulty(level.value as any)}
-                      className={`w-full p-3 rounded-xl border text-left transition-all flex items-center justify-between ${
-                        difficulty === level.value
-                          ? 'border-2 border-[#DC2626] bg-[#FEF3C7] text-[#92400E] font-bold shadow-sm'
-                          : 'border-gray-200 bg-white hover:border-[#DC2626]/40 text-[#111827]'
-                      }`}
-                    >
-                      <div>
-                        <div className="text-xs font-bold">{level.label}</div>
-                        <div className="text-[10px] text-[#4B5563] mt-0.5">{level.description}</div>
-                      </div>
-                      <div className="flex space-x-1">
-                        {[...Array(3)].map((_, i) => (
-                          <div key={i} className={`w-1.5 h-4 rounded-full ${i < level.bars ? 'bg-[#DC2626]' : 'bg-gray-200'}`} />
-                        ))}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Candidate: Institutional Protocol */}
-          {!isAdminOrFaculty && (
-            <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm mb-8">
+          {/* Style + Difficulty */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            {/* Interview Style */}
+            <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-xl bg-red-50 text-[#DC2626] border border-red-100">
-                  <Shield className="w-5 h-5" />
+                <div className="p-2 rounded-xl bg-[#DC2626] text-white shadow-sm">
+                  <MessageSquare className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-[#111827]">Institutional Examination Protocol</h3>
-                  <p className="text-xs text-[#6B7280]">St. Joseph's College of Engineering Placement Standards</p>
-                </div>
-                <div className="ml-auto flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 border border-gray-200 text-xs font-bold text-gray-700">
-                  <Lock className="w-3.5 h-3.5 text-gray-500" />
-                  <span>Locked Parameters</span>
+                  <h3 className="text-sm sm:text-base font-bold text-[#111827]">Interview Style</h3>
+                  <p className="text-[#4B5563] text-xs">Choose the interviewer persona</p>
                 </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 pb-2">
-                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
-                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Evaluation Style</p>
-                  <p className="text-sm font-black text-gray-900 mt-0.5">Professional Technical</p>
-                  <p className="text-[10px] text-gray-500">Corporate placement standard</p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
-                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Complexity</p>
-                  <p className="text-sm font-black text-gray-900 mt-0.5">Adaptive Assessment</p>
-                  <p className="text-[10px] text-gray-500">Dynamically calibrates to answers</p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
-                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Time Quota</p>
-                  <p className="text-sm font-black text-gray-900 mt-0.5">{interviewDuration} Minutes</p>
-                  <p className="text-[10px] text-gray-500">Timed placement quota</p>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {interviewStyles.map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    onClick={() => setStyle(s.value as any)}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      style === s.value
+                        ? 'border-2 border-[#DC2626] bg-[#FEF3C7] text-[#92400E] font-bold shadow-sm'
+                        : 'border-gray-200 bg-white hover:border-[#DC2626]/40 text-[#111827]'
+                    }`}
+                  >
+                    <div className="text-xs font-bold mb-0.5">{s.label}</div>
+                    <div className="text-[10px] text-[#4B5563] leading-relaxed">{s.description}</div>
+                  </button>
+                ))}
               </div>
-              <p className="text-[11px] text-[#6B7280] italic mt-3">
-                * Note: Test parameters, duration sliders, questioning persona, and scoring rubrics are managed strictly by faculty and placement administration. Candidate controls are read-only.
-              </p>
             </div>
-          )}
+
+            {/* Difficulty */}
+            <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-xl bg-[#DC2626] text-white shadow-sm">
+                  <BarChart3 className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-[#111827]">Difficulty Level</h3>
+                  <p className="text-[#4B5563] text-xs">Adjust starting complexity and probing depth</p>
+                </div>
+              </div>
+              <div className="space-y-2.5">
+                {difficultyLevels.map((level) => (
+                  <button
+                    key={level.value}
+                    type="button"
+                    onClick={() => setDifficulty(level.value as any)}
+                    className={`w-full p-3 rounded-xl border text-left transition-all flex items-center justify-between ${
+                      difficulty === level.value
+                        ? 'border-2 border-[#DC2626] bg-[#FEF3C7] text-[#92400E] font-bold shadow-sm'
+                        : 'border-gray-200 bg-white hover:border-[#DC2626]/40 text-[#111827]'
+                    }`}
+                  >
+                    <div>
+                      <div className="text-xs font-bold">{level.label}</div>
+                      <div className="text-[10px] text-[#4B5563] mt-0.5">{level.description}</div>
+                    </div>
+                    <div className="flex space-x-1">
+                      {[...Array(3)].map((_, i) => (
+                        <div key={i} className={`w-1.5 h-4 rounded-full ${i < level.bars ? 'bg-[#DC2626]' : 'bg-gray-200'}`} />
+                      ))}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
 
           {/* Job Description + Resume Upload */}
-          <div className={`grid grid-cols-1 ${isAdminOrFaculty ? 'lg:grid-cols-2' : ''} gap-6 mb-8`}>
-            {isAdminOrFaculty && (
-              <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 rounded-xl bg-[#DC2626] text-white shadow-sm">
-                    <ScrollText className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-bold text-[#111827]">Job Description (Admin Focus)</h3>
-                    <p className="text-[#4B5563] text-xs">Paste target role requirements for customized prompts</p>
-                  </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-xl bg-[#DC2626] text-white shadow-sm">
+                  <ScrollText className="w-4 h-4 text-white" />
                 </div>
-                <Textarea
-                  placeholder="Paste the full job description or key requirements here to focus interview questions..."
-                  value={jobDescription}
-                  onChange={(e) => setJobDescription(e.target.value)}
-                  rows={6}
-                  className="w-full bg-white border-gray-300 text-[#111827] placeholder-gray-400 rounded-xl focus:border-[#DC2626] focus:ring-2 focus:ring-red-500/20 text-xs leading-relaxed"
-                />
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-[#111827]">Job Description</h3>
+                  <p className="text-[#4B5563] text-xs">Optional: paste target role requirements for customized probing</p>
+                </div>
               </div>
-            )}
+              <Textarea
+                placeholder="Paste the job description or key requirements here to focus interview questions..."
+                value={jobDescription}
+                onChange={(e) => setJobDescription(e.target.value)}
+                rows={6}
+                className="w-full bg-white border-gray-300 text-[#111827] placeholder-gray-400 rounded-xl focus:border-[#DC2626] focus:ring-2 focus:ring-red-500/20 text-xs leading-relaxed"
+              />
+            </div>
 
             {/* Resume Upload */}
             <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all">
@@ -575,7 +540,7 @@ const Index = () => {
                 {isLoading ? (
                   <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /><span>Initializing Voice Session...</span></>
                 ) : (
-                  <><span>{isAdminOrFaculty ? 'Launch Interview (Admin Preview)' : 'Start Placement Voice Interview'}</span><ArrowRight className="w-4 h-4 ml-1" /></>
+                  <><span>Start AI Voice Interview</span><ArrowRight className="w-4 h-4 ml-1" /></>
                 )}
               </div>
             </button>
@@ -594,7 +559,7 @@ const Index = () => {
     return (
       <footer className="w-full mt-auto">
         <div className="bg-[#DC2626] text-white text-center py-5 px-6 text-sm sm:text-base font-bold tracking-wide">
-          St. Joseph's College of Engineering &mdash; AI Interview Agent &mdash; Placement Preparation Platform
+          AI Voice Interview Platform &mdash; Adaptive Mock Interview &amp; Claim Verification
         </div>
         <div className="bg-[#111827] text-[#9CA3AF] text-center py-4 px-6 text-xs">
           <span>&copy; 2026 AI Interview Agent. All rights reserved.</span>

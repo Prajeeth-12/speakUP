@@ -7,7 +7,6 @@ import { Toaster } from '@/components/ui/toaster';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProtectedRoute from './components/ProtectedRoute';
-import RoleRoute from './components/RoleRoute';
 
 // Lazy-loaded pages (code-split)
 const LandingPage       = lazy(() => import('./pages/LandingPage'));
@@ -15,8 +14,6 @@ const CandidateHomePage = lazy(() => import('./pages/CandidateHomePage'));
 const InterviewPage     = lazy(() => import('./pages/Index'));
 const ProfilePage       = lazy(() => import('./pages/ProfilePage'));
 const SettingsPage      = lazy(() => import('./pages/SettingsPage'));
-const DashboardPage     = lazy(() => import('./pages/DashboardPage'));
-const CreateDrivePage   = lazy(() => import('./pages/CreateDrivePage'));
 const NotFound          = lazy(() => import('./pages/NotFound'));
 
 const PageLoader = () => (
@@ -25,13 +22,12 @@ const PageLoader = () => (
   </div>
 );
 
-/** Root redirect: candidates -> /home, staff -> /dashboard, guests -> / */
+/** Root redirect: authenticated users -> /home, guests -> LandingPage */
 const RootRedirect: React.FC = () => {
-  const { isAuthenticated, user, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   if (isLoading) return <PageLoader />;
   if (!isAuthenticated) return <LandingPage />;
-  if (user?.role === 'candidate') return <Navigate to="/home" replace />;
-  return <Navigate to="/dashboard" replace />;
+  return <Navigate to="/home" replace />;
 };
 
 function App() {
@@ -45,43 +41,14 @@ function App() {
             <Route path="/login"    element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 
-            {/* Candidate-only */}
-            <Route path="/home" element={
-              <ProtectedRoute>
-                <RoleRoute roles={['candidate']} fallback="/dashboard">
-                  <CandidateHomePage />
-                </RoleRoute>
-              </ProtectedRoute>
-            } />
-            <Route path="/interview" element={
-              <ProtectedRoute>
-                <RoleRoute roles={['candidate', 'faculty', 'admin']} fallback="/login">
-                  <InterviewPage />
-                </RoleRoute>
-              </ProtectedRoute>
-            } />
-
-            {/* All authenticated */}
-            <Route path="/profile"  element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            {/* Authenticated user routes */}
+            <Route path="/home" element={<ProtectedRoute><CandidateHomePage /></ProtectedRoute>} />
+            <Route path="/interview" element={<ProtectedRoute><InterviewPage /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
 
-            {/* Faculty + Admin */}
-            <Route path="/dashboard" element={
-              <ProtectedRoute>
-                <RoleRoute roles={['faculty', 'admin']} fallback="/interview">
-                  <DashboardPage />
-                </RoleRoute>
-              </ProtectedRoute>
-            } />
-            <Route path="/drives/create" element={
-              <ProtectedRoute>
-                <RoleRoute roles={['faculty', 'admin']} fallback="/dashboard">
-                  <CreateDrivePage />
-                </RoleRoute>
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/drives/create" element={<Navigate to="/drives/create" replace />} />
-
+            {/* Legacy redirects */}
+            <Route path="/dashboard" element={<Navigate to="/home" replace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

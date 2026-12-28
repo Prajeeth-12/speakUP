@@ -1,15 +1,13 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth, UserRole } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface Props {
   children: React.ReactNode;
-  roles: UserRole[];          // allowed roles
-  fallback?: string;          // redirect if wrong role (default: '/')
 }
 
-/** Only renders children if authenticated user's role is in the allowed list. */
-const RoleRoute: React.FC<Props> = ({ children, roles, fallback = '/' }) => {
+/** Single-role route guard requiring an authenticated user. */
+const RoleRoute: React.FC<Props> = ({ children }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) return (
@@ -18,12 +16,7 @@ const RoleRoute: React.FC<Props> = ({ children, roles, fallback = '/' }) => {
     </div>
   );
 
-  const isSEB = typeof window !== 'undefined' && (/SEB|SafeExamBrowser/i.test(navigator.userAgent || '') || !!(window as any).SafeExamBrowser);
-  if (isSEB) return <>{children}</>;
-
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (!user || !roles.includes(user.role)) return <Navigate to={fallback} replace />;
-
+  if (!isAuthenticated || !user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 };
 

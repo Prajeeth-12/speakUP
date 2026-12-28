@@ -1,6 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import Header from '@/components/Header';
+import { useSearchParams, Link } from 'react-router-dom';
 import { CandidateLayout } from '@/components/CandidateLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -12,16 +11,12 @@ import {
   ArrowLeft,
   Eye,
   Calendar,
-  Award,
   Clock,
-  ShieldCheck,
   Loader2,
-  GraduationCap,
-  Building,
   Mail,
   Sparkles,
-  RefreshCw,
   Check,
+  Settings,
 } from 'lucide-react';
 import { api, getScorecardHistory, ScorecardHistoryItem } from '@/services/api';
 import { useToast } from '@/hooks/use-toast';
@@ -68,42 +63,15 @@ function mapHistoryItemToEvaluationData(item: ScorecardHistoryItem): EvaluationD
   };
 }
 
-// Sample fallback tests in case database has no completed tests yet
-const sampleHistoryItems: ScorecardHistoryItem[] = [
-  {
-    session_id: 'session-demo-01',
-    overall_score: 86.5,
-    dimension_scores: {
-      correctness: 8.8,
-      complexity: 8.2,
-      systemDesign: 9.0,
-      communication: 8.5,
-      veracity: 9.2,
-    },
-    readiness_score: 87,
-    rubric_band: 'Ready for Placement',
-    role: 'Full Stack Engineer - Campus Placement',
-    date: new Date(Date.now() - 24 * 3600 * 1000 * 2).toISOString(),
-  },
-  {
-    session_id: 'session-demo-02',
-    overall_score: 79.0,
-    dimension_scores: {
-      correctness: 7.5,
-      complexity: 7.8,
-      systemDesign: 8.0,
-      communication: 8.2,
-      veracity: 8.0,
-    },
-    readiness_score: 79,
-    rubric_band: 'Developing Competence',
-    role: 'Data Structures & Algorithms Mock Assessment',
-    date: new Date(Date.now() - 24 * 3600 * 1000 * 7).toISOString(),
-  },
-];
+const API_BASE =
+  (import.meta as any).env?.VITE_API_BASE_URL !== undefined && (import.meta as any).env.VITE_API_BASE_URL !== ''
+    ? (import.meta as any).env.VITE_API_BASE_URL
+    : typeof window !== 'undefined' && (window.location.port === '5173' || window.location.port === '3000')
+    ? ''
+    : 'http://localhost:8000';
 
 const ProfilePage: React.FC = () => {
-  const { user, isCandidate } = useAuth();
+  const { user, getToken } = useAuth();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -132,27 +100,51 @@ const ProfilePage: React.FC = () => {
 
   // Resume state
   const [resumeUploading, setResumeUploading] = useState(false);
-  const [resumeLoaded, setResumeLoaded] = useState(true);
-  const [resumeFileName, setResumeFileName] = useState('Candidate_Resume_SJCE_2026.pdf');
+  const [resumeLoaded, setResumeLoaded] = useState(false);
+  const [resumeFileName, setResumeFileName] = useState('');
+  const [resumeSkills, setResumeSkills] = useState<string[]>([]);
+  const [resumeProjects, setResumeProjects] = useState<string[]>([]);
+  const [resumeClaims, setResumeClaims] = useState<string[]>([]);
 
   // History state
   const [historyItems, setHistoryItems] = useState<ScorecardHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+
+  const loadSavedResume = async () => {
+    if (!user?.id) return;
+    try {
+      const token = getToken();
+      const res = await fetch(`${API_BASE}/resumes/${encodeURIComponent(user.id)}`, {
+        headers: { Authorization: token ? `Bearer ${token}` : '' },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setResumeLoaded(true);
+        setResumeFileName((prev) => prev || 'Saved Resume Profile');
+        setResumeSkills(Array.isArray(data.skills) ? data.skills : []);
+        setResumeProjects(Array.isArray(data.projects) ? data.projects : []);
+        setResumeClaims(Array.isArray(data.claims) ? data.claims : []);
+      } else {
+        setResumeLoaded(false);
+      }
+    } catch {
+      setResumeLoaded(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSavedResume();
+  }, [user?.id]);
 
   useEffect(() => {
     if (tab !== 'history') return;
     setHistoryLoading(true);
     getScorecardHistory(50)
       .then((items) => {
-        if (Array.isArray(items) && items.length > 0) {
-          setHistoryItems(items);
-        } else {
-          // Provide sample history so the View button is immediately testable and functional
-          setHistoryItems(sampleHistoryItems);
-        }
+        setHistoryItems(Array.isArray(items) ? items : []);
       })
       .catch(() => {
-        setHistoryItems(sampleHistoryItems);
+        setHistoryItems([]);
       })
       .finally(() => setHistoryLoading(false));
   }, [tab]);
@@ -171,9 +163,10 @@ const ProfilePage: React.FC = () => {
       await api.uploadResumeFile(file);
       setResumeLoaded(true);
       setResumeFileName(file.name);
+      await loadSavedResume();
       toast({
         title: 'Resume uploaded successfully',
-        description: 'Skills and technical domains calibrated for placement tests.',
+        description: 'Skills and technical claims calibrated for AI interviews.',
       });
     } catch {
       toast({
@@ -197,7 +190,7 @@ const ProfilePage: React.FC = () => {
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'account', label: 'Account', icon: <User size={15} /> },
     { id: 'resume', label: 'Resume', icon: <FileText size={15} /> },
-    { id: 'history', label: 'Test History', icon: <History size={15} /> },
+    { id: 'history', label: 'Interview History', icon: <History size={15} /> },
   ];
 
   const content = (
@@ -206,31 +199,31 @@ const ProfilePage: React.FC = () => {
       <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-[#dc2626] text-white font-extrabold text-lg flex items-center justify-center shadow-xs shrink-0">
-            {user?.name ? user.name.slice(0, 2).toUpperCase() : 'CA'}
+            {user?.name ? user.name.slice(0, 2).toUpperCase() : 'U'}
           </div>
           <div>
             <h1 className="text-lg font-bold text-gray-900 leading-tight">
-              {user?.name || 'Candidate Profile'}
+              {user?.name || 'User Profile'}
             </h1>
             <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-2">
               <Mail className="w-3.5 h-3.5 text-gray-400" />
-              <span>{user?.email || 'candidate@stjosephs.ac.in'}</span>
+              <span>{user?.email || '—'}</span>
             </p>
             <div className="flex items-center gap-2 mt-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-[#dc2626] border border-red-100">
-                <ShieldCheck className="w-3 h-3" /> St. Joseph\'s Engineering
-              </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                <Check className="w-3 h-3" /> Placement Eligible
+                <Check className="w-3 h-3" /> Active Account
               </span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 bg-gray-50 px-3.5 py-2 rounded-xl border border-gray-100 self-stretch sm:self-auto justify-center">
-          <GraduationCap className="w-4 h-4 text-[#dc2626]" />
-          <span>Batch: 2022 - 2026</span>
-        </div>
+        <Link
+          to="/settings"
+          className="flex items-center gap-2 text-xs font-semibold text-gray-700 hover:text-[#dc2626] bg-gray-50 px-3.5 py-2 rounded-xl border border-gray-200/70 self-stretch sm:self-auto justify-center transition-colors"
+        >
+          <Settings className="w-4 h-4 text-[#dc2626]" />
+          <span>Interview Defaults</span>
+        </Link>
       </div>
 
       {/* Primary Tab Switcher */}
@@ -257,22 +250,18 @@ const ProfilePage: React.FC = () => {
           <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-xs">
             <h2 className="text-sm font-bold text-gray-900 mb-1 flex items-center gap-2">
               <User className="w-4 h-4 text-[#dc2626]" />
-              <span>Personal & Academic Information</span>
+              <span>Account Information</span>
             </h2>
             <p className="text-xs text-gray-400 mb-5">
-              Verified credentials synchronized with the St. Joseph\'s Placement Cell database.
+              Your registered workspace credentials and interview profile.
             </p>
 
             <div className="divide-y divide-gray-100 text-xs">
               {[
-                { label: 'Full Legal Name', value: user?.name || 'Candidate' },
-                { label: 'Institutional Email', value: user?.email || 'candidate@stjosephs.ac.in' },
-                { label: 'Register / Roll No.', value: '312321104045' },
-                { label: 'Department / Degree', value: 'B.E. Computer Science and Engineering' },
-                { label: 'Institution', value: "St. Joseph's College of Engineering (Autonomous)" },
-                { label: 'Placement Eligibility', value: 'Verified & Cleared for On-Campus Drives' },
-                { label: 'Cumulative CGPA', value: '8.68 / 10.0' },
-                { label: 'Target Career Role', value: 'Software Development Engineer / Full Stack' },
+                { label: 'Full Name', value: user?.name || 'User' },
+                { label: 'Email Address', value: user?.email || '—' },
+                { label: 'Account ID', value: user?.id || '—' },
+                { label: 'Resume Status', value: resumeLoaded ? 'Uploaded & Parsed' : 'Not Uploaded' },
               ].map(({ label, value }) => (
                 <div key={label} className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 gap-1">
                   <span className="text-gray-500 font-medium">{label}</span>
@@ -284,14 +273,17 @@ const ProfilePage: React.FC = () => {
 
           <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-xs flex items-center justify-between">
             <div>
-              <h3 className="text-xs font-bold text-gray-800">Need to update registration details?</h3>
+              <h3 className="text-xs font-bold text-gray-800">Customize default voice &amp; interview preferences</h3>
               <p className="text-[11px] text-gray-400 mt-0.5">
-                Contact the Placement Officer or Academic Cell to reflect updated grades or official records.
+                Configure your preferred AI voice, target role, difficulty, and interview style.
               </p>
             </div>
-            <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gray-50 border border-gray-200 text-gray-700">
-              Placement Cell Verified
-            </span>
+            <Link
+              to="/settings"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-black text-white transition-colors"
+            >
+              Open Settings
+            </Link>
           </div>
         </div>
       )}
@@ -302,10 +294,10 @@ const ProfilePage: React.FC = () => {
           <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-xs">
             <h2 className="text-sm font-bold text-gray-900 mb-1 flex items-center gap-2">
               <FileText className="w-4 h-4 text-[#dc2626]" />
-              <span>Resume & Placement Profile</span>
+              <span>Resume &amp; Verifiable Claims</span>
             </h2>
             <p className="text-xs text-gray-500 mb-5 leading-relaxed">
-              Upload your latest resume. Our AI automatically extracts your core skills, frameworks, and projects to calibrate interview questions and live coding scenarios.
+              Upload your latest resume. The Candidate Intelligence engine extracts skills, projects, and verifiable technical claims for adaptive voice probing.
             </p>
 
             {resumeLoaded ? (
@@ -319,14 +311,14 @@ const ProfilePage: React.FC = () => {
                     <div>
                       <h4 className="text-xs font-bold text-emerald-950">{resumeFileName}</h4>
                       <p className="text-[11px] text-emerald-700 mt-0.5">
-                        Parsed & Verified • Calibrated for AI Placement Engines
+                        Parsed &amp; Indexed • Ready for Claim-Grounded Voice Interviews
                       </p>
                     </div>
                   </div>
 
                   <label className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50 cursor-pointer transition-all shadow-xs shrink-0">
                     <UploadCloud className="w-3.5 h-3.5" />
-                    <span>Replace Resume</span>
+                    <span>{resumeUploading ? 'Uploading...' : 'Replace Resume'}</span>
                     <input
                       type="file"
                       accept=".pdf,.docx,.txt"
@@ -338,33 +330,38 @@ const ProfilePage: React.FC = () => {
                 </div>
 
                 {/* Extracted Skills Preview */}
-                <div className="p-4 rounded-xl bg-gray-50/70 border border-gray-100 space-y-2.5">
-                  <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                    Detected Core Competencies & Skills
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      'Python',
-                      'TypeScript',
-                      'React',
-                      'FastAPI',
-                      'PostgreSQL',
-                      'Data Structures & Algorithms',
-                      'Docker',
-                      'System Design',
-                      'REST APIs',
-                      'Git',
-                    ].map((skill) => (
-                      <span
-                        key={skill}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-gray-200/80 text-gray-800"
-                      >
-                        {skill}
-                      </span>
-                    ))}
+                {resumeSkills.length > 0 && (
+                  <div className="p-4 rounded-xl bg-gray-50/70 border border-gray-100 space-y-2.5">
+                    <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      Extracted Skills ({resumeSkills.length})
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {resumeSkills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-gray-200/80 text-gray-800"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {/* Extracted Projects & Claims Preview */}
+                {(resumeProjects.length > 0 || resumeClaims.length > 0) && (
+                  <div className="p-4 rounded-xl bg-gray-50/70 border border-gray-100 space-y-2">
+                    <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">
+                      Extracted Claims &amp; Projects ({resumeClaims.length})
+                    </span>
+                    <ul className="space-y-1.5 text-xs text-gray-700 list-disc pl-4">
+                      {resumeClaims.slice(0, 8).map((claim, idx) => (
+                        <li key={idx}>{claim}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             ) : (
               <label className="flex flex-col items-center gap-3 border-2 border-dashed border-gray-200 rounded-2xl p-10 cursor-pointer hover:border-[#dc2626]/50 hover:bg-red-50/20 transition-all text-center">
@@ -537,16 +534,7 @@ const ProfilePage: React.FC = () => {
     </div>
   );
 
-  if (isCandidate) {
-    return <CandidateLayout>{content}</CandidateLayout>;
-  }
-
-  return (
-    <div className="min-h-screen bg-[#F9FAFB]">
-      <Header />
-      <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8">{content}</div>
-    </div>
-  );
+  return <CandidateLayout>{content}</CandidateLayout>;
 };
 
 export default ProfilePage;

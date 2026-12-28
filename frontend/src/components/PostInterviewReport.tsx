@@ -637,7 +637,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
   const renderFooter = () => (
     <footer className="mt-16 w-full">
       <div className="bg-[#DC2626] text-white text-center py-5 px-6 text-sm sm:text-base font-bold tracking-wide">
-        St. Joseph's College of Engineering &mdash; Project 08 Placement Drive &amp; AI Mock Interview Platform
+        AI Voice Interview Platform &mdash; Adaptive Mock Interview &amp; Scorecard Report
       </div>
       <div className="bg-[#111827] text-[#9CA3AF] text-center py-4 px-6 text-xs">
         <span>&copy; 2026 Project 08. All rights reserved.</span>

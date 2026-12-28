@@ -21,7 +21,7 @@ const LoginPage: React.FC = () => {
   // Redirect if already logged in
   React.useEffect(() => {
     if (isAuthenticated && user) {
-      const dest = from || (user.role === 'candidate' ? '/home' : '/dashboard');
+      const dest = from || '/home';
       navigate(dest, { replace: true });
     }
   }, [isAuthenticated, user]);
@@ -32,8 +32,8 @@ const LoginPage: React.FC = () => {
     setError('');
     setLoading(true);
     try {
-      const loggedInUser = await login(email, password);
-      const dest = from || (loggedInUser.role === 'candidate' ? '/home' : '/dashboard');
+      await login(email, password);
+      const dest = from || '/home';
       navigate(dest, { replace: true });
     } catch (err: any) {
       // handleResponse throws Error(message) — not Axios-style err.response.data
@@ -65,14 +65,12 @@ const LoginPage: React.FC = () => {
 
         <div className="relative z-10">
           <Link to="/" className="flex items-center gap-3">
-            <img
-              src="/college-logo.png"
-              alt="St. Joseph's College of Engineering"
-              className="w-12 h-12 rounded-full object-contain bg-white p-1 shadow-md shrink-0"
-            />
+            <div className="w-12 h-12 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-md shrink-0">
+              <Mic size={22} />
+            </div>
             <div>
-              <span className="text-white font-extrabold text-lg tracking-tight block leading-tight">St. Joseph's College of Engineering</span>
-              <span className="text-amber-400 font-semibold text-xs tracking-wider uppercase">AI Placement & Assessment Portal</span>
+              <span className="text-white font-extrabold text-lg tracking-tight block leading-tight">AI Voice Interview</span>
+              <span className="text-amber-400 font-semibold text-xs tracking-wider uppercase">Adaptive Practice Platform</span>
             </div>
           </Link>
         </div>
@@ -80,26 +78,24 @@ const LoginPage: React.FC = () => {
         <div className="relative z-10 space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#EAB308]/40 bg-[#EAB308]/10 backdrop-blur-xs">
             <span className="w-2 h-2 rounded-full bg-[#EAB308] animate-pulse" />
-            <span className="text-[#EAB308] text-xs font-bold tracking-wider uppercase">Official Placement & AI Assessment</span>
+            <span className="text-[#EAB308] text-xs font-bold tracking-wider uppercase">Real-Time Voice Probing</span>
           </div>
           <h1 className="text-4xl font-black text-white leading-tight">
             Prepare smarter.<br />
             <span className="text-[#EAB308]">Interview better.</span>
           </h1>
           <p className="text-gray-300 text-sm leading-relaxed max-w-sm">
-            AI-driven adaptive mock interviews, formal proctored coding assessments, and institutional placement analytics.
+            AI-driven adaptive mock interviews tailored to your resume, target role, and live technical depth.
           </p>
         </div>
 
         <div className="relative z-10 flex items-center gap-3 pt-4 border-t border-white/10">
-          <img
-            src="/college-logo.png"
-            alt="St. Joseph's College of Engineering"
-            className="w-8 h-8 rounded-full object-contain bg-white p-0.5 shrink-0"
-          />
+          <div className="w-8 h-8 rounded-lg bg-white/10 text-amber-400 flex items-center justify-center shrink-0">
+            <Mic size={16} />
+          </div>
           <div>
-            <p className="text-white text-xs font-bold">St. Joseph's College of Engineering</p>
-            <p className="text-gray-400 text-[11px]">Department of Placement & Training</p>
+            <p className="text-white text-xs font-bold">AI Voice Interview Platform</p>
+            <p className="text-gray-400 text-[11px]">Evidence-grounded feedback & resume verification</p>
           </div>
         </div>
       </div>
@@ -109,14 +105,12 @@ const LoginPage: React.FC = () => {
         {/* Mobile logo */}
         <div className="lg:hidden mb-8">
           <Link to="/" className="flex items-center gap-3">
-            <img
-              src="/college-logo.png"
-              alt="St. Joseph's College of Engineering"
-              className="w-10 h-10 rounded-full object-contain bg-white border border-amber-200 p-0.5 shadow-xs shrink-0"
-            />
+            <div className="w-10 h-10 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-xs shrink-0">
+              <Mic size={18} />
+            </div>
             <div>
-              <span className="text-[#111827] font-black text-sm block leading-tight">St. Joseph's College of Engineering</span>
-              <span className="text-[#DC2626] font-bold text-[10px] tracking-wide uppercase">AI Placement Portal</span>
+              <span className="text-[#111827] font-black text-sm block leading-tight">AI Voice Interview</span>
+              <span className="text-[#DC2626] font-bold text-[10px] tracking-wide uppercase">Practice Portal</span>
             </div>
           </Link>
         </div>
@@ -193,35 +187,23 @@ const LoginPage: React.FC = () => {
             </Link>
           </p>
 
-          {/* Demo Personas for Quick Access */}
+          {/* Quick Demo Login */}
           <div className="mt-6 pt-5 border-t border-gray-100">
             <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider text-center mb-2.5">
-              Select Demo Persona (1-Click Login)
+              Quick Demo Access
             </p>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { label: 'Candidate', email: 'candidate@dev.example.com', pwd: 'Test1234!', role: 'Student' },
-                { label: 'Faculty', email: 'faculty@dev.example.com', pwd: 'Test1234!', role: 'Staff' },
-                { label: 'Admin', email: 'admin@dev.example.com', pwd: 'Test1234!', role: 'Officer' },
-              ].map(({ label, email: e, pwd, role }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => {
-                    setEmail(e);
-                    setPassword(pwd);
-                    setTimeout(() => document.querySelector<HTMLFormElement>('form')?.requestSubmit(), 50);
-                  }}
-                  className="p-2 rounded-xl border border-gray-200 bg-gray-50/50 hover:bg-white hover:border-[#DC2626]/40 hover:shadow-xs transition-all text-center group cursor-pointer"
-                >
-                  <div className="text-xs font-bold text-gray-900 group-hover:text-[#DC2626] transition-colors">{label}</div>
-                  <div className="text-[10px] text-gray-500 font-medium">{role}</div>
-                </button>
-              ))}
-            </div>
-            <p className="text-[10px] text-center text-gray-400 mt-2">
-              Default password: <code className="bg-gray-100 px-1 py-0.5 rounded text-gray-600 font-mono">Test1234!</code>
-            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('demo@example.com');
+                setPassword('Test1234!');
+                setTimeout(() => document.querySelector<HTMLFormElement>('form')?.requestSubmit(), 50);
+              }}
+              className="w-full p-2.5 rounded-xl border border-gray-200 bg-gray-50/50 hover:bg-white hover:border-[#DC2626]/40 hover:shadow-xs transition-all text-center group cursor-pointer"
+            >
+              <div className="text-xs font-bold text-gray-900 group-hover:text-[#DC2626] transition-colors">Sign in with Demo Account</div>
+              <div className="text-[10px] text-gray-500 font-medium">demo@example.com • Test1234!</div>
+            </button>
           </div>
         </div>
       </div>

@@ -10,7 +10,7 @@ interface HeaderProps {
 }
 
 const Header: React.FC<HeaderProps> = ({ onReset, showReset = false }) => {
-  const { user, logout, isAuthenticated, isCandidate, isFaculty, isAdmin } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
@@ -37,16 +37,11 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false }) => {
 
   const isActive = (path: string) => location.pathname.startsWith(path);
 
-  // Role-aware nav links
+  // Single-role user navigation links
   const navLinks = isAuthenticated ? [
-    ...(isCandidate ? [
-      { to: '/home', label: 'Home', icon: <LayoutDashboard size={14} /> },
-      { to: '/interview', label: 'AI Mock Interview', icon: <Mic size={14} /> },
-      { to: '/profile?tab=scorecard', label: 'Scorecard', icon: <User size={14} /> },
-    ] : []),
-    ...((isFaculty || isAdmin) ? [
-      { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={14} /> },
-    ] : []),
+    { to: '/home', label: 'Home', icon: <LayoutDashboard size={14} /> },
+    { to: '/interview', label: 'AI Mock Interview', icon: <Mic size={14} /> },
+    { to: '/profile?tab=scorecard', label: 'Scorecards', icon: <User size={14} /> },
   ] : [
     { to: '/#hero-section',     label: 'Home',         icon: null },
     { to: '/#features-section', label: 'Capabilities', icon: null },
@@ -69,16 +64,14 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false }) => {
     <header className="sticky top-0 z-40 w-full bg-white border-b border-gray-100 shadow-[0_1px_4px_rgba(0,0,0,0.05)]">
       <div className="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-8 h-16">
 
-        {/* Brand & College Crest */}
-        <Link to={isAuthenticated ? (isCandidate ? '/home' : '/dashboard') : '/'} className="flex items-center gap-3 group select-none">
-          <img
-            src="/college-logo.png"
-            alt="St. Joseph's College of Engineering"
-            className="w-10 h-10 rounded-full object-contain bg-white border border-amber-200/80 p-0.5 shadow-sm group-hover:shadow-md transition-shadow shrink-0"
-          />
+        {/* Brand */}
+        <Link to={isAuthenticated ? '/home' : '/'} className="flex items-center gap-3 group select-none">
+          <div className="w-10 h-10 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-sm group-hover:shadow-md transition-shadow shrink-0">
+            <Mic size={18} />
+          </div>
           <div>
-            <div className="text-sm font-extrabold text-[#111827] leading-tight tracking-tight">St. Joseph's College of Engineering</div>
-            <div className="text-[10px] text-[#DC2626] font-bold tracking-wider uppercase leading-none">AI Placement & Interview Portal</div>
+            <div className="text-sm font-extrabold text-[#111827] leading-tight tracking-tight">AI Voice Interview</div>
+            <div className="text-[10px] text-[#DC2626] font-bold tracking-wider uppercase leading-none">Adaptive Interview Platform</div>
           </div>
         </Link>
 
@@ -117,7 +110,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false }) => {
                 {!isMobile && (
                   <div className="text-left">
                     <div className="text-xs font-semibold text-[#111827] leading-tight">{user.name?.split(' ')[0] || 'User'}</div>
-                    <div className="text-[10px] text-[#6B7280] capitalize leading-tight">{user.role}</div>
+                    <div className="text-[10px] text-[#6B7280] leading-tight truncate max-w-[120px]">{user.email}</div>
                   </div>
                 )}
                 <ChevronDown size={12} className={`text-[#6B7280] transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
@@ -128,7 +121,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false }) => {
                 <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl border border-gray-100 shadow-lg py-1 z-50">
                   <div className="px-3 py-2 border-b border-gray-50">
                     <div className="text-xs font-bold text-[#111827] truncate">{user.name || user.email}</div>
-                    <div className="text-[10px] text-[#6B7280] capitalize">{user.role} account</div>
+                    <div className="text-[10px] text-[#6B7280] truncate">{user.email}</div>
                   </div>
                   <button onClick={() => { setUserMenuOpen(false); navigate('/profile'); }}
                     className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[#374151] hover:bg-gray-50 hover:text-[#DC2626] transition-colors">
