@@ -105,7 +105,7 @@ const CandidateHomePage: React.FC = () => {
             {history.length > 0 && (
               <button
                 type="button"
-                onClick={() => navigate('/profile?tab=history')}
+                onClick={() => navigate('/scorecards')}
                 className="text-xs font-semibold text-[#6D28D9] hover:underline cursor-pointer"
               >
                 View all
@@ -138,7 +138,7 @@ const CandidateHomePage: React.FC = () => {
                   />
                   <button
                     type="button"
-                    onClick={() => navigate('/profile?tab=resume')}
+                    onClick={() => navigate('/profile')}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#FAFAFA] text-[#0A0A0A] border border-[#EBEBEB] hover:border-[#947AFC]/50 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5 text-[#6D28D9]" />
@@ -187,7 +187,7 @@ const CandidateHomePage: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => navigate('/profile?tab=history')}
+                      onClick={() => navigate('/scorecards')}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
                     >
                       <span>View scorecard</span>

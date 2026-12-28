@@ -38,7 +38,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
   };
 
   const navRoutes = isAuthenticated
-    ? ['/home', '/interview', '/profile?tab=scorecard']
+    ? ['/home', '/interview', '/scorecards']
     : ['/#how-it-works', '/#sample-report'];
 
   const liquidItems: LiquidNavItem[] = isAuthenticated
