@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CockpitChatStream from './CockpitChatStream';
+import { BorderBeam } from '@/components/ui/border-beam';
 import CockpitAudioWave from './CockpitAudioWave';
 import AgentStageBackground, { AGENT_MODE_THEMES, type AgentMode } from './AgentStageBackground';
 import TranscriptDrawer from './TranscriptDrawer';
@@ -261,6 +262,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
       {phase === 'live' && (
         <div className="fixed bottom-[76px] left-1/2 -translate-x-1/2 z-20 w-full max-w-xl px-4">
           <div className="relative overflow-hidden rounded-[22px] bg-[#161618] text-white border border-white/10 shadow-[0_20px_50px_rgba(15,23,42,0.28)] px-5 pt-4 pb-3">
+            <BorderBeam duration={6} />
             <div className="flex items-start justify-between gap-4 min-h-[44px]">
               <div className="flex-1 min-w-0">
                 {devInputOpen ? (

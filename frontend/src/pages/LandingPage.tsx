@@ -1,6 +1,9 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ParticleAgent } from '@/components/ui/particle-agent';
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
+import { BorderBeam } from '@/components/ui/border-beam';
 import { Mic } from 'lucide-react';
 
 const STEPS = [
@@ -78,13 +81,13 @@ const LandingPage: React.FC = () => {
             </p>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button
+              <InteractiveHoverButton
                 type="button"
+                text="Start free"
+                variant="violet"
                 onClick={() => navigate('/register')}
-                className="inline-flex items-center justify-center rounded-full bg-[#6D28D9] text-white px-6 py-3 text-[14px] font-semibold transition-colors hover:bg-black cursor-pointer"
-              >
-                Start free
-              </button>
+                className="px-6 py-3"
+              />
               <button
                 type="button"
                 onClick={() => navigate('/login')}
@@ -117,21 +120,23 @@ const LandingPage: React.FC = () => {
             How it works
           </h2>
 
-          <ol className="grid grid-cols-1 md:grid-cols-3 bg-white border border-[#947AFC]/20 rounded-[16px] divide-y md:divide-y-0 md:divide-x divide-[#947AFC]/20 overflow-hidden">
+          <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {STEPS.map((s) => (
-              <li key={s.n} className="p-6 flex flex-col gap-2">
-                <span
-                  className="text-[12px] font-medium text-[#6D28D9] tabular-nums"
-                  style={{ fontFamily: '"Red Hat Mono", monospace' }}
-                >
-                  {s.n}
-                </span>
-                <h3 className="text-[18px] font-semibold tracking-[-0.2px] leading-[26px] text-[#0A0A0A] mt-1">
-                  {s.title}
-                </h3>
-                <p className="text-[14px] leading-[22px] text-[#52525B] text-pretty">
-                  {s.body}
-                </p>
+              <li key={s.n}>
+                <SpotlightCard className="h-full p-6 flex flex-col gap-2 border-[#947AFC]/20">
+                  <span
+                    className="text-[12px] font-medium text-[#6D28D9] tabular-nums"
+                    style={{ fontFamily: '"Red Hat Mono", monospace' }}
+                  >
+                    {s.n}
+                  </span>
+                  <h3 className="text-[18px] font-semibold tracking-[-0.2px] leading-[26px] text-[#0A0A0A] mt-1">
+                    {s.title}
+                  </h3>
+                  <p className="text-[14px] leading-[22px] text-[#52525B] text-pretty">
+                    {s.body}
+                  </p>
+                </SpotlightCard>
               </li>
             ))}
           </ol>
@@ -154,7 +159,8 @@ const LandingPage: React.FC = () => {
             </p>
           </div>
 
-          <figure className="rounded-[16px] border border-[#EBEBEB] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
+          <figure className="relative overflow-hidden rounded-[16px] border border-[#EBEBEB] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
+            <BorderBeam duration={8} />
             <div className="flex items-center justify-between">
               <span
                 className="text-[12px] font-medium tracking-[0.6px] uppercase text-[#71717A]"
@@ -198,13 +204,13 @@ const LandingPage: React.FC = () => {
         <h2 className="relative text-[28px] sm:text-[42px] font-bold tracking-[-0.8px] leading-tight !text-white">
           Your next interview is a rehearsal.
         </h2>
-        <button
+        <InteractiveHoverButton
           type="button"
+          text="Start free"
+          variant="light"
           onClick={() => navigate('/register')}
-          className="relative inline-flex items-center justify-center rounded-full bg-white text-black px-7 py-3 text-[14px] font-semibold hover:bg-[#F3EFFE] transition-colors cursor-pointer"
-        >
-          Start free
-        </button>
+          className="relative px-7 py-3"
+        />
       </section>
 
       {/* 5. Minimal Footer */}

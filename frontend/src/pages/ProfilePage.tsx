@@ -1,6 +1,8 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { CandidateLayout } from '@/components/CandidateLayout';
+import { ExpandableTabs } from '@/components/ui/expandable-tabs';
+import { ProgressiveFluxLoader } from '@/components/ui/progressive-flux-loader';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   User,
@@ -227,22 +229,12 @@ const ProfilePage: React.FC = () => {
       </div>
 
       {/* Primary Tab Switcher */}
-      <div className="flex items-center gap-2 border-b border-[#EBEBEB] pb-3 flex-wrap">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => handleTabChange(t.id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              tab === t.id
-                ? 'bg-[#6D28D9] text-white'
-                : 'text-[#52525B] hover:text-[#0A0A0A] hover:bg-[#F4F4F5]'
-            }`}
-          >
-            {t.icon}
-            <span>{t.label}</span>
-          </button>
-        ))}
+      <div className="border-b border-[#EBEBEB] pb-4">
+        <ExpandableTabs
+          tabs={tabs}
+          activeId={tab}
+          onChange={handleTabChange}
+        />
       </div>
 
       {/* ================= ACCOUNT TAB ================= */}
@@ -285,7 +277,14 @@ const ProfilePage: React.FC = () => {
               Upload your latest resume. The Candidate Intelligence engine extracts skills, projects, and verifiable technical claims for adaptive voice probing.
             </p>
 
-            {resumeLoaded ? (
+            {resumeUploading ? (
+              <div className="py-6">
+                <ProgressiveFluxLoader
+                  label="Extracting skills, projects & verifiable claims…"
+                  sublabel="Parsing your resume so the AI interviewer can ask targeted follow-up questions."
+                />
+              </div>
+            ) : resumeLoaded ? (
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#DCFCE7]/50 border border-[#15803D]/25">
                   <div className="flex items-center gap-3">

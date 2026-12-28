@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { CandidateLayout } from '@/components/CandidateLayout';
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { getScorecardHistory, ScorecardHistoryItem } from '@/services/api';
 import { Mic, FileText, Loader2, Calendar, BarChart3 } from 'lucide-react';
 
@@ -58,14 +60,13 @@ const CandidateHomePage: React.FC = () => {
           </div>
 
           {history.length > 0 && (
-            <button
+            <InteractiveHoverButton
               type="button"
+              text="Start interview"
+              variant="violet"
               onClick={() => navigate('/interview')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#6D28D9] hover:bg-black text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
-            >
-              <Mic className="w-4 h-4" />
-              <span>Start interview</span>
-            </button>
+              className="px-5 py-2.5 text-xs shrink-0"
+            />
           )}
         </div>
 
@@ -119,7 +120,7 @@ const CandidateHomePage: React.FC = () => {
                 <span className="text-xs font-medium">Loading interview history…</span>
               </div>
             ) : history.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-[#EBEBEB] px-8 py-14 flex flex-col items-center justify-center text-center">
+              <SpotlightCard className="px-8 py-14 flex flex-col items-center justify-center text-center">
                 <div className="w-12 h-12 rounded-full bg-[#F3EFFE] flex items-center justify-center text-[#6D28D9] mb-4">
                   <Mic className="w-5 h-5" />
                 </div>
@@ -128,14 +129,13 @@ const CandidateHomePage: React.FC = () => {
                   Upload your resume so the interviewer can probe your real projects, or jump straight into a live voice mock interview.
                 </p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <button
+                  <InteractiveHoverButton
                     type="button"
+                    text="Start first interview"
+                    variant="violet"
                     onClick={() => navigate('/interview')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#6D28D9] hover:bg-black text-white text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    <Mic className="w-3.5 h-3.5" />
-                    <span>Start first interview</span>
-                  </button>
+                    className="px-5 py-2.5 text-xs"
+                  />
                   <button
                     type="button"
                     onClick={() => navigate('/profile?tab=resume')}
@@ -145,7 +145,7 @@ const CandidateHomePage: React.FC = () => {
                     <span>Upload resume</span>
                   </button>
                 </div>
-              </div>
+              </SpotlightCard>
             ) : (
               history.map((item) => {
                 const score = Math.round(item.overall_score ?? 0);
@@ -158,9 +158,9 @@ const CandidateHomePage: React.FC = () => {
                   : 'Recent';
 
                 return (
-                  <div
+                  <SpotlightCard
                     key={item.session_id}
-                    className="bg-white rounded-2xl border border-[#EBEBEB] p-5 hover:border-[#947AFC]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-2xl bg-[#F3EFFE] text-[#6D28D9] flex flex-col items-center justify-center shrink-0">
@@ -192,7 +192,7 @@ const CandidateHomePage: React.FC = () => {
                     >
                       <span>View scorecard</span>
                     </button>
-                  </div>
+                  </SpotlightCard>
                 );
               })
             )}

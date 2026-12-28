@@ -1,77 +1,112 @@
-import React from 'react';
-import { Button } from '@/components/ui/button';
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Mic, Headphones, CheckCircle } from 'lucide-react';
+import { ProgressIndicator } from '@/components/ui/progress-indicator';
+import { Mic, Headphones, CheckCircle, ArrowRight } from 'lucide-react';
 
 interface InterviewInstructionsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+const BRIEFING_STEPS = [
+  {
+    title: 'Natural Voice Turns',
+    body: 'Speak naturally when it is your turn, or press Finish Answer (Tab / Space) when done responding.',
+    icon: Mic,
+  },
+  {
+    title: 'Best Audio Performance',
+    body: 'Use headphones or earphones in a quiet room for clear streaming transcription.',
+    icon: Headphones,
+  },
+  {
+    title: 'Timing & Clarity',
+    body: 'Pause briefly after finishing your explanation so the interviewer receives your complete thought.',
+    icon: CheckCircle,
+  },
+];
+
 const InterviewInstructionsModal: React.FC<InterviewInstructionsModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const [step, setStep] = useState(0);
+
   if (!isOpen) return null;
 
+  const current = BRIEFING_STEPS[step];
+  const Icon = current.icon;
+  const isLast = step === BRIEFING_STEPS.length - 1;
+
   return (
-    <div className="fixed inset-0 bg-slate-950/45 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="max-w-lg w-full">
-        <Card className="bg-white border border-slate-200 shadow-2xl rounded-2xl overflow-hidden">
-          <CardHeader className="text-center bg-slate-50/80 border-b border-slate-200/70 pb-4 pt-5">
-            <span className="inline-block mx-auto px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200/80 mb-2">
+        <Card className="bg-white border border-[#EBEBEB] shadow-2xl rounded-2xl overflow-hidden">
+          <CardHeader className="text-center bg-[#FAFAFA] border-b border-[#EBEBEB] pb-4 pt-5">
+            <span className="inline-block mx-auto px-3 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-[#F3EFFE] text-[#6D28D9] mb-2">
               Voice Briefing
             </span>
-            <CardTitle className="text-xl font-bold text-slate-900 font-display">
+            <CardTitle className="text-xl font-bold text-[#0A0A0A]">
               Interview Instructions
             </CardTitle>
           </CardHeader>
 
-          <CardContent className="p-6 space-y-5 bg-white">
-            <div className="flex items-start space-x-3.5">
-              <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Mic className="w-4 h-4 text-indigo-600" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm mb-1">Natural Voice Turns</h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
-                  Speak naturally when it is your turn, or press Finish Answer (Tab / Space) when done responding.
-                </p>
-              </div>
-            </div>
+          <CardContent className="p-6 space-y-6 bg-white">
+            <ProgressIndicator
+              totalSteps={BRIEFING_STEPS.length}
+              currentStep={step}
+              labels={BRIEFING_STEPS.map((s) => s.title)}
+              onStepClick={setStep}
+            />
 
-            <div className="flex items-start space-x-3.5">
-              <div className="w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Headphones className="w-4 h-4 text-cyan-700" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm mb-1">Best Audio Performance</h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
-                  Use headphones or earphones in a quiet room for clear streaming transcription.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start space-x-3.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm mb-1">Timing &amp; Clarity</h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
-                  Pause briefly after finishing your explanation so the interviewer receives your complete thought.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-3">
-              <Button
-                onClick={onClose}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-sm transition-all cursor-pointer"
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.18 }}
+                className="flex items-start gap-4 rounded-2xl border border-[#EBEBEB] bg-[#FAFAFA] p-5 min-h-[112px]"
               >
-                <CheckCircle className="w-4 h-4 mr-2" />
-                Understood, Begin Interview
-              </Button>
+                <div className="w-10 h-10 rounded-full bg-[#F3EFFE] text-[#6D28D9] flex items-center justify-center shrink-0 mt-0.5">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-[#0A0A0A] text-sm mb-1">{current.title}</h3>
+                  <p className="text-[#52525B] text-sm leading-relaxed">{current.body}</p>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 rounded-full text-xs font-semibold text-[#52525B] hover:text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
+              >
+                Skip briefing
+              </button>
+
+              {isLast ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex items-center gap-2 bg-[#6D28D9] hover:bg-black text-white font-semibold text-xs py-2.5 px-6 rounded-full transition-colors cursor-pointer"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  <span>Understood, Begin Interview</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setStep((s) => Math.min(BRIEFING_STEPS.length - 1, s + 1))}
+                  className="inline-flex items-center gap-2 bg-black hover:bg-[#6D28D9] text-white font-semibold text-xs py-2.5 px-6 rounded-full transition-colors cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </CardContent>
         </Card>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import ScoreHero from '@/components/ScoreHero';
 import AgentStageBackground from '@/components/AgentStageBackground';
+import { ProgressiveFluxLoader } from '@/components/ui/progressive-flux-loader';
 import CompetencyGrid from '@/components/CompetencyGrid';
 import PrepListDisplay from '@/components/PrepListDisplay';
 import CoachingCardsDisplay from '@/components/CoachingCardsDisplay';
@@ -541,14 +542,12 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
             </div>
           </div>
 
-          {/* Current stage without time/progress */}
-          <div className="text-center space-y-2">
-            <div className="inline-flex items-center space-x-3 px-5 py-2 bg-black/40 rounded-xl border border-[#EAB308]/20">
-              <currentStageData.icon className="w-4 h-4 text-[#DC2626] animate-pulse" />
-              <span className="text-[#92400E] font-medium text-sm">{currentStageData.label}</span>
-            </div>
-            <p className="text-[#6B7280] text-xs">{currentStageData.description}</p>
-          </div>
+          {/* Progressive Flux Loader synced to search stages */}
+          <ProgressiveFluxLoader
+            label={currentStageData.label}
+            sublabel={currentStageData.description}
+            progress={((searchProgress.currentStage + 1) / searchProgress.stages.length) * 100}
+          />
 
                       {/* Perplexity-style timeline with proper alignment */}
             <div className="space-y-4">

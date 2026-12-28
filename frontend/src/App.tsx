@@ -1,7 +1,9 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Toaster } from '@/components/ui/toaster';
+import { LoadingState } from '@/components/ui/loading-state';
 
 // Eager-loaded (auth critical)
 import LoginPage from './pages/LoginPage';
@@ -18,7 +20,7 @@ const NotFound          = lazy(() => import('./pages/NotFound'));
 
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-white">
-    <div className="w-8 h-8 border-2 border-[#DC2626]/20 border-t-[#DC2626] rounded-full animate-spin" />
+    <LoadingState label="Loading" />
   </div>
 );
 
@@ -30,27 +32,44 @@ const RootRedirect: React.FC = () => {
   return <Navigate to="/home" replace />;
 };
 
+const AnimatedRoutes: React.FC = () => {
+  const location = useLocation();
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -4 }}
+        transition={{ duration: 0.16, ease: 'easeOut' }}
+      >
+        <Routes location={location}>
+          {/* Public */}
+          <Route path="/"         element={<RootRedirect />} />
+          <Route path="/login"    element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+
+          {/* Authenticated user routes */}
+          <Route path="/home" element={<ProtectedRoute><CandidateHomePage /></ProtectedRoute>} />
+          <Route path="/interview" element={<ProtectedRoute><InterviewPage /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+
+          {/* Legacy redirects */}
+          <Route path="/dashboard" element={<Navigate to="/home" replace />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
+
 function App() {
   return (
     <AuthProvider>
       <Router>
         <Suspense fallback={<PageLoader />}>
-          <Routes>
-            {/* Public */}
-            <Route path="/"         element={<RootRedirect />} />
-            <Route path="/login"    element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-
-            {/* Authenticated user routes */}
-            <Route path="/home" element={<ProtectedRoute><CandidateHomePage /></ProtectedRoute>} />
-            <Route path="/interview" element={<ProtectedRoute><InterviewPage /></ProtectedRoute>} />
-            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
-
-            {/* Legacy redirects */}
-            <Route path="/dashboard" element={<Navigate to="/home" replace />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <AnimatedRoutes />
         </Suspense>
         <Toaster />
       </Router>

@@ -10,6 +10,8 @@ import BackendDownNotification from '@/components/BackendDownNotification';
 
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { BentoGrid, BentoCard } from '@/components/ui/bento-grid';
+import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import {
   BarChart3, Building2, FileText, UploadCloud,
   ArrowRight, Target, CheckCircle,
@@ -239,12 +241,12 @@ const Index = () => {
         </div>
 
         {/* Bento Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+        <BentoGrid className="mb-6">
           {/* Job Role */}
-          <div
+          <BentoCard
             ref={jobRoleSectionRef}
-            className={`lg:col-span-8 bg-white border rounded-2xl p-6 transition-all duration-200 flex flex-col justify-between ${
-              showRequiredError ? 'border-rose-400 ring-2 ring-rose-500/15' : 'border-[#EBEBEB] hover:border-[#947AFC]/40'
+            className={`lg:col-span-8 flex flex-col justify-between ${
+              showRequiredError ? 'border-rose-400 ring-2 ring-rose-500/15' : ''
             }`}
           >
             <div>
@@ -303,12 +305,12 @@ const Index = () => {
                 showRequiredError && !jobRole.trim() ? 'border-rose-400' : 'border-[#EBEBEB]'
               }`}
             />
-          </div>
+          </BentoCard>
 
             {/* Right column */}
             <div className="lg:col-span-4 space-y-6 flex flex-col justify-between">
               {/* Company */}
-              <div className="bg-white border border-[#EBEBEB] rounded-2xl p-6 hover:border-[#947AFC]/40 transition-colors">
+              <BentoCard>
                 <div className="flex items-center gap-2.5 mb-3">
                   <div className="w-8 h-8 rounded-full bg-[#F3EFFE] text-[#6D28D9] flex items-center justify-center">
                     <Building2 className="w-4 h-4" />
@@ -324,10 +326,10 @@ const Index = () => {
                   onChange={(e) => setCompany(e.target.value)}
                   className="bg-[#FAFAFA] border-[#EBEBEB] text-[#0A0A0A] placeholder-[#71717A] rounded-xl focus:bg-white focus:border-[#947AFC] text-xs"
                 />
-              </div>
+              </BentoCard>
 
               {/* Duration */}
-              <div className="bg-white border border-[#EBEBEB] rounded-2xl p-6 hover:border-[#947AFC]/40 transition-colors">
+              <BentoCard>
                 <div className="flex items-center gap-2.5 mb-3">
                   <div className="w-8 h-8 rounded-full bg-[#F3EFFE] text-[#6D28D9] flex items-center justify-center">
                     <Clock className="w-4 h-4" />
@@ -352,9 +354,9 @@ const Index = () => {
                     <span>30m • Deep</span>
                   </div>
                 </div>
-              </div>
+              </BentoCard>
             </div>
-          </div>
+          </BentoGrid>
 
           {/* Style + Difficulty */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
@@ -532,26 +534,24 @@ const Index = () => {
 
           {/* Launch Button */}
           <div className="text-center pt-4 pb-6">
-            <button
-              type="button"
-              onClick={handleStartInterview}
-              disabled={isLoading}
-              className={`inline-flex items-center justify-center gap-2 text-sm py-3.5 px-10 rounded-full bg-[#6D28D9] hover:bg-black text-white transition-colors font-semibold cursor-pointer ${
-                isLoading ? 'opacity-60 cursor-not-allowed' : ''
-              }`}
-            >
-              {isLoading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Initializing Voice Session...</span>
-                </>
-              ) : (
-                <>
-                  <span>Start AI Voice Interview</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
+            {isLoading ? (
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center justify-center gap-2 text-sm py-3.5 px-10 rounded-full bg-[#6D28D9] text-white font-semibold opacity-60 cursor-not-allowed"
+              >
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span>Initializing Voice Session...</span>
+              </button>
+            ) : (
+              <InteractiveHoverButton
+                type="button"
+                text="Start AI Voice Interview"
+                variant="violet"
+                onClick={handleStartInterview}
+                className="py-3.5 px-10 text-sm"
+              />
+            )}
             {!jobRole.trim() && (
               <p className="mt-2.5 text-xs text-rose-600 font-medium">
                 * Please select or enter a target role above to begin.

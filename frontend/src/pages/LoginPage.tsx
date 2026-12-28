@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { BorderBeam } from '@/components/ui/border-beam';
 import { Eye, EyeOff, Mic, ArrowRight, ArrowLeft, AlertCircle } from 'lucide-react';
 
 const LoginPage: React.FC = () => {
@@ -103,7 +104,8 @@ const LoginPage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="max-w-sm w-full mx-auto">
+        <div className="relative overflow-hidden max-w-md w-full mx-auto rounded-2xl border border-[#EBEBEB] bg-white p-7 sm:p-8 shadow-[0_8px_30px_-18px_rgba(10,10,10,0.12)]">
+          <BorderBeam duration={9} />
           <div className="mb-8">
             <h2 className="text-3xl font-normal tracking-[-0.02em] text-black mb-2">Welcome back</h2>
             <p className="text-black/60 text-sm">Sign in to continue your interview practice</p>
