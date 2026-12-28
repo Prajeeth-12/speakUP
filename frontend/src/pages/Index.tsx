@@ -60,6 +60,7 @@ const Index = () => {
   const [interviewDuration, setInterviewDuration] = useState(10);
   const [company, setCompany] = useState('');
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const [showCustomForm, setShowCustomForm] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [showRequiredError, setShowRequiredError] = useState(false);
 
@@ -80,6 +81,7 @@ const Index = () => {
 
   const applyPreset = (preset: InterviewPreset) => {
     setActivePresetId(preset.id);
+    setShowCustomForm(false);
     setJobRole(preset.title);
     setCompany(preset.company);
     setStyle(preset.style);
@@ -243,6 +245,156 @@ const Index = () => {
     };
 
     actions.startInterview(config);
+  };
+
+  const activePreset = getInterviewPresetById(activePresetId);
+
+  // ── Focused Preset Briefing View (when a default track is selected) ──
+  const renderPresetBriefing = (preset: InterviewPreset) => {
+    const rubricLines = preset.jobDescription
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => /^\d+\./.test(l));
+
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="pb-6 border-b border-[#EBEBEB] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#F3EFFE] text-[#6D28D9] text-[11px] font-semibold">
+                {preset.company}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] text-[#52525B] text-[11px] font-mono">
+                {preset.duration} min · {preset.difficulty} · {preset.style}
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#0A0A0A] tracking-[-0.5px]">
+              {preset.title}
+            </h1>
+            <p className="text-sm text-[#52525B] mt-1">{preset.summary}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowCustomForm(true)}
+            className="text-xs font-semibold text-[#52525B] hover:text-[#6D28D9] underline underline-offset-4 cursor-pointer self-start sm:self-center shrink-0"
+          >
+            Customize settings
+          </button>
+        </div>
+
+        {/* Preset Switcher Pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          {INTERVIEW_PRESETS.map((p) => {
+            const selected = p.id === preset.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => applyPreset(p)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                  selected
+                    ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                    : 'bg-white text-[#18181B] border-[#EBEBEB] hover:border-[#947AFC]/60 hover:bg-[#FAF7FF]'
+                }`}
+              >
+                {p.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Focus Tags & Evaluation Areas */}
+        <div className="bg-white rounded-2xl border border-[#EBEBEB] p-6 space-y-5">
+          <div className="space-y-2.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+              Focus areas
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {preset.focusAreas.map((area) => (
+                <span
+                  key={area}
+                  className="px-3 py-1 rounded-full bg-[#FAF7FF] border border-[#947AFC]/30 text-xs font-semibold text-[#6D28D9]"
+                >
+                  {area}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {rubricLines.length > 0 && (
+            <div className="space-y-2.5 pt-4 border-t border-[#EBEBEB]">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                What this round probes
+              </span>
+              <ul className="space-y-2 text-xs text-[#52525B] leading-relaxed">
+                {rubricLines.map((line, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#6D28D9] mt-1.5 shrink-0" />
+                    <span>{line.replace(/^\d+\.\s*/, '')}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Optional Resume Attachment */}
+        <div className="bg-white rounded-2xl border border-[#EBEBEB] p-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-[#0A0A0A]">Attach Resume (Optional)</span>
+            <span className="text-[11px] text-[#71717A]">Probes your real projects</span>
+          </div>
+          {resumeContent ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#15803D]/30 bg-[#DCFCE7]/30 px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle className="w-5 h-5 text-[#15803D] shrink-0" />
+                <span className="text-xs font-semibold text-[#0A0A0A]">
+                  Resume attached and ready for claim probing
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResumeContent('')}
+                className="text-xs font-semibold text-[#6D28D9] hover:underline cursor-pointer"
+              >
+                Replace
+              </button>
+            </div>
+          ) : (
+            <FileUpload
+              onFileSelect={processResumeFile}
+              uploading={isUploading}
+              title="Drop your resume here"
+              subtitle="PDF, DOCX, or TXT — optional"
+              className="p-5 sm:p-6"
+            />
+          )}
+        </div>
+
+        {/* Single Launch Action */}
+        <div className="flex items-center justify-center pt-2 pb-6">
+          {isLoading ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex items-center justify-center gap-2 text-sm py-3.5 px-10 rounded-full bg-[#6D28D9] text-white font-semibold opacity-60 cursor-not-allowed"
+            >
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <span>Initializing Voice Session...</span>
+            </button>
+          ) : (
+            <InteractiveHoverButton
+              type="button"
+              text={`Start ${preset.company} Interview`}
+              variant="violet"
+              onClick={handleStartInterview}
+              className="py-3.5 px-10 text-sm"
+            />
+          )}
+        </div>
+      </div>
+    );
   };
 
   // ── Config Form ──
@@ -577,7 +729,9 @@ const Index = () => {
   if (state === 'configuring' && !isAutoStarting) {
     return (
       <CandidateLayout>
-        {renderConfigurationForm()}
+        {activePreset && !showCustomForm
+          ? renderPresetBriefing(activePreset)
+          : renderConfigurationForm()}
         <BackendDownNotification isOpen={showBackendNotification} onClose={() => setShowBackendNotification(false)} />
       </CandidateLayout>
     );

@@ -382,9 +382,9 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
               transparent 60%),
             linear-gradient(135deg, 
               #FFFFFF 0%, 
-              #FEF3C7 25%, 
+              #F3EFFE 25%, 
               #FAFAFA 50%, 
-              #FEF3C7 75%, 
+              #F3EFFE 75%, 
               #FFFFFF 100%)
           `
         }}
@@ -402,8 +402,8 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
             top: `${particle.y}%`,
             width: `${particle.size}px`,
             height: `${particle.size}px`,
-            background: particle.color === 'blue' ? '#DC2626' : 
-                       particle.color === 'green' ? '#EAB308' : '#FEF3C7',
+            background: particle.color === 'blue' ? '#6D28D9' : 
+                       particle.color === 'green' ? '#947AFC' : '#F3EFFE',
             borderRadius: '50%',
             opacity: particle.life * (0.4 + 0.6 * Math.sin(particle.pulsation)),
             boxShadow: `0 0 ${particle.size * 2}px currentColor`,
@@ -417,10 +417,10 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
         className="absolute inset-0"
         style={{ transform: `translateY(${scrollY * 0.1}px)` }}
       >
-        <Circle className="absolute top-1/4 left-1/6 w-6 h-6 text-[#DC2626]/20 animate-pulse" />
-        <Square className="absolute top-1/3 right-1/4 w-4 h-4 text-[#DC2626]/20 animate-bounce" />
-        <Triangle className="absolute bottom-1/3 left-1/3 w-5 h-5 text-[#DC2626]/20 animate-pulse" />
-        <Hexagon className="absolute bottom-1/4 right-1/6 w-7 h-7 text-[#DC2626]/20 animate-bounce" />
+        <Circle className="absolute top-1/4 left-1/6 w-6 h-6 text-[#6D28D9]/20 animate-pulse" />
+        <Square className="absolute top-1/3 right-1/4 w-4 h-4 text-[#6D28D9]/20 animate-bounce" />
+        <Triangle className="absolute bottom-1/3 left-1/3 w-5 h-5 text-[#6D28D9]/20 animate-pulse" />
+        <Hexagon className="absolute bottom-1/4 right-1/6 w-7 h-7 text-[#6D28D9]/20 animate-bounce" />
       </div>
         </div>
       );
@@ -429,7 +429,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
   const renderAnalysisLoading = () => (
     <div className="relative">
       {/* Main analysis card */}
-      <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-2xl p-6 relative overflow-hidden">
+      <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#947AFC] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-2xl p-6 relative overflow-hidden">
         {/* Static background - removed shimmer animation */}
         <div 
           className="absolute inset-0 opacity-20"
@@ -461,9 +461,9 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
 
           {/* Current step without time/progress */}
           <div className="text-center space-y-4">
-            <div className="inline-flex items-center space-x-3 px-6 py-3 bg-black/40 rounded-2xl border border-[#EAB308]/20">
-              <Activity className="w-5 h-5 text-[#DC2626] animate-spin" />
-              <span className="text-[#92400E] font-medium">{analysisProgress.currentStep}</span>
+            <div className="inline-flex items-center space-x-3 px-6 py-3 bg-black/40 rounded-2xl border border-[#947AFC]/20">
+              <Activity className="w-5 h-5 text-[#6D28D9] animate-spin" />
+              <span className="text-[#6D28D9] font-medium">{analysisProgress.currentStep}</span>
             </div>
           </div>
 
@@ -481,15 +481,15 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                   key={index}
                   className={`flex items-center space-x-3 p-4 rounded-xl transition-all duration-500 ${
                     isActive 
-                      ? 'bg-[#FEF3C7]/50 border border-[#DC2626]/30' 
+                      ? 'bg-[#F3EFFE]/50 border border-[#6D28D9]/30' 
                       : 'bg-gray-50 border border-gray-200'
                   }`}
                 >
                   <module.icon className={`w-6 h-6 ${
-                    isActive ? 'text-[#DC2626]' : 'text-gray-500'
+                    isActive ? 'text-[#6D28D9]' : 'text-gray-500'
                   }`} />
                   <span className={`text-sm font-medium ${
-                    isActive ? 'text-[#92400E]' : 'text-gray-500'
+                    isActive ? 'text-[#6D28D9]' : 'text-gray-500'
                   }`}>
                     {module.label}
                   </span>
@@ -512,7 +512,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
     return (
       <div className="relative">
         {/* Main search card */}
-        <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-2xl p-6 relative overflow-hidden">
+        <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#947AFC] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-2xl p-6 relative overflow-hidden">
           {/* Static background - removed shimmer animation */}
           <div 
             className="absolute inset-0 opacity-20"
@@ -558,7 +558,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                 
                 {/* Progress line */}
                 <div 
-                  className="absolute left-6 top-0 w-0.5 bg-gradient-to-b from-[#DC2626] to-[#EAB308] transition-all duration-300"
+                  className="absolute left-6 top-0 w-0.5 bg-gradient-to-b from-[#6D28D9] to-[#947AFC] transition-all duration-300"
                   style={{ 
                     height: `${(searchProgress.currentStage / (searchProgress.stages.length - 1)) * 100}%`
                   }}
@@ -579,7 +579,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                             isCompleted 
                               ? 'bg-emerald-400 border-emerald-400' 
                               : isActive 
-                                ? 'bg-cyan-400 border-cyan-400 animate-pulse shadow-md' 
+                                ? 'bg-[#947AFC] border-[#947AFC] animate-pulse shadow-md' 
                                 : 'bg-gray-600 border-gray-600'
                           }`}>
                           </div>
@@ -591,20 +591,20 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                         }`}>
                           <div className="flex items-center space-x-3 mb-2">
                             <stage.icon className={`w-5 h-5 ${
-                              isCompleted ? 'text-[#DC2626]' : isActive ? 'text-[#DC2626]' : 'text-gray-500'
+                              isCompleted ? 'text-[#6D28D9]' : isActive ? 'text-[#6D28D9]' : 'text-gray-500'
                             }`} />
                             <h4 className={`text-lg font-medium ${
-                              isCompleted ? 'text-[#92400E]' : isActive ? 'text-[#92400E]' : 'text-gray-500'
+                              isCompleted ? 'text-[#6D28D9]' : isActive ? 'text-[#6D28D9]' : 'text-gray-500'
                             }`}>
                               {stage.label}
                             </h4>
                             {isActive && (
-                              <span className="px-2 py-1 text-xs bg-[#FEF3C7] text-[#92400E] rounded-lg animate-pulse">
+                              <span className="px-2 py-1 text-xs bg-[#F3EFFE] text-[#6D28D9] rounded-lg animate-pulse">
                                 Active
                               </span>
                             )}
                             {isCompleted && (
-                              <span className="px-2 py-1 text-xs bg-green-50 text-[#92400E] rounded-lg">
+                              <span className="px-2 py-1 text-xs bg-green-50 text-[#6D28D9] rounded-lg">
                                 Complete
                               </span>
                             )}
@@ -656,15 +656,15 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
         {actualResourcesData.map((resource: any, index: number) => (
           <div 
             key={index}
-            className="group relative border-l-2 border-transparent hover:border-[#DC2626]/40 transition-all duration-300"
+            className="group relative border-l-2 border-transparent hover:border-[#6D28D9]/40 transition-all duration-300"
           >
             {/* Clean row container */}
-            <div className="flex items-start space-x-4 p-6 hover:bg-[#FEF3C7]/30 transition-colors duration-300 rounded-r-xl">
+            <div className="flex items-start space-x-4 p-6 hover:bg-[#F3EFFE]/30 transition-colors duration-300 rounded-r-xl">
               
               {/* Resource type badge */}
               <div className="flex-shrink-0 mt-1">
                 {resource.resource_type && (
-                  <span className="inline-block px-3 py-1 text-xs font-medium bg-[#FEF3C7] text-[#92400E] rounded-full border border-[#EAB308]/30">
+                  <span className="inline-block px-3 py-1 text-xs font-medium bg-[#F3EFFE] text-[#6D28D9] rounded-full border border-[#947AFC]/30">
                     {resource.resource_type}
                   </span>
                 )}
@@ -680,19 +680,19 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                     rel="noopener noreferrer"
                     className="group/link inline-flex items-center"
                   >
-                    <h4 className="text-lg font-medium text-white group-hover/link:text-[#92400E] transition-colors duration-300 mr-2">
+                    <h4 className="text-lg font-medium text-white group-hover/link:text-[#6D28D9] transition-colors duration-300 mr-2">
                       {resource.title}
                     </h4>
-                    <ExternalLink className="w-4 h-4 text-gray-500 group-hover/link:text-[#DC2626] opacity-60 group-hover/link:opacity-100 transition-all duration-300" />
+                    <ExternalLink className="w-4 h-4 text-gray-500 group-hover/link:text-[#6D28D9] opacity-60 group-hover/link:opacity-100 transition-all duration-300" />
                   </a>
                 </div>
 
                 {/* Reasoning */}
                 {resource.reasoning && (
                   <div className="flex items-start space-x-2 text-sm">
-                    <Target className="w-4 h-4 text-[#DC2626] mt-0.5 flex-shrink-0" />
+                    <Target className="w-4 h-4 text-[#6D28D9] mt-0.5 flex-shrink-0" />
                     <p className="text-[#4B5563] leading-relaxed">
-                      <span className="text-[#92400E] font-medium">Why this helps: </span>
+                      <span className="text-[#6D28D9] font-medium">Why this helps: </span>
                       {resource.reasoning}
                     </p>
                   </div>
@@ -715,9 +715,9 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
     <div className="relative">
       {/* Background artistic elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-32 left-20 w-24 h-24 bg-[#DC2626]/5 rounded-full blur-3xl animate-pulse delay-300" />
-        <div className="absolute bottom-40 right-32 w-32 h-32 bg-[#EAB308]/5 rounded-full blur-3xl animate-pulse delay-700" />
-        <div className="absolute top-20 right-20 w-20 h-20 bg-[#DC2626]/5 rounded-full blur-2xl animate-pulse delay-1000" />
+        <div className="absolute top-32 left-20 w-24 h-24 bg-[#6D28D9]/5 rounded-full blur-3xl animate-pulse delay-300" />
+        <div className="absolute bottom-40 right-32 w-32 h-32 bg-[#947AFC]/5 rounded-full blur-3xl animate-pulse delay-700" />
+        <div className="absolute top-20 right-20 w-20 h-20 bg-[#6D28D9]/5 rounded-full blur-2xl animate-pulse delay-1000" />
       </div>
 
 
@@ -727,7 +727,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
         {/* Central conversation river */}
         <div className="relative">
           {/* Main conversation flow line */}
-          <div className="absolute left-1/2 transform -translate-x-1/2 top-0 bottom-0 w-1 bg-gradient-to-b from-[#DC2626]/20 via-[#EAB308]/20 to-[#DC2626]/20"></div>
+          <div className="absolute left-1/2 transform -translate-x-1/2 top-0 bottom-0 w-1 bg-gradient-to-b from-[#6D28D9]/20 via-[#947AFC]/20 to-[#6D28D9]/20"></div>
           
           {/* Conversation bubbles */}
           <div className="space-y-8">
@@ -736,7 +736,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
               return (
                 <div key={index} className="relative">
                   {/* Timeline node with question number */}
-                  <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full bg-[#DC2626] flex items-center justify-center shadow-2xl z-20 border-4 border-white shadow-md">
+                  <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full bg-[#6D28D9] flex items-center justify-center shadow-2xl z-20 border-4 border-white shadow-md">
                     <span className="text-white font-bold text-lg">{index + 1}</span>
                   </div>
 
@@ -746,14 +746,14 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                       <div className="relative max-w-md mr-2 ml-auto" style={{ marginRight: 'calc(50% + 0.125rem)' }}>
                         {/* Question container */}
                         <div className="relative group">
-                          <div className="absolute inset-0 bg-gradient-to-br from-[#DC2626]/5 to-[#DC2626]/10 rounded-3xl blur-lg opacity-50 group-hover:opacity-70 transition-opacity duration-500"></div>
-                          <div className="relative bg-gradient-to-br from-black/60 via-purple-900/30 to-purple-800/30 backdrop-blur-xl border border-[#DC2626]/20 rounded-3xl p-6 shadow-2xl">
+                          <div className="absolute inset-0 bg-gradient-to-br from-[#6D28D9]/5 to-[#6D28D9]/10 rounded-3xl blur-lg opacity-50 group-hover:opacity-70 transition-opacity duration-500"></div>
+                          <div className="relative bg-gradient-to-br from-black/60 via-purple-900/30 to-purple-800/30 backdrop-blur-xl border border-[#6D28D9]/20 rounded-3xl p-6 shadow-2xl">
                             {/* Interviewer badge */}
                             <div className="flex items-center space-x-2 mb-3">
-                              <div className="w-6 h-6 rounded-full bg-[#DC2626] flex items-center justify-center">
+                              <div className="w-6 h-6 rounded-full bg-[#6D28D9] flex items-center justify-center">
                                 <Bot className="w-3 h-3 text-white" />
                               </div>
-                              <span className="text-xs font-semibold text-[#92400E] uppercase tracking-wide">Interviewer</span>
+                              <span className="text-xs font-semibold text-[#6D28D9] uppercase tracking-wide">Interviewer</span>
                             </div>
                             <p className="text-[#111827] leading-relaxed text-sm">{item.question}</p>
                           </div>
@@ -768,14 +768,14 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                       <div className="relative max-w-md ml-2 mr-auto" style={{ marginLeft: 'calc(50% + 0.125rem)' }}>
                         {/* Answer container */}
                         <div className="relative group">
-                          <div className="absolute inset-0 bg-gradient-to-br from-[#EAB308]/5 to-[#EAB308]/10 rounded-3xl blur-lg opacity-50 group-hover:opacity-70 transition-opacity duration-500"></div>
-                          <div className="relative bg-gradient-to-br from-black/60 via-blue-900/30 to-cyan-800/30 backdrop-blur-xl border border-[#EAB308]/20 rounded-3xl p-6 shadow-2xl">
+                          <div className="absolute inset-0 bg-gradient-to-br from-[#947AFC]/5 to-[#947AFC]/10 rounded-3xl blur-lg opacity-50 group-hover:opacity-70 transition-opacity duration-500"></div>
+                          <div className="relative bg-gradient-to-br from-black/60 via-blue-900/30 to-cyan-800/30 backdrop-blur-xl border border-[#947AFC]/20 rounded-3xl p-6 shadow-2xl">
                             {/* User badge */}
                             <div className="flex items-center space-x-2 mb-3">
-                              <div className="w-6 h-6 rounded-full bg-[#EAB308] flex items-center justify-center">
+                              <div className="w-6 h-6 rounded-full bg-[#947AFC] flex items-center justify-center">
                                 <User className="w-3 h-3 text-white" />
                               </div>
-                              <span className="text-xs font-semibold text-[#92400E] uppercase tracking-wide">Your Response</span>
+                              <span className="text-xs font-semibold text-[#6D28D9] uppercase tracking-wide">Your Response</span>
                             </div>
                             <p className="text-[#111827] leading-relaxed text-sm">{item.answer}</p>
                           </div>
@@ -789,14 +789,14 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                     <div className="relative max-w-4xl w-full">
                       {/* Simplified coaching feedback container */}
                       <div className="relative group">
-                        <div className="absolute inset-0 bg-gradient-to-br from-[#FEF3C7]/30 to-[#FEF3C7]/50 rounded-3xl blur-lg opacity-50 group-hover:opacity-70 transition-opacity duration-500"></div>
-                        <div className="relative bg-gradient-to-br from-black/60 via-yellow-900/30 to-orange-900/30 backdrop-blur-xl border border-[#EAB308]/20 rounded-3xl p-6 shadow-2xl">
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#F3EFFE]/30 to-[#F3EFFE]/50 rounded-3xl blur-lg opacity-50 group-hover:opacity-70 transition-opacity duration-500"></div>
+                        <div className="relative bg-gradient-to-br from-black/60 via-yellow-900/30 to-orange-900/30 backdrop-blur-xl border border-[#947AFC]/20 rounded-3xl p-6 shadow-2xl">
                           {/* Simple AI Coach badge (consistent with other bubbles) */}
                           <div className="flex items-center space-x-2 mb-3">
-                            <div className="w-6 h-6 rounded-full bg-[#EAB308] flex items-center justify-center">
+                            <div className="w-6 h-6 rounded-full bg-[#947AFC] flex items-center justify-center">
                               <Brain className="w-3 h-3 text-white" />
                             </div>
-                            <span className="text-xs font-semibold text-[#92400E] uppercase tracking-wide">AI Coach Analysis</span>
+                            <span className="text-xs font-semibold text-[#6D28D9] uppercase tracking-wide">AI Coach Analysis</span>
                           </div>
                           
                           {/* Simple feedback content */}
@@ -809,7 +809,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                   {/* Progress indicator between conversations */}
                   {index < perTurnFeedback.length - 1 && (
                     <div className="flex justify-center mb-8">
-                      <div className="w-16 h-1 bg-gradient-to-r from-transparent via-[#EAB308]/50 to-transparent rounded-full"></div>
+                      <div className="w-16 h-1 bg-gradient-to-r from-transparent via-[#947AFC]/50 to-transparent rounded-full"></div>
                     </div>
                   )}
                 </div>
@@ -839,7 +839,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
           <div className="max-w-2xl sm:max-w-3xl lg:max-w-4xl mx-auto">
             {/* Compact header */}
             <div className="text-center mb-8 sm:mb-12">
-              <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-lg sm:rounded-xl bg-[#DC2626] mb-4 sm:mb-6 shadow-lg">
+              <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-lg sm:rounded-xl bg-[#6D28D9] mb-4 sm:mb-6 shadow-lg">
                 <BarChart3 className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
               </div>
               
@@ -890,14 +890,14 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                     section.status === 'completed' 
                       ? 'bg-green-50 border-green-200 hover:border-green-400' 
                       : section.status === 'loading' 
-                        ? 'bg-[#FEF3C7] border-[#EAB308]/30 hover:border-[#EAB308]' 
-                        : 'bg-white border-gray-200 hover:border-cyan-400/40'
+                        ? 'bg-[#F3EFFE] border-[#947AFC]/30 hover:border-[#947AFC]' 
+                        : 'bg-white border-gray-200 hover:border-[#947AFC]/40'
                   }`}
                 >
                   {/* Status indicator */}
                   <div className="flex-shrink-0">
                     {section.status === 'loading' ? (
-                      <div className="w-2 h-2 bg-[#EAB308] rounded-full animate-pulse"></div>
+                      <div className="w-2 h-2 bg-[#947AFC] rounded-full animate-pulse"></div>
                     ) : section.status === 'completed' ? (
                       <div className="w-2 h-2 bg-emerald-400 rounded-full"></div>
                     ) : (
@@ -908,19 +908,19 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                   {/* Icon */}
                   <section.icon className={`w-4 h-4 sm:w-5 sm:h-5 transition-colors ${
                     section.status === 'completed' 
-                      ? 'text-[#92400E] group-hover:text-[#92400E]' 
+                      ? 'text-[#6D28D9] group-hover:text-[#6D28D9]' 
                       : section.status === 'loading' 
-                        ? 'text-[#92400E] group-hover:text-[#92400E]' 
-                        : 'text-[#6B7280] group-hover:text-[#DC2626]'
+                        ? 'text-[#6D28D9] group-hover:text-[#6D28D9]' 
+                        : 'text-[#6B7280] group-hover:text-[#6D28D9]'
                   }`} />
                   
                   {/* Label */}
                   <span className={`text-sm font-medium transition-colors ${
                     section.status === 'completed' 
-                      ? 'text-[#92400E] group-hover:text-[#111827]' 
+                      ? 'text-[#6D28D9] group-hover:text-[#111827]' 
                       : section.status === 'loading' 
-                        ? 'text-[#92400E] group-hover:text-[#111827]' 
-                        : 'text-white group-hover:text-[#DC2626]'
+                        ? 'text-[#6D28D9] group-hover:text-[#111827]' 
+                        : 'text-white group-hover:text-[#6D28D9]'
                   }`}>
                     {section.label}
                   </span>
@@ -959,9 +959,9 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                 {/* Analysis results grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
                   {/* Patterns & Tendencies */}
-                  <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8">
+                  <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#947AFC] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8">
                     <div className="flex items-center space-x-3 sm:space-x-4 mb-4 sm:mb-6">
-                      <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8 text-[#DC2626]" />
+                      <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8 text-[#6D28D9]" />
                       <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#111827]">Observed Patterns</h3>
                     </div>
                     <p className="text-[#374151] text-sm sm:text-base leading-relaxed">
@@ -970,9 +970,9 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                   </div>
 
                   {/* Strengths */}
-                  <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8">
+                  <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#947AFC] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8">
                     <div className="flex items-center space-x-3 sm:space-x-4 mb-4 sm:mb-6">
-                      <Award className="w-6 h-6 sm:w-8 sm:h-8 text-[#DC2626]" />
+                      <Award className="w-6 h-6 sm:w-8 sm:h-8 text-[#6D28D9]" />
                       <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#111827]">Key Strengths</h3>
                     </div>
                     <p className="text-[#374151] text-sm sm:text-base leading-relaxed">
@@ -981,9 +981,9 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                   </div>
 
                   {/* Areas for Development */}
-                  <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8">
+                  <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#947AFC] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8">
                     <div className="flex items-center space-x-3 sm:space-x-4 mb-4 sm:mb-6">
-                      <Target className="w-6 h-6 sm:w-8 sm:h-8 text-[#EAB308]" />
+                      <Target className="w-6 h-6 sm:w-8 sm:h-8 text-[#947AFC]" />
                       <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#111827]">Development Areas</h3>
                     </div>
                     <p className="text-[#374151] text-sm sm:text-base leading-relaxed">
@@ -992,9 +992,9 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                   </div>
 
                   {/* Improvement Focus */}
-                  <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8">
+                  <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#947AFC] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8">
                     <div className="flex items-center space-x-3 sm:space-x-4 mb-4 sm:mb-6">
-                      <Lightbulb className="w-6 h-6 sm:w-8 sm:h-8 text-[#DC2626]" />
+                      <Lightbulb className="w-6 h-6 sm:w-8 sm:h-8 text-[#6D28D9]" />
                       <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#111827]">Focus Areas</h3>
                     </div>
                     <p className="text-[#374151] text-sm sm:text-base leading-relaxed">
@@ -1014,7 +1014,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                       </div>
 
                       {Array.isArray(d?.claim_audit) && d.claim_audit.length > 0 && (
-                        <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl p-4 sm:p-6 mt-4">
+                        <div className="bg-white border border-gray-200 border-b-[3px] border-b-[#947AFC] shadow-[0_2px_8px_rgba(0,0,0,0.05)] rounded-xl sm:rounded-2xl p-4 sm:p-6 mt-4">
                           <h3 className="text-base sm:text-lg font-bold text-[#111827] mb-3">
                             Resume Claim Verification
                           </h3>
@@ -1046,9 +1046,9 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
             )}
             {finalSummary.status === 'error' && (
               <div className="text-center space-y-4 sm:space-y-6">
-                <AlertCircle className="w-12 h-12 sm:w-16 sm:h-16 text-[#DC2626] mx-auto" />
-                <h3 className="text-xl sm:text-2xl font-bold text-[#DC2626]">Analysis Error</h3>
-                <p className="text-[#DC2626] text-sm sm:text-base px-4 sm:px-0">{finalSummary.error}</p>
+                <AlertCircle className="w-12 h-12 sm:w-16 sm:h-16 text-[#6D28D9] mx-auto" />
+                <h3 className="text-xl sm:text-2xl font-bold text-[#6D28D9]">Analysis Error</h3>
+                <p className="text-[#6D28D9] text-sm sm:text-base px-4 sm:px-0">{finalSummary.error}</p>
               </div>
             )}
           </div>
@@ -1063,11 +1063,11 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
             }
             {!timingControl.resourcesForceLoading && resources.status === 'error' && (
               <div className="text-center space-y-6">
-                <div className="w-20 h-20 mx-auto rounded-full bg-[#DC2626]/10 flex items-center justify-center">
-                  <AlertCircle className="w-10 h-10 text-[#DC2626]" />
+                <div className="w-20 h-20 mx-auto rounded-full bg-[#6D28D9]/10 flex items-center justify-center">
+                  <AlertCircle className="w-10 h-10 text-[#6D28D9]" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-[#DC2626] mb-2">Resource Search Failed</h3>
+                  <h3 className="text-2xl font-bold text-[#6D28D9] mb-2">Resource Search Failed</h3>
                   <p className="text-[#6B7280] max-w-md mx-auto">
                     {resources.error || 'Unable to find learning resources at this time. Please try again later.'}
                   </p>
@@ -1099,7 +1099,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
         {/* Call to action section */}
         <section className="py-16 px-4 md:px-8">
           <div className="max-w-4xl mx-auto text-center space-y-8">
-            <div className="w-20 h-20 rounded-full bg-[#DC2626] flex items-center justify-center mx-auto shadow-2xl">
+            <div className="w-20 h-20 rounded-full bg-[#6D28D9] flex items-center justify-center mx-auto shadow-2xl">
               <Zap className="w-10 h-10 text-white" />
             </div>
             
@@ -1112,7 +1112,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
               <Button
                 onClick={handleGoHome}
-                className="bg-[#DC2626] hover:bg-[#B91C1C] text-white text-lg font-semibold px-8 py-4 rounded-2xl shadow-2xl hover:shadow-[0_4px_14px_rgba(220,38,38,0.3)] transition-all duration-300 group border-0"
+                className="bg-[#6D28D9] hover:bg-[#0A0A0A] text-white text-lg font-semibold px-8 py-4 rounded-2xl shadow-2xl hover:shadow-[0_4px_14px_rgba(220,38,38,0.3)] transition-all duration-300 group border-0"
               >
                 <Home className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
                 <span>Go Home</span>
@@ -1121,7 +1121,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
               <Button
                 onClick={onStartNewInterview}
                 size="lg"
-                className="bg-[#DC2626] hover:bg-[#B91C1C] text-white text-lg font-semibold px-8 py-4 rounded-2xl shadow-2xl hover:shadow-[0_4px_14px_rgba(220,38,38,0.3)] transition-all duration-300 group border-0"
+                className="bg-[#6D28D9] hover:bg-[#0A0A0A] text-white text-lg font-semibold px-8 py-4 rounded-2xl shadow-2xl hover:shadow-[0_4px_14px_rgba(220,38,38,0.3)] transition-all duration-300 group border-0"
               >
                 <span>Start New Interview</span>
                 <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />

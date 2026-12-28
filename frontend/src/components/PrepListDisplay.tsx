@@ -1,8 +1,3 @@
-/**
- * PrepListDisplay — V2 report component.
- * Shows actionable practice topics from the eval_engine prep_list.
- */
-
 import React from 'react';
 
 interface PrepItem {
@@ -20,17 +15,17 @@ export const PrepListDisplay: React.FC<PrepListDisplayProps> = ({ items }) => {
   const sorted = [...items].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
 
   return (
-    <div className="rounded-2xl bg-white border border-gray-200 p-6">
-      <h3 className="text-base font-bold text-gray-800 mb-4">Practice Topics</h3>
-      <ul className="space-y-2">
+    <div className="rounded-2xl bg-white border border-[#EBEBEB] p-6">
+      <h3 className="text-sm font-semibold text-[#0A0A0A] mb-4">Practice Topics</h3>
+      <ul className="space-y-2.5">
         {sorted.map((item, i) => (
           <li key={i} className="flex items-start gap-3">
-            <span className="w-6 h-6 rounded-full bg-[#DC2626] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+            <span className="w-6 h-6 rounded-full bg-[#6D28D9] text-white text-xs font-semibold font-mono flex items-center justify-center shrink-0 mt-0.5">
               {i + 1}
             </span>
             <div>
-              <p className="text-sm font-semibold text-gray-800">{item.topic}</p>
-              {item.reason && <p className="text-xs text-gray-500 mt-0.5">{item.reason}</p>}
+              <p className="text-sm font-semibold text-[#0A0A0A]">{item.topic}</p>
+              {item.reason && <p className="text-xs text-[#52525B] mt-0.5">{item.reason}</p>}
             </div>
           </li>
         ))}

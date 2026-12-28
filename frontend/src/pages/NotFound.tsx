@@ -1,25 +1,29 @@
-import { useLocation, Link } from "react-router-dom";
-import { useEffect } from "react";
+import { useLocation, Link } from 'react-router-dom';
+import { useEffect } from 'react';
 
 const NotFound = () => {
   const location = useLocation();
 
   useEffect(() => {
-    console.error(
-      "404 Error: User attempted to access non-existent route:",
-      location.pathname
-    );
+    console.error('404 Error: User attempted to access non-existent route:', location.pathname);
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-white to-[#FEF3C7] px-4">
-      <div className="text-center bg-white border border-gray-200 border-b-[3px] border-b-[#EAB308] p-8 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
-        <h1 className="text-6xl font-extrabold mb-4 text-[#DC2626]">404</h1>
-        <p className="text-xl text-[#111827] font-semibold mb-3">Page not found</p>
-        <p className="text-[#6B7280] mb-8">The page you're looking for doesn't exist.</p>
-        <Link 
-          to="/" 
-          className="inline-block bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold py-3 px-6 rounded-lg shadow-[0_4px_14px_rgba(220,38,38,0.3)] transition-all duration-200"
+    <div
+      className="min-h-screen flex items-center justify-center bg-[#FAFAFA] px-4 antialiased"
+      style={{ fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif' }}
+    >
+      <div className="text-center bg-white border border-[#EBEBEB] p-10 rounded-2xl max-w-sm w-full">
+        <span className="inline-block px-3 py-1 rounded-full bg-[#F3EFFE] text-[#6D28D9] text-xs font-semibold font-mono mb-4">
+          404
+        </span>
+        <h1 className="text-2xl font-bold text-[#0A0A0A] tracking-[-0.4px] mb-2">Page not found</h1>
+        <p className="text-sm text-[#52525B] mb-7">
+          The page you are looking for does not exist or was moved.
+        </p>
+        <Link
+          to="/"
+          className="inline-flex items-center justify-center bg-[#6D28D9] hover:bg-black text-white font-semibold text-xs py-2.5 px-6 rounded-full transition-colors"
         >
           Return to Home
         </Link>
