@@ -82,24 +82,18 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
     }
   };
 
-  // Gladia exact floating glass pill navbar: bg #000000a6, border #1f1f1f, radius 20px, blur 40px
+  // Stitch compact floating frosted dark glass pill header (w-fit, obsidian/85, glass-border)
   if (variant === 'gladia') {
     return (
-      <header className="fixed top-5 left-0 right-0 z-40 px-4 sm:px-6 pointer-events-none">
+      <header className="fixed top-0 inset-x-0 z-40 px-4 sm:px-6 pt-4 pointer-events-none flex flex-col items-center">
         <div
-          className="pointer-events-auto max-w-[1280px] mx-auto flex items-center justify-between gap-3 px-5 sm:px-6 h-[68px] rounded-[20px] text-white shadow-[0_12px_36px_rgba(0,0,0,0.28)]"
-          style={{
-            background: '#000000a6',
-            border: '1px solid #1f1f1f',
-            backdropFilter: 'blur(40px)',
-            WebkitBackdropFilter: 'blur(40px)',
-          }}
+          className="pointer-events-auto w-fit max-w-full bg-[#161618]/85 backdrop-blur-xl border border-[#1F1F1F] rounded-full px-3 py-1.5 flex items-center gap-4 sm:gap-6 text-white shadow-[0_12px_32px_rgba(0,0,0,0.22)]"
         >
-          <Link to={isAuthenticated ? '/home' : '/'} className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#947AFC] to-[#6D28D9] text-white flex items-center justify-center shadow-xs">
-              <Mic size={16} />
-            </div>
-            <span className="text-base font-semibold tracking-tight whitespace-nowrap font-display text-white">
+          <Link to={isAuthenticated ? '/home' : '/'} className="flex items-center gap-2 pl-1 shrink-0">
+            <span className="w-7 h-7 rounded-full bg-[#1C1C1F] border border-[#1F1F1F] text-[#947AFC] inline-flex items-center justify-center">
+              <Mic size={14} />
+            </span>
+            <span className="text-[15px] font-semibold tracking-[-0.1px] whitespace-nowrap text-white">
               AI Voice Interview
             </span>
           </Link>
@@ -110,22 +104,22 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
               items={liquidItems}
               active={activeNavIndex}
               onChange={(idx) => handleNavClick(navRoutes[idx] || '/', idx)}
-              style={{ padding: '4px' }}
+              style={{ padding: '2px' }}
             />
           )}
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {!isAuthenticated ? (
-              <div className="hidden sm:flex items-center gap-2.5">
+              <div className="hidden sm:flex items-center gap-1.5">
                 <Link
                   to="/login"
-                  className="text-xs font-medium text-white bg-[#141416] hover:bg-[#1f1f24] border border-white/15 px-4 py-2 rounded-full transition-colors whitespace-nowrap"
+                  className="rounded-full px-3.5 py-1.5 text-xs font-medium text-[#F4F4F5] hover:text-white transition-colors whitespace-nowrap"
                 >
                   Sign in
                 </Link>
                 <Link
                   to="/register"
-                  className="text-xs font-semibold text-black bg-white hover:bg-white/90 px-4 py-2 rounded-full shadow-xs transition-colors whitespace-nowrap"
+                  className="rounded-full bg-white text-black px-4 py-1.5 text-xs font-semibold hover:bg-[#F3EFFE] transition-colors whitespace-nowrap"
                 >
                   Start free
                 </Link>
@@ -133,7 +127,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
             ) : (
               <Link
                 to="/interview"
-                className="hidden sm:inline-flex text-xs font-semibold text-black bg-white hover:bg-white/90 px-4 py-2 rounded-full transition-colors"
+                className="hidden sm:inline-flex rounded-full bg-white text-black px-4 py-1.5 text-xs font-semibold hover:bg-[#F3EFFE] transition-colors"
               >
                 Open Studio
               </Link>
@@ -143,16 +137,16 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
               <button
                 onClick={() => setMobileOpen(!mobileOpen)}
                 aria-label="Toggle navigation menu"
-                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
               >
-                {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+                {mobileOpen ? <X size={16} /> : <Menu size={16} />}
               </button>
             )}
           </div>
         </div>
 
         {isMobile && mobileOpen && (
-          <div className="pointer-events-auto max-w-[1280px] mx-auto mt-2 rounded-[20px] bg-black/90 backdrop-blur-xl border border-white/15 p-3 space-y-2 text-white shadow-2xl">
+          <div className="pointer-events-auto w-full max-w-sm mt-2 rounded-[20px] bg-[#161618]/95 backdrop-blur-xl border border-[#1F1F1F] p-3 space-y-2 text-white shadow-2xl">
             <div className="flex justify-center">
               <LiquidNavbar
                 tone="dark"

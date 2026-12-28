@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
-import GladiaHeroCanvas from '@/components/GladiaHeroCanvas';
 import { ParticleAgent } from '@/components/ui/particle-agent';
 import { Mic } from 'lucide-react';
 
@@ -27,154 +26,183 @@ const LandingPage: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-white text-black flex flex-col">
+    <div
+      className="min-h-screen bg-white text-[#0A0A0A] flex flex-col antialiased"
+      style={{ fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif' }}
+    >
       <Header variant="gladia" />
 
-      {/* 1. Hero: Gladia canvas, text only */}
-      <section id="hero-section" className="relative flex flex-col min-h-[100svh] overflow-hidden bg-white">
-        <div className="absolute inset-0 z-0">
-          <GladiaHeroCanvas />
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] z-[2]"
-          style={{
-            background:
-              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.15) 25%, rgba(0,0,0,.45) 55%, rgba(0,0,0,.85) 85%, #000 100%)',
-          }}
-        />
+      {/* 1. Split Editorial Hero with Soft Lavender Atmospheric Glow & Pure-Black Right-Side ParticleAgent Stage */}
+      <section
+        id="hero-section"
+        className="relative pt-28 sm:pt-32 pb-16 sm:pb-20 px-6 border-b border-[#947AFC]/25 bg-white overflow-hidden"
+        style={{
+          backgroundImage:
+            'radial-gradient(85% 65% at 24% 12%, rgba(243, 239, 254, 0.95) 0%, rgba(148, 122, 252, 0.22) 42%, rgba(255, 255, 255, 0.96) 78%), radial-gradient(60% 60% at 80% 88%, rgba(148, 122, 252, 0.26) 0%, rgba(255, 255, 255, 0) 70%)',
+        }}
+      >
+        <div className="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Left Copy & Pill CTAs */}
+          <div className="lg:col-span-6 flex flex-col items-start text-left gap-6">
+            <h1 className="text-[36px] sm:text-[56px] font-bold leading-[1.1] tracking-[-1.4px] text-[#0A0A0A] text-balance">
+              Practice the interview before it counts.
+            </h1>
 
-        <div className="relative z-[3] flex flex-1 flex-col items-center justify-center px-5 sm:px-8 pt-32 pb-40 text-center">
-          <h1 className="max-w-4xl text-[44px] sm:text-[64px] lg:text-[79px] font-normal leading-[1.1] tracking-[-0.02em] text-black">
-            Practice the interview
-            <br />
-            before it counts.
-          </h1>
+            <p className="text-[16px] leading-[26px] text-[#18181B] max-w-xl text-pretty">
+              Upload your resume, pick a role, and talk. The interviewer asks about what you actually built,
+              pushes when an answer is thin, and gives you a report that quotes what you said.
+            </p>
 
-          <p className="mt-6 max-w-[640px] text-[17px] sm:text-[20px] leading-relaxed text-black/65">
-            Upload your resume, pick a role, and talk. The interviewer asks about what you actually built,
-            pushes when an answer is thin, and gives you a report that quotes what you said.
-          </p>
-
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/register')}
-              className="h-12 px-7 rounded-full bg-white text-black text-[15px] font-medium shadow-[0_1px_2px_rgba(0,0,0,.08)] ring-1 ring-black/5 hover:bg-white/90 transition-colors cursor-pointer"
-            >
-              Start free
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/login')}
-              className="h-12 px-7 rounded-full bg-white/75 backdrop-blur-md border border-black/15 text-black text-[15px] font-medium hover:bg-white transition-colors cursor-pointer"
-            >
-              Sign in
-            </button>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => navigate('/register')}
+                className="inline-flex items-center justify-center rounded-full bg-[#6D28D9] text-white px-6 py-3 text-[14px] font-semibold transition-colors hover:bg-black cursor-pointer"
+              >
+                Start free
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="inline-flex items-center justify-center rounded-full bg-white/90 text-[#0A0A0A] border border-[#947AFC]/30 px-6 py-3 text-[14px] font-semibold transition-colors hover:bg-white cursor-pointer"
+              >
+                Sign in
+              </button>
+            </div>
           </div>
 
-          <a
-            href="#interviewer"
-            className="mt-12 inline-flex flex-col items-center gap-3 text-[10px] font-medium tracking-[0.22em] uppercase text-white/85 hover:text-white transition-colors"
-          >
-            <span>Explore</span>
-            <span aria-hidden="true" className="w-px h-7 bg-white/45" />
-          </a>
+          {/* Dedicated Pure-Black Right-Side Stage (#000000) for Moving ParticleAgent Bust */}
+          <div className="lg:col-span-6">
+            <div className="bg-black rounded-[24px] border border-[#947AFC]/30 overflow-hidden shadow-[0_24px_60px_rgba(10,10,10,0.16)]">
+              <ParticleAgent
+                state="idle"
+                className="relative h-[400px] sm:h-[520px] w-full"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 2. Interviewer stage: pure black so the white particles render at full contrast */}
-      <section id="interviewer" className="relative scroll-mt-24 bg-black text-white">
-        <div className="mx-auto max-w-[900px] px-5 pt-24 sm:pt-28 pb-16 sm:pb-24 text-center">
-          <p className="text-[11px] font-medium tracking-[0.22em] uppercase text-white/55">Meet your interviewer</p>
-          <ParticleAgent state="idle" className="relative mt-4 h-[440px] sm:h-[580px] w-full" />
-          <p className="mt-3 text-[15px] text-white/60">It waits while you think. Move your cursor.</p>
-        </div>
-      </section>
+      {/* 2. How It Works (Clean Editorial 3-Column on Soft Lavender Surface) */}
+      <section
+        id="how-it-works"
+        className="scroll-mt-24 bg-[#F3EFFE]/45 py-16 sm:py-20 px-6 border-b border-[#947AFC]/20"
+      >
+        <div className="max-w-5xl mx-auto flex flex-col gap-8">
+          <h2 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.7px] leading-[1.16] text-[#0A0A0A]">
+            How it works
+          </h2>
 
-      {/* 3. How it works */}
-      <section id="how-it-works" className="scroll-mt-24 bg-white px-5 sm:px-8 py-20 sm:py-28">
-        <div className="mx-auto max-w-6xl">
-          <h2 className="text-[32px] sm:text-[44px] font-normal tracking-[-0.02em] leading-tight">How it works</h2>
-          <ol className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-black/[0.08] bg-black/[0.08] md:grid-cols-3">
+          <ol className="grid grid-cols-1 md:grid-cols-3 bg-white border border-[#947AFC]/20 rounded-[16px] divide-y md:divide-y-0 md:divide-x divide-[#947AFC]/20 overflow-hidden">
             {STEPS.map((s) => (
-              <li key={s.n} className="bg-white p-7 sm:p-8">
-                <span className="font-mono text-xs text-black/40">{s.n}</span>
-                <h3 className="mt-6 text-xl font-medium tracking-[-0.01em]">{s.title}</h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-black/60">{s.body}</p>
+              <li key={s.n} className="p-6 flex flex-col gap-2">
+                <span
+                  className="text-[12px] font-medium text-[#6D28D9] tabular-nums"
+                  style={{ fontFamily: '"Red Hat Mono", monospace' }}
+                >
+                  {s.n}
+                </span>
+                <h3 className="text-[18px] font-semibold tracking-[-0.2px] leading-[26px] text-[#0A0A0A] mt-1">
+                  {s.title}
+                </h3>
+                <p className="text-[14px] leading-[22px] text-[#52525B] text-pretty">
+                  {s.body}
+                </p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      {/* 4. Sample report */}
-      <section id="sample-report" className="scroll-mt-24 bg-[#FAFAFA] border-y border-black/[0.06] px-5 sm:px-8 py-20 sm:py-28">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
+      {/* 3. Sample Report (Evidence-grounded scorecard preview) */}
+      <section
+        id="sample-report"
+        className="scroll-mt-24 bg-[#FAFAFA] py-16 sm:py-20 px-6 border-b border-[#EBEBEB]"
+      >
+        <div className="max-w-5xl mx-auto grid items-center gap-10 lg:grid-cols-2">
           <div>
-            <h2 className="text-[32px] sm:text-[44px] font-normal tracking-[-0.02em] leading-tight">
+            <h2 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.7px] leading-[1.16] text-[#0A0A0A]">
               A report that shows its work
             </h2>
-            <p className="mt-5 max-w-md text-[17px] leading-relaxed text-black/60">
+            <p className="mt-4 max-w-md text-[16px] leading-[26px] text-[#52525B]">
               No vague "communication: 7/10". Each finding links back to the turn where it happened, so you know
               exactly which answer to fix.
             </p>
           </div>
 
-          <figure className="rounded-2xl border border-black/[0.08] bg-white p-6 sm:p-7 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
+          <figure className="rounded-[16px] border border-[#EBEBEB] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium tracking-[0.16em] uppercase text-black/40">Example</span>
-              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-200">
+              <span
+                className="text-[12px] font-medium tracking-[0.6px] uppercase text-[#71717A]"
+                style={{ fontFamily: '"Red Hat Mono", monospace' }}
+              >
+                Example
+              </span>
+              <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[12px] font-semibold text-[#B45309]">
                 Surface-level
               </span>
             </div>
-            <p className="mt-5 text-sm text-black/50">Resume claim</p>
-            <p className="mt-1 text-[17px] font-medium">"Cut API latency by 40% with Redis caching"</p>
-            <blockquote className="mt-5 border-l-2 border-black/15 pl-4 text-[15px] leading-relaxed text-black/70">
+            <p className="mt-5 text-[13px] text-[#71717A]">Resume claim</p>
+            <p className="mt-1 text-[16px] font-semibold text-[#0A0A0A]">
+              "Cut API latency by 40% with Redis caching"
+            </p>
+            <blockquote className="mt-4 border-l-2 border-[#947AFC]/40 pl-4 text-[14px] leading-[22px] text-[#18181B]">
               "We added Redis in front of the database and it got a lot faster."
-              <footer className="mt-2 font-mono text-xs text-black/40">Turn 6</footer>
+              <footer
+                className="mt-2 text-[12px] text-[#71717A]"
+                style={{ fontFamily: '"Red Hat Mono", monospace' }}
+              >
+                Turn 6
+              </footer>
             </blockquote>
-            <p className="mt-5 text-[15px] leading-relaxed text-black/60">
+            <p className="mt-4 text-[14px] leading-[22px] text-[#52525B]">
               Next time, say what you cached, how you handled invalidation, and how you measured the 40%.
             </p>
           </figure>
         </div>
       </section>
 
-      {/* 5. Closing CTA */}
-      <section className="relative overflow-hidden bg-black px-5 py-24 sm:py-32 text-center text-white">
+      {/* 4. Closing CTA */}
+      <section className="relative overflow-hidden bg-black text-white py-20 sm:py-24 px-6 flex flex-col items-center text-center gap-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-full h-[900px] w-[1400px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-60 blur-3xl"
-          style={{ background: 'radial-gradient(closest-side, rgba(140,40,255,.55), rgba(140,40,255,0))' }}
+          className="pointer-events-none absolute left-1/2 top-full h-[640px] w-[1100px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-3xl"
+          style={{
+            background: 'radial-gradient(closest-side, rgba(148, 122, 252, 0.55), rgba(148, 122, 252, 0))',
+          }}
         />
-        <div className="relative">
-          <h2 className="text-[32px] sm:text-[48px] font-normal tracking-[-0.02em] leading-tight !text-white">
-            Your next interview is a rehearsal.
-          </h2>
-          <button
-            type="button"
-            onClick={() => navigate('/register')}
-            className="mt-9 h-12 px-7 rounded-full bg-white text-black text-[15px] font-medium hover:bg-white/90 transition-colors cursor-pointer"
-          >
-            Start free
-          </button>
-        </div>
+        <h2 className="relative text-[28px] sm:text-[42px] font-bold tracking-[-0.8px] leading-tight !text-white">
+          Your next interview is a rehearsal.
+        </h2>
+        <button
+          type="button"
+          onClick={() => navigate('/register')}
+          className="relative inline-flex items-center justify-center rounded-full bg-white text-black px-7 py-3 text-[14px] font-semibold hover:bg-[#F3EFFE] transition-colors cursor-pointer"
+        >
+          Start free
+        </button>
       </section>
 
-      {/* 6. Footer */}
-      <footer className="bg-black border-t border-white/10 px-5 sm:px-8 py-8 text-sm text-white/50">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
+      {/* 5. Minimal Footer */}
+      <footer className="bg-black border-t border-[#1F1F1F] px-6 py-8 text-[13px] text-[#A1A1AA]">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 text-white">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#947AFC]">
-              <Mic size={14} />
+            <span className="w-7 h-7 rounded-full bg-[#1C1C1F] border border-[#1F1F1F] text-[#947AFC] inline-flex items-center justify-center">
+              <Mic size={13} />
             </span>
-            <span className="font-medium">AI Voice Interview</span>
-            <span className="text-white/40">© 2026</span>
+            <span className="font-semibold">AI Voice Interview</span>
+            <span className="text-[#71717A]">© 2026</span>
           </div>
           <nav className="flex items-center gap-6">
-            <a href="#how-it-works" className="hover:text-white transition-colors">How it works</a>
-            <Link to="/login" className="hover:text-white transition-colors">Sign in</Link>
+            <a href="#how-it-works" className="hover:text-white transition-colors">
+              How it works
+            </a>
+            <a href="#sample-report" className="hover:text-white transition-colors">
+              Sample report
+            </a>
+            <Link to="/login" className="hover:text-white transition-colors">
+              Sign in
+            </Link>
           </nav>
         </div>
       </footer>
