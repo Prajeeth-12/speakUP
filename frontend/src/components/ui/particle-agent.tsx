@@ -2,39 +2,53 @@
 
 import * as React from "react"
 
-export type ParticleAgentState = "idle" | "listening" | "thinking" | "voice"
+export type ParticleAgentState =
+  | "idle"
+  | "listening"
+  | "thinking"
+  | "voice"
+  | "research"
+  | "review"
+  | "analyse"
+  | "reading"
+  | "speaking"
+  | "streaming"
+  | "error"
+  | "asleep"
 
 export interface ParticleAgentProps {
   state?: ParticleAgentState
-  size?: number
+  width?: number
+  height?: number
   className?: string
 }
 
-interface Particle {
+interface BustParticle {
   bx: number
   by: number
+  nx: number
+  ny: number
   x: number
   y: number
-  vx: number
-  vy: number
-  r: number
+  size: number
   alpha: number
   phase: number
-  role: "head" | "eye" | "core" | "halo"
+  rimWeight: number
 }
 
 /**
- * Interactive WebGL/Canvas faceless particle robot mascot in ocean-blue tones.
- * Tracks cursor while idle and shifts waveform motion across listening/thinking/voice states.
- * Drop-in compatible slot for 21st.dev `@movin/particle-agent` once authenticated/pasted.
+ * High-density stippled monochrome/ice-blue human-bust particle silhouette
+ * matching the 21st.dev @movin/particle-agent visual style:
+ * rim-lit head + neck + sloping shoulders with smooth cursor tracking and state motion.
  */
 export const ParticleAgent: React.FC<ParticleAgentProps> = ({
   state = "idle",
-  size = 260,
+  width = 520,
+  height = 360,
   className = "",
 }) => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
-  const pointerRef = React.useRef({ x: 0, y: 0, active: false })
+  const pointerRef = React.useRef({ x: 0.5, y: 0.5, active: false })
   const stateRef = React.useRef<ParticleAgentState>(state)
   stateRef.current = state
 
@@ -45,97 +59,96 @@ export const ParticleAgent: React.FC<ParticleAgentProps> = ({
     if (!ctx) return
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = size * dpr
-    canvas.height = size * dpr
+    canvas.width = width * dpr
+    canvas.height = height * dpr
     ctx.scale(dpr, dpr)
 
-    const cx = size / 2
-    const cy = size / 2
-    const particles: Particle[] = []
+    const cx = width * 0.5
+    const baseScale = Math.min(width / 520, height / 360)
 
-    // Head outline & dense dome particles
-    const headR = size * 0.25
-    for (let i = 0; i < 320; i++) {
-      const angle = Math.random() * Math.PI * 2
-      const rad = Math.sqrt(Math.random()) * headR
-      // Slightly tapered robot head silhouette
-      const px = cx + Math.cos(angle) * rad * 1.08
-      const py = cy - size * 0.04 + Math.sin(angle) * rad * 0.92
-      const edgeBias = rad / headR
-      particles.push({
-        bx: px,
-        by: py,
-        x: px,
-        y: py,
-        vx: 0,
-        vy: 0,
-        r: edgeBias > 0.82 ? 1.7 : 1.25,
-        alpha: edgeBias > 0.82 ? 0.95 : 0.45 + Math.random() * 0.35,
-        phase: Math.random() * Math.PI * 2,
-        role: "head",
-      })
-    }
-
-    // Two expressive glowing optical clusters (eyes)
-    const eyeOffsetX = headR * 0.42
-    const eyeY = cy - size * 0.05
-    for (const dir of [-1, 1]) {
-      for (let i = 0; i < 28; i++) {
-        const a = Math.random() * Math.PI * 2
-        const er = Math.sqrt(Math.random()) * (size * 0.032)
-        const px = cx + dir * eyeOffsetX + Math.cos(a) * er
-        const py = eyeY + Math.sin(a) * er * 1.25
-        particles.push({
-          bx: px,
-          by: py,
-          x: px,
-          y: py,
-          vx: 0,
-          vy: 0,
-          r: 1.9,
-          alpha: 0.98,
-          phase: Math.random() * Math.PI * 2,
-          role: "eye",
-        })
+    // Smooth signed silhouette evaluator for human head + neck + sloping shoulders
+    // Normalized coordinates centered around cx, y=0..1 from top of frame to bottom
+    const bustHalfWidth = (ny: number): number => {
+      // Head region: y in [0.16, 0.50]
+      if (ny < 0.16) return 0
+      if (ny <= 0.44) {
+        // Cranium & cheeks (tapered egg/oval)
+        const t = (ny - 0.30) / 0.14 // -1 at top (0.16) -> +1 at jaw curve (0.44)
+        const oval = Math.sqrt(Math.max(0, 1 - t * t))
+        const taper = ny > 0.31 ? 1 - (ny - 0.31) * 1.15 : 1
+        return 56 * oval * Math.max(0.62, taper) * baseScale
       }
+      if (ny <= 0.54) {
+        // Chin taper into neck [0.44 .. 0.54]
+        const t = (ny - 0.44) / 0.10
+        const chinW = 34 * (1 - t * 0.36)
+        return Math.max(21, chinW) * baseScale
+      }
+      if (ny <= 0.62) {
+        // Neck column transitioning softly to trapezius [0.54 .. 0.62]
+        const t = (ny - 0.54) / 0.08
+        return (21 + t * t * 24) * baseScale
+      }
+      if (ny <= 0.96) {
+        // Smooth curved shoulders broadening out [0.62 .. 0.96]
+        const t = (ny - 0.62) / 0.34
+        const ease = 1 - Math.pow(1 - Math.min(1, t), 2.15)
+        return (45 + ease * 138) * baseScale
+      }
+      return 0
     }
 
-    // Shoulder / voice resonator arc below head
-    for (let i = 0; i < 110; i++) {
-      const t = (i / 109) * Math.PI
-      const spreadX = headR * 1.35 * Math.cos(t)
-      const spreadY = cy + headR * 1.05 + Math.sin(t) * (size * 0.075) + (Math.random() - 0.5) * 6
-      particles.push({
-        bx: cx + spreadX,
-        by: spreadY,
-        x: cx + spreadX,
-        y: spreadY,
-        vx: 0,
-        vy: 0,
-        r: 1.3,
-        alpha: 0.55 + Math.random() * 0.3,
-        phase: t * 2,
-        role: "core",
-      })
-    }
+    const particles: BustParticle[] = []
+    const totalParticles = 5400
+    let attempts = 0
 
-    // Ambient orbit particles
-    for (let i = 0; i < 45; i++) {
-      const a = Math.random() * Math.PI * 2
-      const hr = headR * (1.28 + Math.random() * 0.38)
-      const px = cx + Math.cos(a) * hr
-      const py = cy + Math.sin(a) * hr
+    while (particles.length < totalParticles && attempts < 45000) {
+      attempts++
+      const ny = 0.16 + Math.random() * 0.78
+      const halfW = bustHalfWidth(ny)
+      if (halfW <= 1) continue
+
+      // Bias heavily toward the silhouette rim for bright edge lighting + sparse interior stipple
+      const edgeU = Math.random()
+      const side = Math.random() < 0.5 ? -1 : 1
+      let radialNorm: number
+      if (edgeU < 0.68) {
+        // Dense outer rim band (0.78..1.02)
+        radialNorm = 0.78 + Math.pow(Math.random(), 0.45) * 0.23
+      } else {
+        // Subtle interior shading
+        radialNorm = Math.random() * 0.85
+      }
+
+      // Top cranium crown gets extra rim highlight
+      const isCrown = ny < 0.23
+      if (isCrown && radialNorm < 0.5 && Math.random() < 0.6) {
+        radialNorm = 0.7 + Math.random() * 0.3
+      }
+
+      const px = cx + side * halfW * radialNorm + (Math.random() - 0.5) * 2.2
+      const py = ny * height + (Math.random() - 0.5) * 2.0
+
+      // Fade smoothly toward bottom chest edge (Image 3 fades cleanly into dark at ny > 0.74)
+      const bottomFade = ny > 0.72 ? Math.max(0, 1 - (ny - 0.72) / 0.22) : 1
+      if (bottomFade <= 0.02) continue
+
+      // Slight left-to-right chiaroscuro depth (bright rim + inner soft falloff)
+      const rimWeight = Math.min(1, Math.max(0, (radialNorm - 0.45) / 0.55))
+      const crownBoost = isCrown ? 0.32 : 0
+      const baseAlpha = (0.12 + Math.pow(rimWeight, 1.8) * 0.85 + crownBoost) * bottomFade
+
       particles.push({
         bx: px,
         by: py,
+        nx: side * radialNorm,
+        ny,
         x: px,
         y: py,
-        vx: 0,
-        vy: 0,
-        r: 1.1,
-        alpha: 0.35 + Math.random() * 0.35,
-        phase: a,
-        role: "halo",
+        size: rimWeight > 0.82 ? 1.15 : 0.85,
+        alpha: Math.min(0.98, baseAlpha),
+        phase: Math.random() * Math.PI * 2,
+        rimWeight,
       })
     }
 
@@ -146,70 +159,57 @@ export const ParticleAgent: React.FC<ParticleAgentProps> = ({
     const render = (now: number) => {
       const t = (now - start) / 1000
       const st = stateRef.current
-      ctx.clearRect(0, 0, size, size)
+      ctx.clearRect(0, 0, width, height)
 
-      // Atmospheric ocean glow behind head
-      const grad = ctx.createRadialGradient(cx, cy - size * 0.03, 6, cx, cy, headR * 1.75)
-      if (st === "voice") {
-        grad.addColorStop(0, "rgba(56, 189, 248, 0.35)")
-        grad.addColorStop(0.55, "rgba(14, 165, 233, 0.14)")
-        grad.addColorStop(1, "rgba(2, 132, 199, 0)")
-      } else if (st === "listening") {
-        grad.addColorStop(0, "rgba(34, 211, 238, 0.32)")
-        grad.addColorStop(0.55, "rgba(6, 182, 212, 0.12)")
-        grad.addColorStop(1, "rgba(6, 182, 212, 0)")
-      } else {
-        grad.addColorStop(0, "rgba(56, 189, 248, 0.24)")
-        grad.addColorStop(0.55, "rgba(37, 99, 235, 0.10)")
-        grad.addColorStop(1, "rgba(2, 8, 23, 0)")
-      }
-      ctx.fillStyle = grad
-      ctx.fillRect(0, 0, size, size)
+      const lookX = st === "idle" && pointerRef.current.active ? (pointerRef.current.x - 0.5) * 16 : 0
+      const lookY = st === "idle" && pointerRef.current.active ? (pointerRef.current.y - 0.5) * 10 : 0
 
-      const lookX = st === "idle" && pointerRef.current.active ? (pointerRef.current.x - 0.5) * 18 : 0
-      const lookY = st === "idle" && pointerRef.current.active ? (pointerRef.current.y - 0.5) * 14 : 0
-
-      for (const p of particles) {
-        let tx = p.bx
-        let ty = p.by
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i]
+        // Head follows cursor more than shoulders
+        const headFollow = Math.max(0, 1 - Math.max(0, p.ny - 0.48) * 2.8)
+        let tx = p.bx + lookX * headFollow
+        let ty = p.by + lookY * headFollow
 
         if (!reduced) {
-          if (p.role === "eye") {
-            tx += lookX * 1.25
-            ty += lookY * 1.25
-            if (st === "thinking") {
-              ty += Math.sin(t * 5 + p.phase) * 2.5
-            } else if (st === "voice") {
-              tx += Math.sin(t * 7 + p.phase) * 1.5
-            }
-          } else if (p.role === "head") {
-            tx += lookX * 0.65 + Math.sin(t * 1.6 + p.phase) * (st === "voice" ? 3.4 : 1.5)
-            ty += lookY * 0.65 + Math.cos(t * 1.4 + p.phase) * (st === "listening" ? 3.2 : 1.6)
-          } else if (p.role === "core") {
-            const waveAmp = st === "voice" ? 7 : st === "listening" ? 4.5 : 2
-            ty += Math.sin(t * (st === "voice" ? 7 : 3) + p.phase * 2.5) * waveAmp
+          if (st === "asleep") {
+            ty += 8 * headFollow + Math.sin(t * 0.8 + p.phase) * 0.6
+          } else if (st === "voice" || st === "speaking" || st === "streaming") {
+            const amp = st === "voice" ? 3.2 : 2.4
+            tx += p.nx * Math.sin(t * 7.5 + p.ny * 12 + p.phase) * amp
+            ty += Math.cos(t * 6.0 + p.phase) * (amp * 0.55)
+          } else if (st === "listening") {
+            const pulse = Math.sin(t * 3.4 - p.ny * 6) * 2.0
+            tx += p.nx * pulse
+            ty += Math.sin(t * 2.0 + p.phase) * 0.9
+          } else if (st === "thinking" || st === "analyse" || st === "research") {
+            tx += Math.sin(t * 2.8 + p.ny * 9 + p.phase) * 1.8
+            ty += Math.cos(t * 2.4 + p.phase) * 1.2
+          } else if (st === "error") {
+            tx += Math.sin(t * 18 + p.phase) * 2.6 * p.rimWeight
           } else {
-            const orbit = t * (st === "thinking" ? 0.9 : 0.3)
-            const ox = p.bx - cx
-            const oy = p.by - cy
-            tx = cx + ox * Math.cos(orbit) - oy * Math.sin(orbit)
-            ty = cy + ox * Math.sin(orbit) + oy * Math.cos(orbit)
+            // Subtle idle organic shimmer
+            tx += Math.sin(t * 0.9 + p.phase) * 0.55
+            ty += Math.cos(t * 0.75 + p.phase) * 0.45
           }
         }
 
-        p.x += (tx - p.x) * 0.14
-        p.y += (ty - p.y) * 0.14
+        p.x += (tx - p.x) * 0.16
+        p.y += (ty - p.y) * 0.16
 
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-        if (p.role === "eye") {
-          ctx.fillStyle = st === "thinking" ? `rgba(165, 243, 252, ${p.alpha})` : `rgba(224, 242, 254, ${p.alpha})`
-        } else if (p.role === "core") {
-          ctx.fillStyle = st === "voice" ? `rgba(34, 211, 238, ${p.alpha})` : `rgba(56, 189, 248, ${p.alpha})`
+        let color: string
+        if (st === "error") {
+          color = `rgba(251, 113, 133, ${p.alpha})`
+        } else if (st === "voice" || st === "speaking" || st === "listening") {
+          color = `rgba(186, 230, 253, ${p.alpha})`
+        } else if (st === "asleep") {
+          color = `rgba(148, 163, 184, ${p.alpha * 0.55})`
         } else {
-          ctx.fillStyle = `rgba(125, 211, 252, ${p.alpha})`
+          color = `rgba(241, 245, 249, ${p.alpha})`
         }
-        ctx.fill()
+
+        ctx.fillStyle = color
+        ctx.fillRect(p.x, p.y, p.size, p.size)
       }
 
       if (!reduced) {
@@ -219,12 +219,12 @@ export const ParticleAgent: React.FC<ParticleAgentProps> = ({
 
     raf = requestAnimationFrame(render)
     return () => cancelAnimationFrame(raf)
-  }, [size])
+  }, [width, height])
 
   return (
     <div
       className={`relative inline-flex items-center justify-center select-none ${className}`}
-      style={{ width: size, height: size }}
+      style={{ width: "100%", maxWidth: width, aspectRatio: `${width} / ${height}` }}
       onPointerMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect()
         pointerRef.current = {
@@ -240,7 +240,7 @@ export const ParticleAgent: React.FC<ParticleAgentProps> = ({
       <canvas
         ref={canvasRef}
         aria-label={`Interactive AI particle agent (${state} state)`}
-        style={{ width: size, height: size }}
+        className="w-full h-full block"
       />
     </div>
   )

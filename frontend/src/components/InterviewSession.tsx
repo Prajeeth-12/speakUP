@@ -197,7 +197,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
 
       {/* ── Chat Stream ── */}
       {phase === 'live' && (
-        <div className="fixed inset-0 flex flex-col justify-end items-center z-10" style={{ padding: '64px 0 150px 0' }}>
+        <div className="fixed inset-0 flex flex-col justify-end items-center z-10" style={{ padding: '64px 0 190px 0' }}>
           <CockpitChatStream
             messages={messages}
             turnState={turnState}
@@ -222,48 +222,80 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
         />
       )}
 
-      {/* ── Dev Text Input Bar ── */}
-      {phase === 'live' && devInputOpen && (
-        <div className="fixed bottom-[76px] left-1/2 -translate-x-1/2 z-[25] w-full max-w-xl px-4">
-          <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white border border-gray-200 shadow-[0_4px_20px_rgba(0,0,0,0.08)]">
-            <input
-              type="text"
-              value={devText}
-              onChange={(e) => setDevText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleDevSend(); }}
-              placeholder="Type your response here..."
-              autoFocus
-              disabled={isLoading}
-              className="flex-1 bg-transparent text-sm text-[#111827] placeholder-[#9CA3AF] outline-none"
-            />
-            <button
-              onClick={handleDevSend}
-              disabled={!devText.trim() || isLoading}
-              aria-label="Send message"
-              className="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            >
-              <Send size={15} className="text-white" />
-            </button>
-          </div>
-        </div>
-      )}
+      {/* ── Live Dark Floating AI Chat Bar (spoken words stream live as you talk) ── */}
+      {phase === 'live' && (
+        <div className="fixed bottom-[76px] left-1/2 -translate-x-1/2 z-20 w-full max-w-xl px-4">
+          <div className="relative overflow-hidden rounded-[22px] bg-[#161618] text-white border border-white/10 shadow-[0_20px_50px_rgba(15,23,42,0.28)] px-5 pt-4 pb-3">
+            <div className="flex items-start justify-between gap-4 min-h-[44px]">
+              <div className="flex-1 min-w-0">
+                {devInputOpen ? (
+                  <input
+                    type="text"
+                    value={devText}
+                    onChange={(e) => setDevText(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleDevSend(); }}
+                    placeholder="Type your response here..."
+                    autoFocus
+                    disabled={isLoading}
+                    className="w-full bg-transparent border-none p-0 text-[14px] text-white placeholder-slate-400 focus:ring-0 focus:outline-none shadow-none"
+                  />
+                ) : (
+                  <p className="text-[14px] leading-relaxed text-white/95 whitespace-pre-wrap break-words">
+                    {turnState === 'ai' ? (
+                      <span className="text-slate-300">
+                        {audioPlaying ? 'Interviewer is speaking…' : 'Preparing follow-up question…'}
+                      </span>
+                    ) : accumulatedTranscript || interimTranscript ? (
+                      <>
+                        <span>{accumulatedTranscript}</span>
+                        {accumulatedTranscript && interimTranscript && ' '}
+                        {interimTranscript && <span className="text-sky-300">{interimTranscript}</span>}
+                        <span className="inline-block w-[2px] h-[14px] bg-sky-400 ml-1 align-middle animate-pulse rounded-sm" />
+                      </>
+                    ) : (
+                      <span className="text-slate-400">
+                        {isListening ? 'Speak clearly — your words appear live here…' : 'Connecting voice stream…'}
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
 
-      {/* ── Primary Turn Control — only when user's turn ── */}
-      {phase === 'live' && turnState === 'user' && (
-        <div className="fixed bottom-[68px] left-1/2 -translate-x-1/2 z-20">
-          <button
-            onClick={finishAnswer}
-            title="Finish your answer (Tab / Space)"
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold shadow-lg transition-all duration-200 cursor-pointer ${
-              isUserSpeaking
-                ? 'bg-indigo-600 text-white ring-2 ring-cyan-400/50 animate-pulse shadow-[0_6px_22px_rgba(79,70,229,0.35)]'
-                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-[0_4px_16px_rgba(79,70,229,0.28)]'
-            }`}
-          >
-            <CheckCircle size={16} />
-            Finish Answer
-            <span className="opacity-70 text-[11px] font-normal ml-0.5">Tab / Space</span>
-          </button>
+              <div className="flex flex-col items-end justify-between gap-2 shrink-0">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      turnState === 'ai'
+                        ? 'bg-indigo-400 animate-pulse'
+                        : isUserSpeaking || interimTranscript
+                        ? 'bg-sky-400 animate-pulse'
+                        : 'bg-slate-400'
+                    }`}
+                  />
+                  {turnState === 'ai' ? (audioPlaying ? 'speaking' : 'thinking') : isListening ? 'listening' : 'idle'}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={devInputOpen ? handleDevSend : finishAnswer}
+                  disabled={devInputOpen ? !devText.trim() || isLoading : turnState !== 'user'}
+                  title={devInputOpen ? 'Send typed answer' : 'Finish Answer (Tab / Space)'}
+                  aria-label={devInputOpen ? 'Send typed answer' : 'Finish Answer'}
+                  className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/20 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {devInputOpen ? <Send size={14} className="text-white" /> : <CheckCircle size={15} className="text-white" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Subtle shimmering bottom matrix strip matching reference */}
+            <div
+              aria-hidden="true"
+              className="mt-2 pt-1 border-t border-white/[0.06] text-center font-mono text-[9px] tracking-[0.22em] text-white/25 truncate select-none"
+            >
+              · . : | voice-stream · live-caption · deepgram-nova-3 | : . ·
+            </div>
+          </div>
         </div>
       )}
 

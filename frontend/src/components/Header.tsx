@@ -8,10 +8,10 @@ import { LiquidNavbar, LiquidNavItem, NimbusIcons } from '@/components/ui/liquid
 interface HeaderProps {
   onReset?: () => void;
   showReset?: boolean;
-  tone?: 'light' | 'dark';
+  variant?: 'default' | 'gladia';
 }
 
-const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, tone = 'light' }) => {
+const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = 'default' }) => {
   const { user, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,7 +38,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, tone = 'lig
 
   const navRoutes = isAuthenticated
     ? ['/home', '/interview', '/profile?tab=scorecard']
-    : ['/#hero-section', '/#features-section', '/login', '/register'];
+    : ['/#hero-section', '/#features-section', '/login'];
 
   const liquidItems: LiquidNavItem[] = isAuthenticated
     ? [
@@ -48,9 +48,8 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, tone = 'lig
       ]
     : [
         { label: 'Home', icon: NimbusIcons.home, fx: 'glow' },
-        { label: 'Features', icon: NimbusIcons.globe, fx: 'spin' },
-        { label: 'Sign In', icon: NimbusIcons.plane, fx: 'plane' },
-        { label: 'Sign Up', icon: NimbusIcons.drop, fx: 'drop' },
+        { label: 'Capabilities', icon: NimbusIcons.globe, fx: 'spin' },
+        { label: 'Sign In', icon: NimbusIcons.user, fx: 'wave' },
       ];
 
   const activeNavIndex = React.useMemo(() => {
@@ -60,13 +59,11 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, tone = 'lig
       return 0;
     }
     if (location.pathname === '/login') return 2;
-    if (location.pathname === '/register') return 3;
     return 0;
   }, [isAuthenticated, location.pathname]);
 
-  const handleLiquidNav = (idx: number) => {
+  const handleNavClick = (to: string) => {
     setMobileOpen(false);
-    const to = navRoutes[idx] || '/';
     if (to.startsWith('/#')) {
       if (location.pathname !== '/') {
         navigate('/');
@@ -83,67 +80,141 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, tone = 'lig
     }
   };
 
-  const isDark = tone === 'dark';
+  // Gladia-inspired floating rounded-2xl translucent charcoal/ocean pill header for LandingPage
+  if (variant === 'gladia') {
+    return (
+      <header className="sticky top-3 z-40 w-full px-4 sm:px-6 pointer-events-none">
+        <div className="pointer-events-auto max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-5 h-14 rounded-2xl bg-slate-900/75 backdrop-blur-xl border border-white/15 shadow-[0_12px_35px_rgba(15,23,42,0.28)] text-white">
+          <Link to={isAuthenticated ? '/home' : '/'} className="flex items-center gap-2.5 shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-xs">
+              <Mic size={16} />
+            </div>
+            <span className="text-sm font-bold tracking-tight whitespace-nowrap font-display text-white">
+              AI Voice Interview
+            </span>
+          </Link>
 
+          {!isMobile && (
+            <LiquidNavbar
+              tone="dark"
+              items={liquidItems}
+              active={activeNavIndex}
+              onChange={(idx) => handleNavClick(navRoutes[idx] || '/')}
+              style={{ padding: '4px' }}
+            />
+          )}
+
+          <div className="flex items-center gap-2 shrink-0">
+            {!isAuthenticated ? (
+              <div className="hidden sm:flex items-center gap-2">
+                <Link
+                  to="/login"
+                  className="text-xs font-semibold text-white bg-slate-950/90 hover:bg-slate-900 border border-white/15 px-3.5 py-2 rounded-full transition-colors whitespace-nowrap"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  className="text-xs font-bold text-slate-950 bg-white hover:bg-sky-50 px-4 py-2 rounded-full shadow-xs transition-colors whitespace-nowrap"
+                >
+                  Sign up
+                </Link>
+              </div>
+            ) : (
+              <Link
+                to="/interview"
+                className="hidden sm:inline-flex text-xs font-bold text-slate-950 bg-white hover:bg-sky-50 px-4 py-2 rounded-full transition-colors"
+              >
+                Open Studio
+              </Link>
+            )}
+
+            {isMobile && (
+              <button
+                onClick={() => setMobileOpen(!mobileOpen)}
+                aria-label="Toggle navigation menu"
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {isMobile && mobileOpen && (
+          <div className="pointer-events-auto max-w-6xl mx-auto mt-2 rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-white/15 p-3 space-y-2 text-white shadow-2xl">
+            <div className="flex justify-center">
+              <LiquidNavbar
+                tone="dark"
+                compact={false}
+                items={liquidItems}
+                active={activeNavIndex}
+                onChange={(idx) => handleNavClick(navRoutes[idx] || '/')}
+              />
+            </div>
+            {!isAuthenticated && (
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                <Link
+                  to="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-center py-2 rounded-full bg-white/10 text-xs font-semibold text-white"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-center py-2 rounded-full bg-white text-xs font-bold text-slate-950"
+                >
+                  Sign up
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
+      </header>
+    );
+  }
+
+  // Standard clean blue-tone header for authenticated app pages
   return (
-    <header
-      className={`sticky top-0 z-40 w-full backdrop-blur-xl transition-colors ${
-        isDark
-          ? 'bg-[#020817]/75 border-b border-sky-400/15 text-white'
-          : 'bg-white/90 border-b border-slate-200/80 text-slate-900'
-      }`}
-    >
+    <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-slate-200/80">
       <div className="max-w-7xl mx-auto flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-3 px-4 sm:px-8 h-16">
-        {/* Brand */}
         <Link
           to={isAuthenticated ? '/home' : '/'}
           className="flex items-center gap-2.5 group select-none min-w-0 justify-self-start"
         >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center shadow-[0_0_20px_rgba(14,165,233,0.4)] shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs group-hover:bg-indigo-700 transition-colors shrink-0">
             <Mic size={18} />
           </div>
           <div className="min-w-0">
-            <div
-              className={`text-sm font-bold leading-tight tracking-tight whitespace-nowrap font-display ${
-                isDark ? 'text-white' : 'text-slate-900'
-              }`}
-            >
+            <div className="text-sm font-bold text-slate-900 leading-tight tracking-tight whitespace-nowrap font-display">
               AI Voice Interview
             </div>
-            <div
-              className={`text-[10px] font-semibold tracking-wider uppercase leading-none mt-0.5 whitespace-nowrap ${
-                isDark ? 'text-sky-300' : 'text-sky-700'
-              }`}
-            >
-              Adaptive Ocean Studio
+            <div className="text-[10px] text-indigo-600 font-semibold tracking-wider uppercase leading-none mt-0.5 whitespace-nowrap">
+              Adaptive Voice Platform
             </div>
           </div>
         </Link>
 
-        {/* Centered Liquid Glass Navbar on Desktop */}
         {!isMobile ? (
           <div className="justify-self-center">
             <LiquidNavbar
-              tone={tone}
+              tone="light"
               items={liquidItems}
               active={activeNavIndex}
-              onChange={(idx) => handleLiquidNav(idx)}
+              onChange={(idx) => handleNavClick(navRoutes[idx] || '/')}
             />
           </div>
         ) : (
           <div className="hidden md:block" />
         )}
 
-        {/* Right actions */}
         <div className="flex items-center gap-2 justify-self-end shrink-0">
           {showReset && (
             <button
               onClick={onReset}
-              className={`hidden sm:flex text-xs font-semibold border px-3 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap ${
-                isDark
-                  ? 'text-sky-200 border-sky-400/30 hover:bg-sky-400/10'
-                  : 'text-slate-600 border-slate-200 hover:border-sky-300 hover:text-sky-700'
-              }`}
+              className="hidden sm:flex text-xs font-semibold text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300 px-3 py-1.5 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
             >
               New Interview
             </button>
@@ -153,47 +224,43 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, tone = 'lig
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className={`flex items-center gap-2 px-2 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                  isDark ? 'hover:bg-white/10' : 'hover:bg-slate-100/70'
-                }`}
+                className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-slate-100/70 transition-colors cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
                   {getInitials()}
                 </div>
                 {!isMobile && (
                   <div className="text-left">
-                    <div className={`text-xs font-semibold leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    <div className="text-xs font-semibold text-slate-900 leading-tight">
                       {user.name?.split(' ')[0] || 'User'}
                     </div>
-                    <div className={`text-[10px] leading-tight truncate max-w-[130px] ${isDark ? 'text-sky-200/75' : 'text-slate-500'}`}>
+                    <div className="text-[10px] text-slate-500 leading-tight truncate max-w-[130px]">
                       {user.email}
                     </div>
                   </div>
                 )}
                 <ChevronDown
                   size={13}
-                  className={`${isDark ? 'text-sky-200' : 'text-slate-500'} transition-transform ${
-                    userMenuOpen ? 'rotate-180' : ''
-                  }`}
+                  className={`text-slate-500 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}
                 />
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-2xl border border-slate-200 shadow-lg py-1.5 z-50 text-slate-900">
+                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-2xl border border-slate-200 shadow-lg py-1.5 z-50">
                   <div className="px-3.5 py-2 border-b border-slate-100">
                     <div className="text-xs font-bold text-slate-900 truncate">{user.name || user.email}</div>
                     <div className="text-[11px] text-slate-500 truncate">{user.email}</div>
                   </div>
                   <button
                     onClick={() => { setUserMenuOpen(false); navigate('/profile'); }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-sky-700 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors cursor-pointer"
                   >
                     <User size={13} />
                     Profile
                   </button>
                   <button
                     onClick={() => { setUserMenuOpen(false); navigate('/settings'); }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-sky-700 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors cursor-pointer"
                   >
                     <Settings size={13} />
                     Settings
@@ -212,10 +279,16 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, tone = 'lig
           ) : (
             <div className="hidden sm:flex items-center gap-2">
               <Link
-                to="/register"
-                className="text-xs font-bold text-white bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 px-4 py-2 rounded-full shadow-[0_0_20px_rgba(14,165,233,0.35)] whitespace-nowrap transition-all"
+                to="/login"
+                className="text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-xl whitespace-nowrap transition-colors"
               >
-                Start Free
+                Sign In
+              </Link>
+              <Link
+                to="/register"
+                className="text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-xl shadow-xs whitespace-nowrap transition-colors"
+              >
+                Sign Up
               </Link>
             </div>
           )}
@@ -224,9 +297,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, tone = 'lig
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle navigation menu"
-              className={`p-2.5 rounded-xl cursor-pointer ${
-                isDark ? 'bg-white/10 hover:bg-white/15 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
+              className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
             >
               {mobileOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -234,63 +305,40 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, tone = 'lig
         </div>
       </div>
 
-      {/* Mobile nav drawer */}
       {isMobile && mobileOpen && (
-        <div
-          className={`px-4 py-3 space-y-2 shadow-xl border-t ${
-            isDark ? 'bg-[#030B21] border-sky-400/15 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}
-        >
-          <div className="flex justify-center py-1">
+        <div className="bg-white border-t border-slate-200 px-4 py-3 space-y-2 shadow-lg">
+          <div className="flex justify-center">
             <LiquidNavbar
-              tone={tone}
+              tone="light"
               compact={false}
-              items={liquidItems.slice(0, isAuthenticated ? 3 : 2)}
-              active={Math.min(activeNavIndex, isAuthenticated ? 2 : 1)}
-              onChange={(idx) => handleLiquidNav(idx)}
+              items={liquidItems}
+              active={activeNavIndex}
+              onChange={(idx) => handleNavClick(navRoutes[idx] || '/')}
             />
           </div>
-
-          {isAuthenticated ? (
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-700/20">
+          {isAuthenticated && (
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
               <button
                 onClick={() => { setMobileOpen(false); navigate('/profile'); }}
-                className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-50 cursor-pointer"
               >
                 <LayoutDashboard size={13} />
                 Profile
               </button>
               <button
                 onClick={() => { setMobileOpen(false); navigate('/settings'); }}
-                className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-50 cursor-pointer"
               >
                 <Settings size={13} />
                 Settings
               </button>
               <button
                 onClick={() => { setMobileOpen(false); logout(); navigate('/login'); }}
-                className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-rose-400 bg-rose-500/10 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 cursor-pointer"
               >
                 <LogOut size={13} />
                 Sign out
               </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-sky-400/15">
-              <Link
-                to="/login"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center py-2.5 rounded-full border border-sky-300/25 text-sm font-semibold text-sky-100 hover:bg-white/10"
-              >
-                Sign In
-              </Link>
-              <Link
-                to="/register"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center py-2.5 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 text-sm font-bold text-white"
-              >
-                Sign Up
-              </Link>
             </div>
           )}
         </div>
