@@ -1,8 +1,9 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
+import GladiaHeroCanvas from '@/components/GladiaHeroCanvas';
 import { ParticleAgent } from '@/components/ui/particle-agent';
-import { ArrowRight, Mic, Brain, Search, Shield, Bot, BarChart3 } from 'lucide-react';
+import { Mic, Brain, Search, Shield, Bot, BarChart3 } from 'lucide-react';
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -12,7 +13,7 @@ const LandingPage: React.FC = () => {
       icon: Bot,
       title: 'Adaptive AI Interviewer',
       desc: 'Context-aware questions and deterministic follow-up probing that adjust depth to your live answers.',
-      tone: 'bg-sky-50 text-sky-700 border-sky-100',
+      tone: 'bg-purple-50 text-purple-700 border-purple-100',
     },
     {
       icon: Mic,
@@ -24,7 +25,7 @@ const LandingPage: React.FC = () => {
       icon: Shield,
       title: 'Resume Claim Verification',
       desc: 'Extracts project claims and benchmarks, then cross-examines your technical trade-offs live.',
-      tone: 'bg-sky-50 text-sky-700 border-sky-100',
+      tone: 'bg-purple-50 text-purple-700 border-purple-100',
     },
     {
       icon: Brain,
@@ -36,7 +37,7 @@ const LandingPage: React.FC = () => {
       icon: BarChart3,
       title: 'Evidence-Grounded Scorecards',
       desc: 'Every score traces directly back to verbatim transcript turn IDs instead of generic summaries.',
-      tone: 'bg-sky-50 text-sky-700 border-sky-100',
+      tone: 'bg-purple-50 text-purple-700 border-purple-100',
     },
     {
       icon: Search,
@@ -47,112 +48,107 @@ const LandingPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#040814] text-white flex flex-col">
+    <div className="min-h-screen bg-white text-black flex flex-col">
       <Header variant="gladia" />
 
-      {/* Split Dark-Ocean Hero matching the Gladia + ParticleAgent composition */}
+      {/* Exact Gladia hero-section structure, white base + heroCanvas + bottom eclipse gradient */}
       <section
         id="hero-section"
-        className="relative overflow-hidden"
-        style={{
-          background:
-            'radial-gradient(62% 72% at 72% 46%, rgba(14, 165, 233, 0.16) 0%, rgba(29, 78, 216, 0.11) 38%, rgba(4, 8, 20, 0.96) 76%, #030611 100%)',
-        }}
+        className="relative flex flex-col min-h-screen overflow-hidden bg-white"
       >
-        {/* Subtle ocean horizon ambient glow */}
+        <div className="hero-bg absolute inset-0 z-0">
+          <GladiaHeroCanvas />
+        </div>
+
+        {/* Exact Gladia .hero-section:after bottom fade to #000 */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[1100px] h-[420px] rounded-full blur-3xl opacity-35"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] z-[2]"
           style={{
-            background: 'radial-gradient(ellipse at center, rgba(56, 189, 248, 0.25), rgba(37, 99, 235, 0.1), transparent 72%)',
+            background:
+              'linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.15) 25%, rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0.85) 85%, #000 100%)',
           }}
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pt-10 pb-8 lg:pt-14 lg:pb-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-center min-h-[540px]">
-            {/* Left Copy & CTA Column */}
-            <div className="lg:col-span-5 text-left space-y-6">
-              {/* Live Telemetry Pill */}
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-slate-300 backdrop-blur-md">
-                <span className="inline-flex items-center gap-1.5 font-medium text-sky-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-                  Live
-                </span>
-                <span className="h-3 w-px bg-white/15" />
-                <span className="text-slate-300/90 tabular-nums">1.1s end-to-end voice latency</span>
-              </div>
-
-              <h1 className="text-4xl sm:text-5xl xl:text-[3.65rem] font-bold text-white leading-[1.04] tracking-tight font-display">
-                The one-stop
-                <br />
-                studio for{' '}
-                <span className="bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400 bg-clip-text text-transparent">
-                  voice AI
-                </span>
-              </h1>
-
-              <p className="text-sm sm:text-base text-slate-400 max-w-md leading-relaxed">
-                From streaming speech-to-speech probing to resume claim audits, practice adaptive technical interviews with deterministic follow-ups and turn-cited scorecards.
-              </p>
-
-              {/* Primary + Secondary Pill Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => navigate('/register')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-slate-950 text-xs sm:text-sm font-semibold hover:bg-sky-50 transition-all shadow-[0_0_24px_rgba(255,255,255,0.16)] cursor-pointer"
-                >
-                  <span>Start practicing</span>
-                  <ArrowRight size={15} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/login')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/15 text-xs sm:text-sm font-medium text-slate-200 transition-colors backdrop-blur-sm cursor-pointer"
-                >
-                  <span>Sign in</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Right Column: Clean Idle ParticleAgent Bust (no surrounding lines or controls) */}
-            <div className="lg:col-span-7 relative flex flex-col items-center justify-center min-h-[470px] sm:min-h-[540px]">
-              <div className="relative w-full h-[480px] sm:h-[540px]">
-                <ParticleAgent
-                  state="idle"
-                  className="absolute inset-0 !bg-transparent"
-                />
-                {/* Bottom fade so shoulders dissolve seamlessly into canvas */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#030611] via-[#030611]/75 to-transparent"
-                />
-              </div>
-            </div>
+        {/* Hero Main Content matching Gladia's centered hierarchy */}
+        <div className="relative z-[3] flex flex-col items-center justify-center w-full pt-28 sm:pt-32 px-4 sm:px-8 text-center">
+          {/* Live announce pill */}
+          <div className="inline-flex items-center gap-2 py-1 pr-3.5 pl-1.5 rounded-full bg-white border border-black/12 mb-7 shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/[0.06] text-black/80 text-xs font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#947AFC] animate-pulse" />
+              Live
+            </span>
+            <span className="text-xs sm:text-sm text-black/65">
+              1.1s end-to-end voice probing &amp; claim audits
+            </span>
           </div>
 
-          {/* Trusted / Engineering Stack Strip at Bottom of Hero */}
-          <div className="mt-10 pt-7 border-t border-white/[0.07] text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400 mb-5">
-              Engineered for high-bar SDE interviews across modern engineering stacks
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-sm sm:text-base font-semibold tracking-tight text-slate-400/75">
-              <span>Deepgram Nova-3</span>
-              <span>Gemini Adaptive LLM</span>
-              <span>FastAPI WebSockets</span>
-              <span>PostgreSQL</span>
-              <span>AWS Cloud</span>
-              <span>Turn-Cited Audits</span>
-            </div>
+          <h1 className="text-[42px] sm:text-[64px] lg:text-[79px] font-normal leading-[1.12] tracking-[-1.6px] text-black text-center max-w-4xl">
+            The one-stop studio
+            <br />
+            for voice AI
+          </h1>
+
+          <p className="mt-6 text-base sm:text-[20px] font-normal leading-relaxed tracking-[-0.2px] text-black/75 max-w-[720px] text-center">
+            From real-time speech-to-speech probing to resume claim audits, practice adaptive technical interviews with deterministic follow-ups and turn-cited scorecards.
+          </p>
+
+          {/* Exact Gladia btn-primary (white) + btn-secondary (translucent tinted pill) */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => navigate('/register')}
+              className="px-6 py-3 rounded-full bg-white text-black text-sm font-medium hover:bg-white/90 shadow-sm transition-all cursor-pointer"
+            >
+              Start practicing
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="px-6 py-3 rounded-full bg-black/[0.06] hover:bg-black/[0.1] border border-black/10 text-black text-sm font-medium transition-all cursor-pointer backdrop-blur-xs"
+            >
+              Sign in
+            </button>
+          </div>
+
+          <a
+            href="#features-section"
+            className="mt-8 inline-flex flex-col items-center gap-3 text-[10px] font-medium tracking-[0.22em] uppercase text-black/50 hover:text-black/85 transition-colors"
+          >
+            <span>Explore</span>
+            <span aria-hidden="true" className="w-px h-7 bg-black/30" />
+          </a>
+
+          {/* Clean idle ParticleAgent anchored seamlessly inside the lower black eclipse zone */}
+          <div className="relative w-full max-w-[460px] h-[300px] sm:h-[340px] mx-auto mt-2">
+            <ParticleAgent
+              state="idle"
+              className="absolute inset-0 !bg-transparent"
+            />
+          </div>
+        </div>
+
+        {/* Bottom belt text over black eclipse horizon matching Gladia */}
+        <div className="relative z-[3] mt-auto pb-8 pt-4 px-4 text-center">
+          <p className="text-xs uppercase tracking-[0.06em] text-white/55 mb-4">
+            Built with <span className="text-white font-medium">Deepgram Streaming</span> and{' '}
+            <span className="text-white font-medium">Adaptive Claim Verification</span>
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-2 text-sm font-medium text-white/60">
+            <span>Deepgram Nova-3</span>
+            <span>Gemini Adaptive LLM</span>
+            <span>FastAPI WebSockets</span>
+            <span>PostgreSQL</span>
+            <span>Turn-Cited Audits</span>
           </div>
         </div>
       </section>
 
-      {/* Capabilities Grid on crisp Slate/White matching the blue-tone inner pages */}
-      <section id="features-section" className="py-20 px-4 sm:px-6 bg-white text-slate-900 border-t border-slate-200/80">
+      {/* Capabilities Grid */}
+      <section id="features-section" className="py-20 px-4 sm:px-6 bg-white border-t border-slate-200/80">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-xs font-semibold text-sky-700 uppercase tracking-wider mb-3">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-purple-50 border border-purple-200/80 text-xs font-semibold text-purple-700 uppercase tracking-wider mb-3">
               Voice-First Interview Suite
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-3 font-display">
@@ -167,7 +163,7 @@ const LandingPage: React.FC = () => {
             {features.map(({ icon: Icon, title, desc, tone }) => (
               <div
                 key={title}
-                className="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-[0_10px_28px_rgba(14,165,233,0.08)] transition-all flex flex-col"
+                className="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:border-purple-200 hover:shadow-[0_10px_28px_rgba(148,122,252,0.12)] transition-all flex flex-col"
               >
                 <div
                   className={`w-11 h-11 rounded-xl border flex items-center justify-center mb-4 transition-transform group-hover:scale-105 ${tone}`}
@@ -183,14 +179,14 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Clean Footer */}
-      <footer className="bg-slate-950 border-t border-slate-800/80 text-slate-400 py-8 px-4 sm:px-6 text-xs mt-auto">
+      <footer className="bg-black border-t border-white/10 text-slate-400 py-8 px-4 sm:px-6 text-xs mt-auto">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#947AFC] text-white flex items-center justify-center shrink-0">
               <Mic size={15} />
             </div>
             <div>
-              <span className="font-bold text-slate-200 block text-xs">AI Voice Interview</span>
+              <span className="font-bold text-white block text-xs">AI Voice Interview</span>
               <span className="text-slate-400 text-[11px]">Adaptive Voice Platform</span>
             </div>
           </div>

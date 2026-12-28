@@ -80,16 +80,24 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
     }
   };
 
-  // Seamless dark ocean translucent header for LandingPage matching Gladia + ParticleAgent aesthetic
+  // Gladia exact floating glass pill navbar: bg #000000a6, border #1f1f1f, radius 20px, blur 40px
   if (variant === 'gladia') {
     return (
-      <header className="sticky top-0 z-40 w-full border-b border-white/[0.07] bg-[#040814]/80 backdrop-blur-xl text-white">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-8 h-16">
+      <header className="fixed top-5 left-0 right-0 z-40 px-4 sm:px-6 pointer-events-none">
+        <div
+          className="pointer-events-auto max-w-[1280px] mx-auto flex items-center justify-between gap-3 px-5 sm:px-6 h-[68px] rounded-[20px] text-white shadow-[0_12px_36px_rgba(0,0,0,0.28)]"
+          style={{
+            background: '#000000a6',
+            border: '1px solid #1f1f1f',
+            backdropFilter: 'blur(40px)',
+            WebkitBackdropFilter: 'blur(40px)',
+          }}
+        >
           <Link to={isAuthenticated ? '/home' : '/'} className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-[0_0_20px_rgba(56,189,248,0.35)]">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#947AFC] to-[#6D28D9] text-white flex items-center justify-center shadow-xs">
               <Mic size={16} />
             </div>
-            <span className="text-sm font-bold tracking-tight whitespace-nowrap font-display text-white">
+            <span className="text-base font-semibold tracking-tight whitespace-nowrap font-display text-white">
               AI Voice Interview
             </span>
           </Link>
@@ -109,13 +117,13 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
               <div className="hidden sm:flex items-center gap-2.5">
                 <Link
                   to="/login"
-                  className="text-xs font-medium text-slate-200 bg-white/[0.04] hover:bg-white/[0.1] border border-white/15 px-4 py-2 rounded-full transition-colors whitespace-nowrap"
+                  className="text-xs font-medium text-white bg-[#141416] hover:bg-[#1f1f24] border border-white/15 px-4 py-2 rounded-full transition-colors whitespace-nowrap"
                 >
                   Sign in
                 </Link>
                 <Link
                   to="/register"
-                  className="text-xs font-bold text-slate-950 bg-white hover:bg-sky-50 px-4 py-2 rounded-full shadow-xs transition-colors whitespace-nowrap"
+                  className="text-xs font-semibold text-black bg-white hover:bg-white/90 px-4 py-2 rounded-full shadow-xs transition-colors whitespace-nowrap"
                 >
                   Sign up
                 </Link>
@@ -123,7 +131,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
             ) : (
               <Link
                 to="/interview"
-                className="hidden sm:inline-flex text-xs font-bold text-slate-950 bg-white hover:bg-sky-50 px-4 py-2 rounded-full transition-colors"
+                className="hidden sm:inline-flex text-xs font-semibold text-black bg-white hover:bg-white/90 px-4 py-2 rounded-full transition-colors"
               >
                 Open Studio
               </Link>
@@ -142,8 +150,8 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
         </div>
 
         {isMobile && mobileOpen && (
-          <div className="max-w-7xl mx-auto px-4 pb-4 space-y-2 border-t border-white/10 bg-[#040814]/95">
-            <div className="flex justify-center pt-3">
+          <div className="pointer-events-auto max-w-[1280px] mx-auto mt-2 rounded-[20px] bg-black/90 backdrop-blur-xl border border-white/15 p-3 space-y-2 text-white shadow-2xl">
+            <div className="flex justify-center">
               <LiquidNavbar
                 tone="dark"
                 compact={false}
