@@ -1,24 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
-import { ParticleAgent, ParticleAgentState } from '@/components/ui/particle-agent';
+import {
+  PARTICLE_AGENT_STATES,
+  ParticleAgent,
+  type ParticleAgentState,
+} from '@/components/ui/particle-agent';
 import { LiquidNavbar, NimbusIcons } from '@/components/ui/liquid-glass-navbar';
 import { Mic, Brain, Search, Shield, Bot, BarChart3 } from 'lucide-react';
-
-const AGENT_STATES: { state: ParticleAgentState; label: string }[] = [
-  { state: 'idle', label: 'Idle' },
-  { state: 'listening', label: 'Listening' },
-  { state: 'thinking', label: 'Thinking' },
-  { state: 'voice', label: 'Voice' },
-  { state: 'research', label: 'Research' },
-  { state: 'review', label: 'Review' },
-  { state: 'analyse', label: 'Analyse' },
-  { state: 'reading', label: 'Reading' },
-  { state: 'speaking', label: 'Speaking' },
-  { state: 'streaming', label: 'Streaming' },
-  { state: 'error', label: 'Error' },
-  { state: 'asleep', label: 'Asleep' },
-];
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -126,32 +115,32 @@ const LandingPage: React.FC = () => {
           </div>
 
           {/* Centerpiece Particle Agent inside Dark Ocean Horizon Showcase */}
-          <div className="mx-auto max-w-4xl rounded-3xl bg-black/95 border border-white/10 shadow-[0_24px_80px_rgba(2,6,23,0.75)] px-4 pt-6 pb-5 overflow-hidden">
-            <div className="flex justify-center">
-              <ParticleAgent state={agentState} width={540} height={330} />
-            </div>
+          <div className="relative mx-auto flex min-h-[560px] w-full max-w-4xl flex-col items-center justify-end overflow-hidden rounded-3xl border border-white/10 bg-black p-4 shadow-[0_24px_80px_rgba(2,6,23,0.75)]">
+            <ParticleAgent state={agentState} className="absolute inset-0" />
 
-            {/* 12-state Pill Bar matching 21st.dev Particle Agent */}
-            <div className="mt-2 flex justify-center">
-              <div className="inline-flex items-center gap-1 p-1.5 rounded-full bg-white/[0.06] border border-white/10 overflow-x-auto max-w-full">
-                {AGENT_STATES.map((item) => {
-                  const active = agentState === item.state;
-                  return (
-                    <button
-                      key={item.state}
-                      type="button"
-                      onClick={() => setAgentState(item.state)}
-                      className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer ${
-                        active
-                          ? 'bg-white/20 text-white shadow-xs'
-                          : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.06]'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div
+              role="radiogroup"
+              aria-label="Agent state"
+              className="relative flex max-w-full flex-wrap justify-center gap-1 rounded-2xl border border-white/10 bg-white/5 p-1.5 backdrop-blur-md"
+            >
+              {PARTICLE_AGENT_STATES.map((item) => (
+                <button
+                  key={item.id}
+                  id={`state-${item.id}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={agentState === item.id}
+                  title={item.note}
+                  onClick={() => setAgentState(item.id)}
+                  className={`rounded-xl px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+                    agentState === item.id
+                      ? 'bg-white/15 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]'
+                      : 'text-white/55 hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
 
