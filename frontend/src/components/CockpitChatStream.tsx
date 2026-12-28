@@ -122,21 +122,14 @@ const CockpitChatStream: React.FC<CockpitChatStreamProps> = ({
     ) : null;
 
   return (
-    <div
-      className="w-full max-w-2xl mx-auto"
-      style={{
-        maxHeight: 'calc(100vh - 200px)',
-        maskImage: 'linear-gradient(to bottom, transparent 0%, black 6%, black 100%)',
-        WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 6%, black 100%)',
-      }}
-    >
+    <div className="flex-1 min-h-0 w-full flex flex-col">
       <AgentChatTranscript
         agentState={agentState}
         messages={transcriptMessages}
         autoScroll
         liveAiSlot={liveAiSlot}
         liveUserSlot={liveUserSlot}
-        className="max-h-[calc(100vh-200px)]"
+        className="flex-1 min-h-0"
         labels={{
           agent: 'AI Interviewer',
           user: 'You',
