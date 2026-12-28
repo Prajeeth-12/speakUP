@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useInterviewSession } from '@/hooks/useInterviewSession';
 import Header from '@/components/Header';
 import InterviewSession from '@/components/InterviewSession';
+import AgentStageBackground from '@/components/AgentStageBackground';
 import PostInterviewReport from '@/components/PostInterviewReport';
 import BackendDownNotification from '@/components/BackendDownNotification';
 
@@ -629,9 +630,11 @@ const Index = () => {
       <main className="flex-1 flex flex-col">
         {isAutoStarting && (
           <div className="flex-1 flex flex-col items-center justify-center min-h-[60vh] text-center p-6">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 mb-4 shadow-sm animate-pulse">
-              <Mic className="w-8 h-8" />
-            </div>
+            <AgentStageBackground
+              mode="thinking"
+              showBadge
+              className="w-56 h-60 rounded-3xl mb-5 shadow-[0_20px_50px_rgba(2,6,23,0.25)] border border-white/10"
+            />
             <h2 className="text-xl font-bold text-slate-900 mb-2 font-display">Preparing Voice Interview Session</h2>
             <p className="text-sm text-slate-600 max-w-md">
               Initializing AI interviewer audio session &amp; loading interview context...

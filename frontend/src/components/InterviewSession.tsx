@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CockpitChatStream from './CockpitChatStream';
 import CockpitAudioWave from './CockpitAudioWave';
+import AgentStageBackground, { AGENT_MODE_THEMES, type AgentMode } from './AgentStageBackground';
 import TranscriptDrawer from './TranscriptDrawer';
 import InterviewInstructionsModal from './InterviewInstructionsModal';
 import { SessionWarningDialog } from './SessionWarningDialog';
@@ -131,8 +132,42 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
     }
   };
 
+  // Resolve live ParticleAgent mode & ambient backdrop from current voice/turn telemetry
+  const liveAgentMode: AgentMode = isExpired
+    ? 'analyse'
+    : isLoading || isProcessing || (turnState === 'ai' && !audioPlaying)
+    ? 'thinking'
+    : audioPlaying
+    ? 'speaking'
+    : isListening && isUserSpeaking
+    ? 'voice'
+    : isListening && turnState === 'user'
+    ? 'listening'
+    : 'idle';
+
+  const modeTheme = AGENT_MODE_THEMES[liveAgentMode];
+
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-gradient-to-b from-white via-slate-50/70 to-indigo-50/35">
+    <div className="relative w-full h-screen overflow-hidden bg-gradient-to-b from-white via-slate-50/75 to-sky-50/35">
+      {/* Mode-reactive ambient background aura shifting smoothly between listening / voice / thinking / speaking / analyse */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 transition-all duration-700"
+        style={{ background: modeTheme.lightBackdrop }}
+      />
+
+      {/* Live WebGL ParticleAgent corner stage reflecting real-time interview state */}
+      {phase === 'live' && (
+        <div className="hidden xl:block fixed top-[74px] right-6 z-20 w-52 h-60 rounded-3xl border border-slate-900/15 shadow-[0_18px_45px_rgba(2,6,23,0.28)] overflow-hidden">
+          <AgentStageBackground
+            mode={liveAgentMode}
+            level={Math.min(1, voiceActivityLevel * 3)}
+            followCursor={liveAgentMode === 'idle'}
+            showBadge
+            className="w-full h-full rounded-3xl"
+          />
+        </div>
+      )}
 
       {/* ── Instructions Modal ── */}
       {phase === 'instructions' && (

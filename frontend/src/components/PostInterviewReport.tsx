@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import ScoreHero from '@/components/ScoreHero';
+import AgentStageBackground from '@/components/AgentStageBackground';
 import CompetencyGrid from '@/components/CompetencyGrid';
 import PrepListDisplay from '@/components/PrepListDisplay';
 import CoachingCardsDisplay from '@/components/CoachingCardsDisplay';
@@ -442,15 +443,13 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
         />
         
         <div className="relative z-10 space-y-8">
-          {/* AI Brain Header */}
+          {/* AI Analyse Presence Stage */}
           <div className="text-center space-y-4">
-            <div className="relative mx-auto w-20 h-20">
-              <div className="w-20 h-20 rounded-full bg-[#DC2626] flex items-center justify-center shadow-md">
-                <Brain className="w-10 h-10 text-white animate-pulse" />
-              </div>
-              <div className="absolute -inset-2 rounded-full border-2 border-[#DC2626]/20 animate-ping" />
-              <div className="absolute -inset-4 rounded-full border border-[#EAB308]/15 animate-pulse" />
-            </div>
+            <AgentStageBackground
+              mode="analyse"
+              showBadge
+              className="mx-auto w-56 h-56 rounded-3xl shadow-[0_20px_50px_rgba(2,6,23,0.25)] border border-white/10"
+            />
             <div>
               <h3 className="text-3xl font-bold text-[#111827]">
                 AI Coach Analyzing
@@ -529,13 +528,11 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                   <div className="relative z-10 space-y-6">
           {/* Search Agent Header */}
           <div className="text-center space-y-4">
-            <div className="relative mx-auto w-16 h-16">
-              <div className="w-16 h-16 rounded-full bg-[#DC2626] flex items-center justify-center shadow-md">
-                <Search className="w-8 h-8 text-white animate-bounce" />
-              </div>
-              <div className="absolute -inset-2 rounded-full border-2 border-[#EAB308]/30 animate-ping" />
-              <div className="absolute -inset-4 rounded-full border border-[#EAB308]/15 animate-pulse" />
-            </div>
+            <AgentStageBackground
+              mode="research"
+              showBadge
+              className="mx-auto w-52 h-52 rounded-3xl shadow-[0_20px_50px_rgba(2,6,23,0.25)] border border-white/10"
+            />
             <div>
               <h3 className="text-2xl font-bold text-[#111827]">
                 AI Search Agent Active

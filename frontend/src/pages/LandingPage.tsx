@@ -1,16 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
-import {
-  PARTICLE_AGENT_STATES,
-  ParticleAgent,
-  type ParticleAgentState,
-} from '@/components/ui/particle-agent';
+import { ParticleAgent } from '@/components/ui/particle-agent';
 import { ArrowRight, Mic, Brain, Search, Shield, Bot, BarChart3 } from 'lucide-react';
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const [agentState, setAgentState] = useState<ParticleAgentState>('idle');
 
   const features = [
     {
@@ -120,85 +115,18 @@ const LandingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Column: Seamless ParticleAgent Bust with Ocean Orbital Geometry & Audio Ring */}
+            {/* Right Column: Clean Idle ParticleAgent Bust (no surrounding lines or controls) */}
             <div className="lg:col-span-7 relative flex flex-col items-center justify-center min-h-[470px] sm:min-h-[540px]">
-              {/* Concentric Orbital Rings & Axes behind Bust */}
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="relative w-[360px] h-[360px] sm:w-[460px] sm:h-[460px]">
-                  <div className="absolute inset-0 rounded-full border border-sky-300/[0.11]" />
-                  <div className="absolute inset-9 rounded-full border border-sky-200/[0.08]" />
-                  <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-sky-300/15 to-transparent" />
-                  <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gradient-to-b from-transparent via-sky-300/15 to-transparent" />
-
-                  {/* Subtle Elliptical Audio Spectrum Ring */}
-                  <svg
-                    viewBox="0 0 500 220"
-                    className="absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2 w-[112%] h-auto opacity-65"
-                    fill="none"
-                  >
-                    <ellipse
-                      cx="250"
-                      cy="110"
-                      rx="236"
-                      ry="44"
-                      stroke="rgba(125, 211, 252, 0.22)"
-                      strokeWidth="1"
-                      strokeDasharray="4 4"
-                    />
-                    <path
-                      d="M 18 110 Q 55 88, 92 110 T 166 110 T 240 110 T 314 110 T 388 110 T 462 110 L 482 110"
-                      stroke="rgba(186, 230, 253, 0.55)"
-                      strokeWidth="1.2"
-                    />
-                  </svg>
-                </div>
-              </div>
-
-              {/* Floating Telemetry Chips matching reference composition */}
-              <div className="pointer-events-none hidden sm:flex absolute left-4 lg:left-6 top-[40%] z-20 items-center px-2.5 py-1 rounded-md bg-slate-900/75 border border-sky-300/20 backdrop-blur-md text-[10px] font-mono tracking-wider text-sky-200/85 uppercase shadow-lg">
-                Dynamic Voice Agent v2.4
-              </div>
-              <div className="pointer-events-none hidden sm:flex absolute right-4 lg:right-2 bottom-[22%] z-20 items-center px-2.5 py-1 rounded-md bg-slate-900/75 border border-sky-300/20 backdrop-blur-md text-[10px] font-mono tracking-wider text-sky-200/85 uppercase shadow-lg">
-                Real-Time Audio Spectrum
-              </div>
-
-              {/* Seamless Transparent WebGL ParticleAgent */}
-              <div className="relative w-full h-[460px] sm:h-[520px]">
+              <div className="relative w-full h-[480px] sm:h-[540px]">
                 <ParticleAgent
-                  state={agentState}
+                  state="idle"
                   className="absolute inset-0 !bg-transparent"
                 />
                 {/* Bottom fade so shoulders dissolve seamlessly into canvas */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#030611] via-[#030611]/70 to-transparent"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#030611] via-[#030611]/75 to-transparent"
                 />
-              </div>
-
-              {/* Interactive 12-State Selector Docked Beneath Bust */}
-              <div
-                role="radiogroup"
-                aria-label="Agent state"
-                className="relative z-20 -mt-3 flex max-w-full flex-wrap justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-1.5 backdrop-blur-md"
-              >
-                {PARTICLE_AGENT_STATES.map((item) => (
-                  <button
-                    key={item.id}
-                    id={`state-${item.id}`}
-                    type="button"
-                    role="radio"
-                    aria-checked={agentState === item.id}
-                    title={item.note}
-                    onClick={() => setAgentState(item.id)}
-                    className={`rounded-xl px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                      agentState === item.id
-                        ? 'bg-sky-500/25 text-sky-100 border border-sky-300/30 shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]'
-                        : 'text-slate-400 hover:text-white border border-transparent'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
               </div>
             </div>
           </div>
