@@ -23,28 +23,35 @@ const SidebarBrand: React.FC<{ forceExpanded?: boolean; onNavigate?: () => void 
   const showLabel = forceExpanded || !animate || open;
 
   return (
-    <div className="h-16 px-3.5 flex items-center border-b border-[#EBEBEB] overflow-hidden">
-      <Link
-        to="/home"
-        onClick={onNavigate}
-        className="flex items-center gap-2 min-w-0 whitespace-nowrap"
-        aria-label="SpeakUp Home"
-      >
-        {showLabel ? (
+    <div className="h-16 px-4 flex items-center border-b border-[#EBEBEB] overflow-hidden">
+      {showLabel ? (
+        <Link
+          to="/home"
+          onClick={onNavigate}
+          className="flex items-center min-w-0 whitespace-nowrap"
+          aria-label="SpeakUp Home"
+        >
           <motion.img
             src="/speakup-logo.png"
             alt="SpeakUp"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.16 }}
-            className="h-7 w-auto object-contain select-none"
+            className="h-6 w-auto object-contain select-none"
           />
-        ) : (
-          <span className="w-8 h-8 rounded-lg bg-[#F3EFFE] border border-[#947AFC]/30 text-[#6D28D9] font-extrabold text-xs tracking-tight flex items-center justify-center shrink-0">
-            SU
+        </Link>
+      ) : (
+        <Link
+          to="/home"
+          onClick={onNavigate}
+          className="w-full flex items-center justify-center"
+          aria-label="SpeakUp Home"
+        >
+          <span className="w-8 h-8 rounded-full bg-[#161618] text-[#947AFC] flex items-center justify-center shrink-0">
+            <Mic className="w-4 h-4" />
           </span>
-        )}
-      </Link>
+        </Link>
+      )}
     </div>
   );
 };
@@ -144,15 +151,24 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
 
         {/* Main Container */}
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-16 px-4 sm:px-6 lg:px-10 flex items-center justify-between lg:justify-end bg-white/90 backdrop-blur-md border-b border-[#EBEBEB] sticky top-0 z-30">
-            <button
-              type="button"
-              onClick={() => setMobileSidebarOpen(true)}
-              aria-label="Open navigation sidebar"
-              className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-full hover:bg-[#F4F4F5] text-[#0A0A0A] cursor-pointer"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+          <header className="h-16 px-4 sm:px-6 lg:px-10 flex items-center justify-between bg-white/90 backdrop-blur-md border-b border-[#EBEBEB] sticky top-0 z-30">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(true)}
+                aria-label="Open navigation sidebar"
+                className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-full hover:bg-[#F4F4F5] text-[#0A0A0A] cursor-pointer"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <Link to="/home" aria-label="SpeakUp Home" className="inline-flex items-center">
+                <img
+                  src="/speakup-logo.png"
+                  alt="SpeakUp"
+                  className="h-7 w-auto object-contain select-none"
+                />
+              </Link>
+            </div>
 
             <div className="relative" ref={dropdownRef}>
               <button
