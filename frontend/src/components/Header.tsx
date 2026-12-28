@@ -80,13 +80,13 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
     }
   };
 
-  // Gladia-inspired floating rounded-2xl translucent charcoal/ocean pill header for LandingPage
+  // Seamless dark ocean translucent header for LandingPage matching Gladia + ParticleAgent aesthetic
   if (variant === 'gladia') {
     return (
-      <header className="sticky top-3 z-40 w-full px-4 sm:px-6 pointer-events-none">
-        <div className="pointer-events-auto max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-5 h-14 rounded-2xl bg-slate-900/75 backdrop-blur-xl border border-white/15 shadow-[0_12px_35px_rgba(15,23,42,0.28)] text-white">
+      <header className="sticky top-0 z-40 w-full border-b border-white/[0.07] bg-[#040814]/80 backdrop-blur-xl text-white">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-8 h-16">
           <Link to={isAuthenticated ? '/home' : '/'} className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-[0_0_20px_rgba(56,189,248,0.35)]">
               <Mic size={16} />
             </div>
             <span className="text-sm font-bold tracking-tight whitespace-nowrap font-display text-white">
@@ -104,14 +104,14 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
             />
           )}
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             {!isAuthenticated ? (
-              <div className="hidden sm:flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-2.5">
                 <Link
                   to="/login"
-                  className="text-xs font-semibold text-white bg-slate-950/90 hover:bg-slate-900 border border-white/15 px-3.5 py-2 rounded-full transition-colors whitespace-nowrap"
+                  className="text-xs font-medium text-slate-200 bg-white/[0.04] hover:bg-white/[0.1] border border-white/15 px-4 py-2 rounded-full transition-colors whitespace-nowrap"
                 >
-                  Sign In
+                  Sign in
                 </Link>
                 <Link
                   to="/register"
@@ -142,8 +142,8 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
         </div>
 
         {isMobile && mobileOpen && (
-          <div className="pointer-events-auto max-w-6xl mx-auto mt-2 rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-white/15 p-3 space-y-2 text-white shadow-2xl">
-            <div className="flex justify-center">
+          <div className="max-w-7xl mx-auto px-4 pb-4 space-y-2 border-t border-white/10 bg-[#040814]/95">
+            <div className="flex justify-center pt-3">
               <LiquidNavbar
                 tone="dark"
                 compact={false}
