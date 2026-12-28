@@ -4,48 +4,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { CandidateLayout } from '@/components/CandidateLayout';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
-import { INTERVIEW_PRESETS, type PresetBrand } from '@/data/interviewPresets';
+import { INTERVIEW_PRESETS } from '@/data/interviewPresets';
+import { CompanyLogo } from '@/components/ui/company-logo';
 import { getScorecardHistory, ScorecardHistoryItem } from '@/services/api';
 import { Mic, FileText, Loader2, Calendar, BarChart3, ArrowUpRight } from 'lucide-react';
-
-const CompanyLogo: React.FC<{ brand: PresetBrand }> = ({ brand }) => {
-  switch (brand) {
-    case 'aws':
-      return (
-        <div className="w-10 h-10 rounded-xl bg-[#232F3E] text-white flex flex-col items-center justify-center shrink-0">
-          <span className="text-[11px] font-bold tracking-tight leading-none">aws</span>
-          <svg viewBox="0 0 36 10" className="w-6 h-2 mt-0.5" fill="none" aria-hidden="true">
-            <path d="M2 2.5C9.5 8 23.5 8.5 32.5 3" stroke="#FF9900" strokeWidth="2.4" strokeLinecap="round" />
-            <path d="M29.5 1.5L33.5 2.8L31.5 6.5" stroke="#FF9900" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-      );
-    case 'openai':
-      return (
-        <div className="w-10 h-10 rounded-xl bg-[#0A0A0A] text-white flex items-center justify-center shrink-0">
-          <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-            <path d="M12 3.2a4.2 4.2 0 0 1 3.7 2.2 4.2 4.2 0 0 1 4.4 5.9 4.2 4.2 0 0 1-1.9 5.5 4.2 4.2 0 0 1-6.2 3.9 4.2 4.2 0 0 1-5.8-2.2 4.2 4.2 0 0 1-2.3-5.9 4.2 4.2 0 0 1 3.7-6.1A4.2 4.2 0 0 1 12 3.2Z" />
-            <circle cx="12" cy="12" r="2.4" />
-          </svg>
-        </div>
-      );
-    case 'palantir':
-      return (
-        <div className="w-10 h-10 rounded-xl bg-[#101113] text-white flex items-center justify-center shrink-0">
-          <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <circle cx="12" cy="9" r="4.5" />
-            <path d="M5.5 18.5L12 15.2L18.5 18.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-      );
-    case 'stripe':
-      return (
-        <div className="w-10 h-10 rounded-xl bg-[#635BFF] text-white flex items-center justify-center shrink-0">
-          <span className="text-lg font-extrabold tracking-tight leading-none">S</span>
-        </div>
-      );
-  }
-};
 
 const CandidateHomePage: React.FC = () => {
   const { user } = useAuth();

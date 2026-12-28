@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { BentoGrid, BentoCard } from '@/components/ui/bento-grid';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import { FileUpload } from '@/components/ui/file-upload';
+import { CompanyLogo } from '@/components/ui/company-logo';
 import {
   BarChart3, Building2, FileText, UploadCloud,
   ArrowRight, Target, CheckCircle,
@@ -259,19 +260,22 @@ const Index = () => {
     return (
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="pb-6 border-b border-[#EBEBEB] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#F3EFFE] text-[#6D28D9] text-[11px] font-semibold">
-                {preset.company}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] text-[#52525B] text-[11px] font-mono">
-                {preset.duration} min · {preset.difficulty} · {preset.style}
-              </span>
+          <div className="flex items-start gap-4">
+            <CompanyLogo brand={preset.brand} className="mt-1" />
+            <div>
+              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#F3EFFE] text-[#6D28D9] text-[11px] font-semibold">
+                  {preset.company}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] text-[#52525B] text-[11px] font-mono">
+                  {preset.duration} min · {preset.difficulty} · {preset.style}
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#0A0A0A] tracking-[-0.5px]">
+                {preset.title}
+              </h1>
+              <p className="text-sm text-[#52525B] mt-1">{preset.summary}</p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#0A0A0A] tracking-[-0.5px]">
-              {preset.title}
-            </h1>
-            <p className="text-sm text-[#52525B] mt-1">{preset.summary}</p>
           </div>
 
           <button
