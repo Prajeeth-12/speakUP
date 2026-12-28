@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, User, Mic, Menu, X, LayoutDashboard, Settings, ChevronDown } from 'lucide-react';
+import { LogOut, User, Mic, Menu, X, LayoutDashboard, Settings, ChevronDown, ListOrdered, FileCheck2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { LiquidNavbar, LiquidNavItem, NimbusIcons } from '@/components/ui/liquid-glass-navbar';
@@ -18,6 +18,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
   const isMobile = useIsMobile();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [landingSectionIdx, setLandingSectionIdx] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,7 +39,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
 
   const navRoutes = isAuthenticated
     ? ['/home', '/interview', '/profile?tab=scorecard']
-    : ['/#hero-section', '/#features-section', '/login'];
+    : ['/#how-it-works', '/#sample-report'];
 
   const liquidItems: LiquidNavItem[] = isAuthenticated
     ? [
@@ -47,9 +48,8 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
         { label: 'Scorecards', icon: NimbusIcons.user, fx: 'wave' },
       ]
     : [
-        { label: 'Home', icon: NimbusIcons.home, fx: 'glow' },
-        { label: 'Capabilities', icon: NimbusIcons.globe, fx: 'spin' },
-        { label: 'Sign In', icon: NimbusIcons.user, fx: 'wave' },
+        { label: 'How it works', icon: <ListOrdered size={16} />, fx: 'pop' },
+        { label: 'Sample report', icon: <FileCheck2 size={16} />, fx: 'pop' },
       ];
 
   const activeNavIndex = React.useMemo(() => {
@@ -58,12 +58,14 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
       if (location.pathname.startsWith('/profile')) return 2;
       return 0;
     }
-    if (location.pathname === '/login') return 2;
-    return 0;
-  }, [isAuthenticated, location.pathname]);
+    return landingSectionIdx;
+  }, [isAuthenticated, location.pathname, landingSectionIdx]);
 
-  const handleNavClick = (to: string) => {
+  const handleNavClick = (to: string, idx?: number) => {
     setMobileOpen(false);
+    if (!isAuthenticated && typeof idx === 'number') {
+      setLandingSectionIdx(idx);
+    }
     if (to.startsWith('/#')) {
       if (location.pathname !== '/') {
         navigate('/');
@@ -107,7 +109,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
               tone="dark"
               items={liquidItems}
               active={activeNavIndex}
-              onChange={(idx) => handleNavClick(navRoutes[idx] || '/')}
+              onChange={(idx) => handleNavClick(navRoutes[idx] || '/', idx)}
               style={{ padding: '4px' }}
             />
           )}
@@ -125,7 +127,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
                   to="/register"
                   className="text-xs font-semibold text-black bg-white hover:bg-white/90 px-4 py-2 rounded-full shadow-xs transition-colors whitespace-nowrap"
                 >
-                  Sign up
+                  Start free
                 </Link>
               </div>
             ) : (
@@ -157,7 +159,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
                 compact={false}
                 items={liquidItems}
                 active={activeNavIndex}
-                onChange={(idx) => handleNavClick(navRoutes[idx] || '/')}
+                onChange={(idx) => handleNavClick(navRoutes[idx] || '/', idx)}
               />
             </div>
             {!isAuthenticated && (
@@ -165,16 +167,16 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-center py-2 rounded-full bg-white/10 text-xs font-semibold text-white"
+                  className="flex items-center justify-center py-2.5 rounded-full bg-white/10 text-xs font-medium text-white"
                 >
-                  Sign In
+                  Sign in
                 </Link>
                 <Link
                   to="/register"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-center py-2 rounded-full bg-white text-xs font-bold text-slate-950"
+                  className="flex items-center justify-center py-2.5 rounded-full bg-white text-xs font-semibold text-black"
                 >
-                  Sign up
+                  Start free
                 </Link>
               </div>
             )}
@@ -211,7 +213,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
               tone="light"
               items={liquidItems}
               active={activeNavIndex}
-              onChange={(idx) => handleNavClick(navRoutes[idx] || '/')}
+              onChange={(idx) => handleNavClick(navRoutes[idx] || '/', idx)}
             />
           </div>
         ) : (
@@ -321,7 +323,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
               compact={false}
               items={liquidItems}
               active={activeNavIndex}
-              onChange={(idx) => handleNavClick(navRoutes[idx] || '/')}
+              onChange={(idx) => handleNavClick(navRoutes[idx] || '/', idx)}
             />
           </div>
           {isAuthenticated && (

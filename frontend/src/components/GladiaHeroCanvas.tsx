@@ -59,15 +59,6 @@ const GladiaHeroCanvas: React.FC = () => {
       { line: 0, t: 0.35, size: 3, shape: 'solar', orbitR: 9 },
       { line: 1, t: 0.5, size: 3, shape: 'circle' },
     ];
-    const LABELS = [
-      '48.8566°N', '2.3522°E', '37.7749°N', '122.4194°W',
-      '51.5074°N', '0.1278°W', '35.6762°N', '139.6503°E',
-      'node_17', 'node_42', 'node_03', 'audio.in',
-      'stream.ok', 'lat:48.85', 'lng:2.35', 'EU-west-1',
-      'freq:44.1k', 'ch:stereo', 'bit:24', 'sr:16000',
-      'ping:12ms', 'up:99.9%', 'lang:fr', 'lang:en',
-      'spk:02', 'seg:147', 'wrd:2841', 'conf:0.97',
-    ];
     const LINES = [{ angle: -8 }, { angle: 12 }];
 
     const DRAW_DUR = 2.4;
@@ -331,9 +322,6 @@ const GladiaHeroCanvas: React.FC = () => {
           ctx!.arc(px, py, ld.size, 0, TAU);
           ctx!.fill();
         }
-        const lblIdx = Math.floor(rotElapsed * 0.8 + i * 5.1 + ld.line * 7) % LABELS.length;
-        ctx!.fillStyle = inkA((dotA * 0.55).toFixed(3));
-        ctx!.fillText(LABELS[lblIdx], px, py - (ld.shape === 'solar' ? (ld.orbitR || 10) + 8 : 13));
       }
 
       for (let i = 0; i < RING_RADII.length; i++) {
@@ -464,9 +452,6 @@ const GladiaHeroCanvas: React.FC = () => {
           ctx!.arc(dx, dy, d.size, 0, TAU);
           ctx!.fill();
         }
-        const lblIdx = Math.floor(rotElapsed * 0.8 + i * 3.3) % LABELS.length;
-        ctx!.fillStyle = inkA((dotA * 0.55).toFixed(3));
-        ctx!.fillText(LABELS[lblIdx], dx, dy - (d.shape === 'solar' ? (d.orbitR || 10) + 8 : 13));
       }
 
       if (!reduced && t - drawStart >= INTRO_END) drawComplete = true;
