@@ -1,5 +1,8 @@
+export type PresetBrand = 'aws' | 'openai' | 'palantir' | 'stripe';
+
 export interface InterviewPreset {
   id: string;
+  brand: PresetBrand;
   shortLabel: string;
   title: string;
   company: string;
@@ -14,12 +17,12 @@ export interface InterviewPreset {
 export const INTERVIEW_PRESETS: InterviewPreset[] = [
   {
     id: 'aws-sde-intern',
-    shortLabel: 'AWS SDE Intern',
-    title: 'AWS SDE Intern',
-    company: 'Amazon / AWS',
-    summary:
-      'DSA problem-solving, clean OOP/LLD reasoning, and Amazon Leadership Principles (STAR stories).',
-    focusAreas: ['DSA & Complexity', 'Leadership Principles', 'OOP & LLD'],
+    brand: 'aws',
+    shortLabel: 'AWS · SDE Intern',
+    title: 'SDE Intern',
+    company: 'Amazon AWS',
+    summary: 'DSA, OOP/LLD & Leadership Principles',
+    focusAreas: ['DSA', 'Leadership Principles', 'LLD'],
     style: 'formal',
     difficulty: 'medium',
     duration: 15,
@@ -31,12 +34,12 @@ Interview Focus & Evaluation Criteria:
   },
   {
     id: 'ai-ml-engineer',
-    shortLabel: 'AI / ML Engineer',
+    brand: 'openai',
+    shortLabel: 'OpenAI · AI/ML',
     title: 'AI / ML Engineer',
-    company: 'AI Product Engineering',
-    summary:
-      'Transformer internals, production RAG pipelines, LLM evaluation frameworks, and inference latency.',
-    focusAreas: ['LLM & Transformers', 'RAG & Evals', 'Inference / MLOps'],
+    company: 'OpenAI',
+    summary: 'LLMs, RAG Pipelines & Evals',
+    focusAreas: ['LLMs', 'RAG', 'Evals'],
     style: 'technical',
     difficulty: 'hard',
     duration: 20,
@@ -48,16 +51,16 @@ Interview Focus & Evaluation Criteria:
   },
   {
     id: 'fde',
-    shortLabel: 'Forward Deployed (FDE)',
+    brand: 'palantir',
+    shortLabel: 'Palantir · FDE',
     title: 'Forward Deployed Engineer',
-    company: 'Enterprise AI / Palantir-style',
-    summary:
-      'Ambiguous problem decomposition, brownfield system design, rapid MVP scoping, and client trade-offs.',
-    focusAreas: ['Decomposition', 'Brownfield Systems', 'MVP & Stakeholders'],
+    company: 'Palantir',
+    summary: 'Decomposition & Brownfield Systems',
+    focusAreas: ['Decomp', 'Systems', 'MVP'],
     style: 'aggressive',
     difficulty: 'hard',
     duration: 20,
-    jobDescription: `Role: Forward Deployed Software Engineer (FDE — Palantir / OpenAI / Anthropic style).
+    jobDescription: `Role: Forward Deployed Software Engineer (FDE — Palantir / Enterprise AI).
 Interview Focus & Evaluation Criteria:
 1. Ambiguous Problem Decomposition ("Decomp"): Candidate must ask clarifying questions to uncover users, messy data sources, and success metrics, then scope a shippable MVP in days/weeks instead of boiling the ocean.
 2. Brownfield System & AI Design: Integrating with legacy enterprise databases, strict access controls/silos, dirty data ingestion, RAG/agentic workflows, and deterministic regression evals/guardrails.
@@ -65,18 +68,18 @@ Interview Focus & Evaluation Criteria:
   },
   {
     id: 'backend-sde',
-    shortLabel: 'Backend / Systems',
-    title: 'Backend & Systems SDE',
-    company: 'High-Scale Engineering',
-    summary:
-      'API & WebSocket design, PostgreSQL indexing and transactions, Redis caching, and fault tolerance.',
-    focusAreas: ['APIs & Concurrency', 'PostgreSQL & Redis', 'Scalability'],
+    brand: 'stripe',
+    shortLabel: 'Stripe · Backend',
+    title: 'Backend Engineer',
+    company: 'Stripe',
+    summary: 'APIs, PostgreSQL, Caching & Scale',
+    focusAreas: ['APIs', 'PostgreSQL', 'Reliability'],
     style: 'technical',
     difficulty: 'medium',
     duration: 15,
-    jobDescription: `Role: Backend / Systems Software Engineer.
+    jobDescription: `Role: Backend / Systems Software Engineer (Stripe style).
 Interview Focus & Evaluation Criteria:
-1. API & Real-Time Systems: Clean REST and WebSocket lifecycle design, authentication/authorization boundaries, rate limiting, idempotency, and backpressure.
+1. API & Real-Time Systems: Clean REST and WebSocket lifecycle design, authentication/authorization boundaries, rate limiting, idempotency keys, and backpressure.
 2. Databases & Caching: 3NF schema modeling, PostgreSQL composite B-Tree indexing, EXPLAIN ANALYZE query tuning, transaction isolation, and Redis cache invalidation strategies.
 3. Reliability & Scale: Async worker queues, retry/dead-letter handling, failure recovery, observability, and concrete trade-off analysis from the candidate's past backend projects.`,
   },
