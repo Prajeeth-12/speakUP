@@ -3,16 +3,17 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
-    USE_MOCK_AUTH=true \
+    ENVIRONMENT=production \
     PORT=8000
 
 WORKDIR /app
 
-# System deps: build-essential covers gcc+g++ for C extensions (grpcio, asyncpg, etc.)
+# System dependencies for PostgreSQL driver (asyncpg/psycopg) and health checks
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential python3-dev libpq-dev curl && rm -rf /var/lib/apt/lists/*
+    build-essential python3-dev libpq-dev curl \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install Python deps (separate layer — only rebuilds when requirements change)
+# Install Python dependencies first for better layer caching
 COPY backend/requirements.txt ./backend/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r backend/requirements.txt
@@ -20,7 +21,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 # Copy backend source
 COPY backend/ ./backend/
 
-# Non-root user for security
+# Run as non-root user
 RUN adduser --disabled-password --gecos '' appuser \
     && mkdir -p /app/data \
     && chown -R appuser:appuser /app
@@ -28,7 +29,7 @@ USER appuser
 
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD curl -f http://localhost:8000/health || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+    CMD curl -fsS http://localhost:8000/health || exit 1
 
-CMD ["python", "-m", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--lifespan", "on"]
+CMD ["python", "-m", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--lifespan", "on", "--ws-ping-interval", "20", "--ws-ping-timeout", "20"]

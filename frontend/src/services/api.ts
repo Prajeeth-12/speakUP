@@ -1,7 +1,14 @@
 // API service for all backend interactions
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '');
-// WebSocket URL for streaming APIs
-const WS_BASE_URL = import.meta.env.VITE_API_WS_URL ?? '';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+// WebSocket URL: use explicit VITE_API_WS_URL, or auto-derive wss:///ws:// from VITE_API_BASE_URL
+const WS_BASE_URL = (
+  import.meta.env.VITE_API_WS_URL ??
+  (API_BASE_URL
+    ? API_BASE_URL.replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://')
+    : typeof window !== 'undefined'
+    ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`
+    : '')
+).replace(/\/+$/, '');
 
 // Authentication interfaces
 export interface LoginRequest {
