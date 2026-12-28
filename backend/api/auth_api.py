@@ -26,28 +26,8 @@ _ROLE_CACHE_TTL = 300  # 5 minutes
 
 
 async def _resolve_role_from_db(user_id: str) -> str | None:
-    """Fallback: look up role from platform_users when token claims don't have it."""
-    now = time.time()
-    if user_id in _role_cache:
-        ts, cached_role = _role_cache[user_id]
-        if now - ts < _ROLE_CACHE_TTL:
-            return cached_role
-    try:
-        from sqlalchemy import text
-
-        from backend.database import AsyncSessionLocal
-        async with AsyncSessionLocal() as db:
-            r = await db.execute(
-                text("SELECT role FROM platform_users WHERE id = :uid"),
-                {"uid": user_id},
-            )
-            row = r.fetchone()
-            if row and row[0] in {"candidate", "faculty", "admin"}:
-                _role_cache[user_id] = (now, row[0])
-                return row[0]
-    except Exception:
-        pass
-    return None
+    """Single-role app: every authenticated account resolves to 'user'."""
+    return "user"
 
 try:
     import boto3
@@ -117,44 +97,32 @@ async def _verify_cognito_token(token: str) -> dict:
     pub_key = keys.get(kid)
     if not pub_key:
         raise ValueError("Unknown token key id")
-    return jwt.decode(
-        token, pub_key,
+    issuer = f"https://cognito-idp.{COGNITO_REGION}.amazonaws.com/{COGNITO_USER_POOL_ID}"
+    claims = jwt.decode(
+        token,
+        pub_key,
         algorithms=["RS256"],
+        issuer=issuer,
         options={"verify_aud": False},
     )
+    token_use = claims.get("token_use")
+    if token_use not in ("id", "access"):
+        raise ValueError("Invalid Cognito token_use claim")
+    if COGNITO_CLIENT_ID:
+        token_client = claims.get("aud") if token_use == "id" else claims.get("client_id")
+        if token_client != COGNITO_CLIENT_ID:
+            raise ValueError("Token client/audience mismatch")
+    return claims
 
-ROLE_CANDIDATE = "candidate"
-ROLE_FACULTY = "faculty"
-ROLE_ADMIN = "admin"
-VALID_ROLES = {ROLE_CANDIDATE, ROLE_FACULTY, ROLE_ADMIN}
+ROLE_USER = "user"
+ROLE_CANDIDATE = ROLE_USER
+ROLE_FACULTY = ROLE_USER
+ROLE_ADMIN = ROLE_USER
+VALID_ROLES = {ROLE_USER}
 
 def _extract_role_from_payload(payload: dict[str, Any]) -> str:
-    """Extract and normalize user role from JWT claims or Cognito groups."""
-    role = payload.get("role") or payload.get("custom:role")
-    if role:
-        cleaned = str(role).strip().lower()
-        if cleaned in VALID_ROLES:
-            return cleaned
-
-    groups = payload.get("cognito:groups")
-    if groups:
-        if isinstance(groups, str):
-            groups = [groups]
-        normalized_groups = [str(g).strip().lower() for g in groups]
-        if ROLE_ADMIN in normalized_groups:
-            return ROLE_ADMIN
-        if ROLE_FACULTY in normalized_groups:
-            return ROLE_FACULTY
-        if ROLE_CANDIDATE in normalized_groups:
-            return ROLE_CANDIDATE
-
-    email = payload.get("email", "").lower()
-    if "admin" in email:
-        return ROLE_ADMIN
-    if "faculty" in email:
-        return ROLE_FACULTY
-
-    return ROLE_CANDIDATE
+    """Single-role model: always return canonical 'user' role regardless of email or legacy claims."""
+    return ROLE_USER
 
 def _verify_mock_token(token: str) -> dict:
     return jwt.decode(token, _MOCK_SECRET, algorithms=["HS256"])
@@ -212,13 +180,7 @@ async def get_current_user(
                 detail="Invalid token: missing subject claim",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        role = _extract_role_from_payload(payload)
-        # If token claims don't carry role (e.g. Cognito without custom:role),
-        # fall back to the stored role in platform_users.
-        if role == ROLE_CANDIDATE and not USE_MOCK_AUTH:
-            db_role = await _resolve_role_from_db(user_id)
-            if db_role:
-                role = db_role
+        role = ROLE_USER
         return {
             "id": user_id,
             "email": payload.get("email", ""),
@@ -251,17 +213,6 @@ class RoleChecker(fastapi.params.Depends):
         super().__init__(dependency=self._check)
 
     async def _check(self, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
-        user_role = (user.get("role") or ROLE_CANDIDATE).lower()
-        if user_role not in self.roles:
-            allowed = ", ".join(sorted(self.roles))
-            logger.warning(
-                f"RBAC authorization failure: user={user.get('email', 'unknown')} "
-                f"with role='{user_role}' denied access. Required one of: [{allowed}]"
-            )
-            raise HTTPException(
-                status_code=403,
-                detail=f"Access forbidden: role '{user_role}' does not have required permissions ({allowed})",
-            )
         return user
 
     async def __call__(self, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
@@ -282,13 +233,13 @@ class RegisterRequest(BaseModel):
     email: str
     password: str
     name: str | None = None
-    role: str | None = "candidate"
+    role: str | None = "user"
 
 class UserRegisterRequest(BaseModel):
     email: str
     password: str
     name: str
-    role: str | None = "candidate"
+    role: str | None = "user"
 
 class LoginRequest(BaseModel):
     email: str
@@ -297,11 +248,19 @@ class LoginRequest(BaseModel):
 class RefreshRequest(BaseModel):
     refresh_token: str
 
+class InterviewPreferencesPayload(BaseModel):
+    voice: str = "aura-2-asteria-en"
+    targetRole: str = "Software Engineer"
+    company: str = ""
+    interviewStyle: str = "formal"
+    difficulty: str = "medium"
+    duration: int = 15
+
 class UserResponse(BaseModel):
     id: str
     email: str
     name: str
-    role: str | None = "candidate"
+    role: str | None = "user"
     created_at: datetime | None = None
 
 class AuthTokenResponse(BaseModel):
@@ -315,13 +274,8 @@ class MessageResponse(BaseModel):
 # ── Mock helpers for local dev ────────────────────────────────────────────
 
 def _mock_role(email: str, explicit_role: str | None = None) -> str:
-    """Derive role from email or explicit selection for local dev."""
-    if explicit_role and explicit_role.lower() in ("candidate", "faculty", "admin"):
-        return explicit_role.lower()
-    e = email.lower()
-    if "admin" in e:   return "admin"
-    if "faculty" in e: return "faculty"
-    return "candidate"
+    """Single-role model: always assign 'user'."""
+    return ROLE_USER
 
 def _stable_mock_id(email: str) -> str:
     """Deterministic user ID from email so the same user gets the same ID across logins."""
@@ -329,20 +283,18 @@ def _stable_mock_id(email: str) -> str:
 
 
 async def _ensure_platform_user(user_id: str, email: str, name: str, role: str, auth_provider: str = "mock"):
-    """Upsert a platform_users row so institutional queries work."""
+    """Upsert a platform_users row normalized to role='user'."""
     try:
         from sqlalchemy import text
 
         from backend.database import AsyncSessionLocal
         async with AsyncSessionLocal() as db:
-            # ON CONFLICT: update name/email but never downgrade an existing role
             await db.execute(text(
                 "INSERT INTO platform_users (id, email, name, role, auth_provider, data_consent_given, created_at, updated_at) "
-                "VALUES (:id, :email, :name, :role, :provider, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) "
+                "VALUES (:id, :email, :name, 'user', :provider, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) "
                 "ON CONFLICT (id) DO UPDATE SET "
-                "  name = :name, email = :email, updated_at = CURRENT_TIMESTAMP, "
-                "  role = CASE WHEN platform_users.role IN ('admin','faculty') THEN platform_users.role ELSE :role END"
-            ), {"id": user_id, "email": email, "name": name, "role": role, "provider": auth_provider})
+                "  name = :name, email = :email, role = 'user', updated_at = CURRENT_TIMESTAMP"
+            ), {"id": user_id, "email": email, "name": name, "provider": auth_provider})
             await db.commit()
     except Exception as e:
         logger.error(f"platform_users upsert failed: {type(e).__name__}: {e}")
@@ -503,8 +455,50 @@ def create_auth_api(app):
             id=user["id"],
             email=user["email"],
             name=display_name,
-            role=user.get("role", "candidate"),
+            role=ROLE_USER,
         )
+
+    @router.get("/preferences", response_model=InterviewPreferencesPayload)
+    async def get_preferences(user: dict[str, Any] = Depends(get_current_user)):
+        """Return typed interview preferences for the authenticated user."""
+        try:
+            from sqlalchemy import text as sql_text
+
+            from backend.database import AsyncSessionLocal
+            async with AsyncSessionLocal() as db:
+                res = await db.execute(
+                    sql_text("SELECT preferences FROM platform_users WHERE id = :uid"),
+                    {"uid": str(user["id"])},
+                )
+                row = res.fetchone()
+                if row and row[0]:
+                    raw = json.loads(row[0]) if isinstance(row[0], str) else row[0]
+                    if isinstance(raw, dict):
+                        return InterviewPreferencesPayload(**{k: v for k, v in raw.items() if k in InterviewPreferencesPayload.model_fields})
+        except Exception as exc:
+            logger.debug(f"Preferences read fallback: {type(exc).__name__}")
+        return InterviewPreferencesPayload()
+
+    @router.put("/preferences", response_model=InterviewPreferencesPayload)
+    async def update_preferences(
+        prefs: InterviewPreferencesPayload,
+        user: dict[str, Any] = Depends(get_current_user),
+    ):
+        """Persist typed interview preferences exclusively for the authenticated user."""
+        try:
+            from sqlalchemy import text as sql_text
+
+            from backend.database import AsyncSessionLocal
+            await _ensure_platform_user(str(user["id"]), user.get("email", ""), user.get("name", ""), ROLE_USER)
+            async with AsyncSessionLocal() as db:
+                await db.execute(
+                    sql_text("UPDATE platform_users SET preferences = :prefs, updated_at = CURRENT_TIMESTAMP WHERE id = :uid"),
+                    {"prefs": json.dumps(prefs.model_dump()), "uid": str(user["id"])},
+                )
+                await db.commit()
+        except Exception as exc:
+            logger.warning(f"Preferences save failed: {type(exc).__name__}: {exc}")
+        return prefs
 
     @router.post("/logout", response_model=MessageResponse)
     async def logout(user: dict[str, Any] = Depends(get_current_user)):

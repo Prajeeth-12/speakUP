@@ -173,6 +173,10 @@ export class StreamingSpeechRecognition {
   private async connectWebSocket(): Promise<void> {
     return new Promise((resolve, reject) => {
       const params = new URLSearchParams();
+      const token = localStorage.getItem('aia_access_token');
+      if (token) {
+        params.set('token', token);
+      }
       if (this.options.sessionId) {
         params.set('session_id', this.options.sessionId);
       }

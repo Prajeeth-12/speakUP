@@ -44,7 +44,7 @@ async def parse_resume(
     user: dict = Depends(get_current_user),
 ):
     """Parse candidate resume into skills, projects, and verifiable technical claims."""
-    target_user_id = req.user_id if req.user_id and user.get("role") in ("admin", "faculty") else user["id"]
+    target_user_id = str(user["id"])
     skills, projects, structured_claims = extract_structured_claims(req.resume_text)
 
     repo = ResumeRepository(db)
@@ -73,8 +73,8 @@ async def audit_resume_claims(
     user: dict = Depends(get_current_user),
 ):
     """Cross-check a student's resume claims against spoken interview turns."""
-    if user.get("role") == "candidate" and user.get("id") != user_id:
-        raise HTTPException(status_code=403, detail="Forbidden: Cannot audit another candidate's claims")
+    if str(user.get("id")) != str(user_id):
+        raise HTTPException(status_code=403, detail="Forbidden: Cannot audit another user's claims")
 
     repo = ResumeRepository(db)
     items = await repo.get_claim_items(user_id)
@@ -109,8 +109,8 @@ async def get_user_claims(
     user: dict = Depends(get_current_user),
 ):
     """Retrieve previously parsed resume claims for a candidate."""
-    if user.get("role") == "candidate" and user.get("id") != user_id:
-        raise HTTPException(status_code=403, detail="Forbidden: Cannot view another candidate's claims")
+    if str(user.get("id")) != str(user_id):
+        raise HTTPException(status_code=403, detail="Forbidden: Cannot view another user's claims")
 
     stmt = select(ResumeClaim).where(ResumeClaim.user_id == user_id).order_by(ResumeClaim.created_at.desc())
     res = await db.execute(stmt)

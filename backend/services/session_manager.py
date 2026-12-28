@@ -35,6 +35,7 @@ class ThreadSafeSessionRegistry:
         self.llm_service = llm_service
         self.event_bus = event_bus
         self._active_sessions: dict[str, AgentSessionManager] = {}
+        self._session_owners: dict[str, str] = {}
         self._session_locks: dict[str, asyncio.Lock] = {}
         self._session_access_times: dict[str, datetime] = {}  # Track last access time
         self._registry_lock = asyncio.Lock()
@@ -101,6 +102,8 @@ class ThreadSafeSessionRegistry:
                 session_data = await self.db_manager.load_session_state(session_id)
                 
                 if session_data:
+                    if session_data.get("user_id"):
+                        self._session_owners[session_id] = str(session_data["user_id"])
                     manager = AgentSessionManager.from_session_data(
                         session_data=session_data,
                         llm_service=self.llm_service,
@@ -149,9 +152,29 @@ class ThreadSafeSessionRegistry:
             user_id=user_id,
             initial_config=config_dict
         )
-        
+        if user_id:
+            self._session_owners[session_id] = str(user_id)
+
         logger.info(f"Created new session: {session_id}")
         return session_id
+
+    async def get_session_owner(self, session_id: str) -> str | None:
+        """Resolve the owning user_id for a session from cache or database."""
+        if session_id in self._session_owners:
+            return self._session_owners[session_id]
+        session_data = await self.db_manager.load_session_state(session_id)
+        if session_data and session_data.get("user_id"):
+            owner = str(session_data["user_id"])
+            self._session_owners[session_id] = owner
+            return owner
+        return None
+
+    async def verify_session_owner(self, session_id: str, user_id: str) -> bool:
+        """Return True iff the session exists and is owned by `user_id`."""
+        owner = await self.get_session_owner(session_id)
+        if owner is None:
+            raise ValueError(f"Session {session_id} not found")
+        return str(owner) == str(user_id)
 
     async def save_session(self, session_id: str) -> bool:
         """

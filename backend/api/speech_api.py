@@ -502,6 +502,17 @@ def create_speech_api(app):
         from backend.services.interview import AdaptiveDepthEngine, split_sentences_for_tts
 
         await websocket.accept()
+        if not token:
+            await websocket.send_json({"type": "error", "error": "Authentication token required"})
+            await websocket.close(code=4001)
+            return
+
+        ws_user = await validate_websocket_token(token)
+        if not ws_user:
+            await websocket.send_json({"type": "error", "error": "Invalid or expired token"})
+            await websocket.close(code=4001)
+            return
+
         session_store = get_session_store()
         depth_engine = AdaptiveDepthEngine()
 
@@ -514,13 +525,22 @@ def create_speech_api(app):
             await websocket.send_json({"type": "error", "error": "DEEPGRAM_API_KEY not configured"})
             return
 
-        # Resolve session manager for LLM context
+        # Resolve session manager for LLM context after strict ownership verification
         session_manager = None
         if session_id:
             try:
                 from backend.services import get_session_registry
                 session_registry = get_session_registry()
+                is_owner = await session_registry.verify_session_owner(session_id, ws_user["id"])
+                if not is_owner:
+                    await websocket.send_json({"type": "error", "error": "Forbidden: session belongs to another user"})
+                    await websocket.close(code=4003)
+                    return
                 session_manager = await session_registry.get_session_manager(session_id)
+            except ValueError:
+                await websocket.send_json({"type": "error", "error": "Session not found"})
+                await websocket.close(code=4004)
+                return
             except Exception as e:
                 logger.warning(f"Could not load session {session_id}: {e}")
 

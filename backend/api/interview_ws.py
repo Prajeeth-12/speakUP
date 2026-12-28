@@ -82,6 +82,19 @@ async def interview_ws(
         await websocket.close(code=4001)
         return
 
+    from backend.services import get_session_registry
+    registry = get_session_registry()
+    try:
+        is_owner = await registry.verify_session_owner(session_id, user_id)
+    except ValueError:
+        await _safe_send(websocket, {"type": "ERROR", "code": 404, "message": "Session not found"})
+        await websocket.close(code=4004)
+        return
+    if not is_owner:
+        await _safe_send(websocket, {"type": "ERROR", "code": 403, "message": "Forbidden: session belongs to another user"})
+        await websocket.close(code=4003)
+        return
+
     session_manager = await _get_session_manager(session_id)
     if not session_manager:
         await _safe_send(websocket, {"type": "ERROR", "code": 404, "message": "Session not found"})

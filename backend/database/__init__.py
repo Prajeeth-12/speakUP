@@ -109,6 +109,7 @@ async def _apply_schema(conn) -> None:
         "ALTER TABLE placement_drives ADD COLUMN question_count INTEGER DEFAULT 5",
         "ALTER TABLE placement_drives ADD COLUMN rubric_template_id VARCHAR(36)",
         "ALTER TABLE platform_users ADD COLUMN org_id VARCHAR(36)",
+        "ALTER TABLE platform_users ADD COLUMN preferences TEXT DEFAULT '{}'",
         "ALTER TABLE interview_sessions ADD COLUMN org_id VARCHAR(36)",
         "ALTER TABLE interview_sessions ADD COLUMN allocation_id VARCHAR(36)",
         "ALTER TABLE rubric_evaluations ADD COLUMN rubric_template_id VARCHAR(36)",

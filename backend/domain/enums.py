@@ -1,12 +1,10 @@
-"""Core domain enums for the institutional live AI interview platform."""
+"""Core domain enums for the live AI voice interview platform."""
 
 import enum
 
 
 class UserRole(str, enum.Enum):
-    CANDIDATE = "candidate"
-    FACULTY = "faculty"
-    ADMIN = "admin"
+    USER = "user"
 
 
 class SessionState(str, enum.Enum):
@@ -26,6 +24,10 @@ class InterviewStyle(str, enum.Enum):
 
 class ClaimStatus(str, enum.Enum):
     UNTESTED = "untested"
-    VERIFIED = "verified"
+    INTRODUCED = "introduced"
     SURFACE_LEVEL = "surface_level"
+    VERIFIED = "verified"
+    CHALLENGED = "challenged"
+    SKIPPED = "skipped"
+    # Backward-compatible alias for legacy checks
     UNVERIFIED = "unverified"

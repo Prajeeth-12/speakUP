@@ -115,11 +115,27 @@ async def get_session_id(
         detail="Session ID required. Pass 'X-Session-ID' header or 'session_id' query parameter."
     )
 
+async def _assert_session_owner(
+    session_id: str,
+    current_user: dict[str, Any],
+    session_registry: ThreadSafeSessionRegistry,
+) -> None:
+    """Enforce strict per-user session ownership across all session endpoints."""
+    try:
+        is_owner = await session_registry.verify_session_owner(session_id, current_user["id"])
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    if not is_owner:
+        raise HTTPException(status_code=403, detail="Forbidden: session belongs to another user")
+
+
 async def get_session_manager(
     session_id: str = Depends(get_session_id),
-    session_registry: ThreadSafeSessionRegistry = Depends(get_session_registry)
+    current_user: dict[str, Any] = Depends(get_current_user),
+    session_registry: ThreadSafeSessionRegistry = Depends(get_session_registry),
 ) -> AgentSessionManager:
-    """Get session-specific manager."""
+    """Get session-specific manager after verifying ownership."""
+    await _assert_session_owner(session_id, current_user, session_registry)
     try:
         return await session_registry.get_session_manager(session_id)
     except ValueError as e:
@@ -531,6 +547,7 @@ def create_agent_api(app):
         Get remaining time before session cleanup.
         Used by frontend to show warnings before session expires.
         """
+        await _assert_session_owner(session_id, current_user, session_registry)
         try:
             time_remaining = await session_registry.get_session_time_remaining(session_id)
             
@@ -559,6 +576,7 @@ def create_agent_api(app):
         Extend session by resetting idle timer.
         Called when user clicks "Extend Session" in warning dialog.
         """
+        await _assert_session_owner(session_id, current_user, session_registry)
         try:
             success = await session_registry.ping_session(session_id)
             
@@ -589,6 +607,7 @@ def create_agent_api(app):
         Immediately cleanup session (for tab close events).
         Saves session state and releases resources immediately.
         """
+        await _assert_session_owner(session_id, current_user, session_registry)
         try:
             success = await session_registry.cleanup_session_immediately(session_id)
             

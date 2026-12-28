@@ -56,7 +56,7 @@ async def create_blueprint(
             llm_service=llm_service,
         )
         bp_id = str(uuid.uuid4())
-        _blueprint_store[bp_id] = blueprint.dict()
+        _blueprint_store[bp_id] = {"user_id": str(user["id"]), "blueprint": blueprint.dict()}
         return BlueprintResponse(id=bp_id, blueprint=blueprint.dict())
     except Exception as e:
         logger.error(f"Blueprint generation failed: {type(e).__name__}")
@@ -65,10 +65,12 @@ async def create_blueprint(
 
 @router.get("/{blueprint_id}", response_model=BlueprintResponse)
 async def get_blueprint(blueprint_id: str, user: dict = Depends(get_current_user)):
-    bp = _blueprint_store.get(blueprint_id)
-    if not bp:
+    entry = _blueprint_store.get(blueprint_id)
+    if not entry:
         raise HTTPException(status_code=404, detail="Blueprint not found")
-    return BlueprintResponse(id=blueprint_id, blueprint=bp)
+    if str(entry.get("user_id")) != str(user["id"]):
+        raise HTTPException(status_code=403, detail="Forbidden: blueprint belongs to another user")
+    return BlueprintResponse(id=blueprint_id, blueprint=entry["blueprint"])
 
 
 def create_blueprint_api(app):

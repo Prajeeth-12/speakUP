@@ -48,7 +48,7 @@ class DatabaseManager:
         user_id = str(uuid.uuid4())
         async with _get_session() as s:
             s.add(PlatformUser(id=uuid.UUID(user_id), email=email, name=name,
-                               auth_provider="mock", role="candidate"))
+                               auth_provider="mock", role="user"))
             await s.commit()
         token = pyjwt.encode({"sub": user_id, "email": email,
                                "exp": datetime.utcnow() + timedelta(hours=24)},
@@ -111,7 +111,7 @@ class DatabaseManager:
                 exists = await s.get(PlatformUser, resolved_uid)
                 if not exists:
                     s.add(PlatformUser(id=resolved_uid, email=f"{user_id}@mock.internal",
-                                       name="Mock User", auth_provider="mock", role="candidate"))
+                                       name="Mock User", auth_provider="mock", role="user"))
                     await s.commit()
         else:
             # Create/reuse an anonymous platform user
@@ -122,7 +122,7 @@ class DatabaseManager:
                 )).scalar_one_or_none()
                 if not row:
                     row = PlatformUser(id=uuid.uuid4(), email=anon_email,
-                                       name="Anonymous", auth_provider="mock", role="candidate")
+                                       name="Anonymous", auth_provider="mock", role="user")
                     s.add(row)
                     await s.commit()
                     await s.refresh(row)

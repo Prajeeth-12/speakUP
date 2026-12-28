@@ -78,6 +78,8 @@ async def score_evaluation(
     user: dict = Depends(get_current_user),
 ):
     """Compute weighted rubric score, audit resume claims, update batch rollups, and return study plan."""
+    if req.candidate_id != str(user["id"]):
+        raise HTTPException(status_code=403, detail="Forbidden: cannot score evaluation for another user")
     strengths: list[str] = []
     weaknesses: list[str] = []
 
@@ -223,6 +225,8 @@ async def get_evaluation(
 
     if not evaluation:
         raise HTTPException(status_code=404, detail="No evaluation found for this session")
+    if str(evaluation.candidate_id) != str(user["id"]):
+        raise HTTPException(status_code=403, detail="Forbidden: evaluation belongs to another user")
 
     return EvaluationResponse(
         id=evaluation.id,
