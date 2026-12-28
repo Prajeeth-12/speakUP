@@ -1,160 +1,200 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
-import { Mic, Brain, Search, Shield, ArrowRight, Bot, BarChart3, Sparkles } from 'lucide-react';
+import { ParticleAgent, ParticleAgentState } from '@/components/ui/particle-agent';
+import { LiquidNavbar, NimbusIcons } from '@/components/ui/liquid-glass-navbar';
+import { Mic, Brain, Search, Shield, Bot, BarChart3, Sparkles } from 'lucide-react';
 
 const LandingPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [agentState, setAgentState] = useState<ParticleAgentState>('idle');
+
+  const agentStates: { state: ParticleAgentState; label: string; fx: 'glow' | 'drop' | 'spin' | 'wave' }[] = [
+    { state: 'idle', label: 'Idle', fx: 'glow' },
+    { state: 'listening', label: 'Listen', fx: 'drop' },
+    { state: 'thinking', label: 'Probe', fx: 'spin' },
+    { state: 'voice', label: 'Speak', fx: 'wave' },
+  ];
+
+  const ctaItems = [
+    { label: 'Start Voice Interview', icon: NimbusIcons.drop, fx: 'drop' as const },
+    { label: 'Sign In', icon: NimbusIcons.user, fx: 'wave' as const },
+  ];
+
   const features = [
     {
       icon: Bot,
       title: 'Adaptive AI Interviewer',
       desc: 'Context-aware questions and deterministic follow-up probing that adjust depth to your live answers.',
-      tone: 'bg-indigo-50 text-indigo-600 border-indigo-100',
     },
     {
       icon: Mic,
       title: 'Low-Latency Voice Studio',
       desc: 'Natural streaming speech-to-text and sentence-pipelined audio powered by Deepgram Nova-3 and Aura-2.',
-      tone: 'bg-cyan-50 text-cyan-700 border-cyan-100',
     },
     {
       icon: Shield,
       title: 'Resume Claim Verification',
       desc: 'Extracts project claims and benchmarks, then cross-examines your technical trade-offs live.',
-      tone: 'bg-indigo-50 text-indigo-600 border-indigo-100',
     },
     {
       icon: Brain,
       title: 'Real-Time Coaching Memory',
       desc: 'Maintains structured interview memory so follow-ups stay focused even across long conversations.',
-      tone: 'bg-cyan-50 text-cyan-700 border-cyan-100',
     },
     {
       icon: BarChart3,
       title: 'Evidence-Grounded Scorecards',
       desc: 'Every score traces directly back to verbatim transcript turn IDs instead of generic summaries.',
-      tone: 'bg-indigo-50 text-indigo-600 border-indigo-100',
     },
     {
       icon: Search,
       title: 'Targeted Study Roadmaps',
       desc: 'Builds focused 4-week practice plans from exact gaps and unverified claims surfaced in your interview.',
-      tone: 'bg-cyan-50 text-cyan-700 border-cyan-100',
     },
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      <Header />
+    <div className="min-h-screen bg-[#020817] text-white flex flex-col selection:bg-sky-500/30">
+      <Header tone="dark" />
 
-      {/* Hero */}
+      {/* Gladia-inspired Deep Ocean Blue Atmospheric Hero */}
       <section
         id="hero-section"
-        className="relative text-center pt-16 pb-20 sm:pt-20 sm:pb-24 px-4 overflow-hidden bg-gradient-to-b from-slate-50 via-indigo-50/40 to-white border-b border-slate-200/70"
+        className="relative pt-14 pb-24 sm:pt-18 sm:pb-28 px-4 overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(ellipse 80% 55% at 50% -10%, rgba(14, 165, 233, 0.24), transparent 65%), radial-gradient(circle at 50% 52%, rgba(2, 132, 199, 0.20), rgba(3, 19, 48, 0.55) 45%, #020817 78%)',
+        }}
       >
+        {/* Ocean atmospheric glow layers & curved luminous horizon */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[640px] h-[320px] rounded-full bg-indigo-400/10 blur-3xl"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px)',
+            backgroundSize: '64px 64px',
+            maskImage: 'radial-gradient(ellipse 75% 65% at 50% 45%, black 15%, transparent 75%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-56 left-1/2 -translate-x-1/2 w-[130%] h-[340px] rounded-[100%] border-t border-sky-400/30 bg-gradient-to-b from-sky-500/15 via-blue-900/15 to-transparent blur-md"
         />
 
-        <div className="max-w-4xl mx-auto relative z-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-indigo-200/80 text-xs font-semibold text-indigo-700 mb-6 shadow-2xs">
-            <Sparkles size={13} className="text-cyan-600" />
-            <span>AI Voice Interview · Adaptive Voice Platform</span>
+        <div className="max-w-5xl mx-auto relative z-10 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-950/70 border border-sky-400/30 text-xs font-semibold text-sky-200 mb-6 backdrop-blur-md shadow-[0_0_24px_rgba(14,165,233,0.18)]">
+            <Sparkles size={13} className="text-cyan-300" />
+            <span>AI Voice Interview · Deep Ocean Audio Engine</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-slate-900 leading-[1.12] mb-5 tracking-tight font-display">
-            Next-Gen Interview Preparation{' '}
-            <span className="bg-gradient-to-r from-indigo-600 to-cyan-600 bg-clip-text text-transparent">
-              Powered by Real-Time Voice AI
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-[1.1] mb-4 tracking-tight font-display">
+            Master Technical Interviews{' '}
+            <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-blue-400 bg-clip-text text-transparent">
+              With Real-Time Voice AI
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto mb-8 leading-relaxed">
-            Practice realistic voice mock interviews with adaptive follow-up depth, resume claim verification, and turn-cited competency scorecards.
+          <p className="text-sm sm:text-lg text-slate-300 max-w-2xl mx-auto mb-8 leading-relaxed">
+            Practice realistic voice interviews with adaptive follow-up depth, live resume claim verification, and turn-cited scorecards.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
-            <Link
-              to="/login"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm hover:shadow-[0_8px_24px_rgba(79,70,229,0.28)] transition-all"
-            >
-              <span>Sign In to Studio</span>
-              <ArrowRight size={16} />
-            </Link>
-            <Link
-              to="/register"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold text-sm hover:bg-slate-50 hover:border-slate-400 transition-all"
-            >
-              Create Free Account
-            </Link>
+          {/* Centerpiece Particle Robot + Interactive Liquid Controls */}
+          <div className="flex flex-col items-center justify-center my-4">
+            <div className="relative flex items-center justify-center">
+              <div
+                aria-hidden="true"
+                className="absolute w-72 h-72 rounded-full bg-sky-500/20 blur-3xl pointer-events-none"
+              />
+              <ParticleAgent state={agentState} size={248} />
+            </div>
+
+            {/* Liquid Glass Pill for Robot Voice States */}
+            <div className="mt-2 mb-7">
+              <LiquidNavbar
+                tone="dark"
+                items={agentStates.map((s) => ({
+                  label: s.label,
+                  fx: s.fx,
+                  icon:
+                    s.state === 'idle'
+                      ? NimbusIcons.home
+                      : s.state === 'listening'
+                      ? NimbusIcons.drop
+                      : s.state === 'thinking'
+                      ? NimbusIcons.globe
+                      : NimbusIcons.user,
+                }))}
+                active={agentStates.findIndex((s) => s.state === agentState)}
+                onChange={(idx) => setAgentState(agentStates[idx].state)}
+              />
+            </div>
+
+            {/* Liquid Action Bar */}
+            <div className="flex flex-col items-center gap-3">
+              <LiquidNavbar
+                tone="dark"
+                items={ctaItems}
+                defaultActive={0}
+                onChange={(idx) => {
+                  if (idx === 0) navigate('/register');
+                  else navigate('/login');
+                }}
+              />
+              <span className="text-xs text-sky-200/70">
+                Interactive liquid controls · Move cursor over the particle agent
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Symmetrical 3x2 Capabilities Grid */}
-      <section id="features-section" className="py-20 px-4 sm:px-6 bg-white">
+      {/* Capabilities Grid — Ocean Glass Cards */}
+      <section
+        id="features-section"
+        className="py-20 px-4 sm:px-6 bg-gradient-to-b from-[#030D24] via-[#041230] to-[#020817] border-t border-sky-400/15"
+      >
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-50 border border-indigo-200/70 text-xs font-semibold text-indigo-700 uppercase tracking-wider mb-3">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-xs font-semibold text-sky-300 uppercase tracking-wider mb-3">
               Voice-First Interview Suite
             </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-3 font-display">
+            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3 font-display">
               Engineered for Real Interview Readiness
             </h2>
-            <p className="text-slate-600 max-w-xl mx-auto text-sm sm:text-base">
+            <p className="text-slate-300 max-w-xl mx-auto text-sm sm:text-base">
               Streaming speech interaction paired with deterministic adaptive depth and structured evidence auditing.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map(({ icon: Icon, title, desc, tone }) => (
+            {features.map(({ icon: Icon, title, desc }) => (
               <div
                 key={title}
-                className="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_10px_28px_rgba(79,70,229,0.08)] transition-all flex flex-col"
+                className="group rounded-2xl p-6 bg-slate-900/55 backdrop-blur-md border border-sky-400/15 hover:border-sky-400/40 hover:bg-slate-900/80 shadow-[0_8px_30px_rgba(2,8,23,0.45)] hover:-translate-y-0.5 transition-all flex flex-col"
               >
-                <div
-                  className={`w-11 h-11 rounded-xl border flex items-center justify-center mb-4 transition-transform group-hover:scale-105 ${tone}`}
-                >
+                <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center mb-4 transition-transform group-hover:scale-105">
                   <Icon size={20} />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-2 font-display">{title}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed flex-1">{desc}</p>
+                <h3 className="text-base font-bold text-white mb-2 font-display">{title}</h3>
+                <p className="text-sm text-slate-300 leading-relaxed flex-1">{desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Bottom CTA */}
-      <section className="py-16 px-4 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 border-t border-slate-800/80">
-        <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-white mb-4 font-display">
-            Ready for your next technical interview?
-          </h2>
-          <p className="text-slate-300 mb-8 text-sm sm:text-base leading-relaxed">
-            Upload your resume, pick a target engineering role, and practice live voice probing with real feedback.
-          </p>
-          <Link
-            to="/register"
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm transition-all shadow-lg shadow-indigo-950/50"
-          >
-            <span>Start Practicing Free</span>
-            <ArrowRight size={16} />
-          </Link>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-slate-950 border-t border-slate-800/80 text-slate-400 py-8 px-4 sm:px-6 text-xs mt-auto">
+      {/* Ocean Footer */}
+      <footer className="bg-[#020612] border-t border-sky-400/15 text-slate-400 py-8 px-4 sm:px-6 text-xs mt-auto">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center shrink-0">
               <Mic size={15} />
             </div>
             <div>
-              <span className="font-bold text-slate-200 block text-xs">AI Voice Interview</span>
-              <span className="text-slate-400 text-[11px]">Adaptive Voice Platform</span>
+              <span className="font-bold text-slate-100 block text-xs">AI Voice Interview</span>
+              <span className="text-sky-300/80 text-[11px]">Adaptive Ocean Studio</span>
             </div>
           </div>
           <p className="text-slate-400 text-center sm:text-right">

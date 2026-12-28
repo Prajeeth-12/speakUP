@@ -52,12 +52,12 @@ const RegisterPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex">
       {/* Left panel */}
-      <div className="hidden lg:flex lg:w-[45%] bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 flex-col justify-between p-12 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10 pointer-events-none">
+      <div className="hidden lg:flex lg:w-[45%] bg-gradient-to-br from-[#020817] via-[#041B3E] to-[#020817] flex-col justify-between p-12 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-15 pointer-events-none">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="absolute border border-indigo-300 rounded-full"
+              className="absolute border border-sky-400 rounded-full"
               style={{
                 width: `${(i + 1) * 140}px`,
                 height: `${(i + 1) * 140}px`,
