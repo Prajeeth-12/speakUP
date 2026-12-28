@@ -2,6 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { CandidateLayout } from '@/components/CandidateLayout';
 import { ProgressiveFluxLoader } from '@/components/ui/progressive-flux-loader';
+import { FileUpload } from '@/components/ui/file-upload';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   FileText,
@@ -133,9 +134,7 @@ const ProfilePage: React.FC = () => {
       .finally(() => setHistoryLoading(false));
   }, [isScorecardsView]);
 
-  const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadResumeFile = async (file: File) => {
     setResumeUploading(true);
     try {
       await api.uploadResumeFile(file);
@@ -154,8 +153,14 @@ const ProfilePage: React.FC = () => {
       });
     } finally {
       setResumeUploading(false);
-      e.target.value = '';
     }
+  };
+
+  const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadResumeFile(file);
+    e.target.value = '';
   };
 
   const getScoreBand = (score: number) => {
@@ -386,22 +391,12 @@ const ProfilePage: React.FC = () => {
                 )}
               </div>
             ) : (
-              <label className="flex flex-col items-center gap-3 border-2 border-dashed border-[#EBEBEB] rounded-2xl p-10 cursor-pointer hover:border-[#947AFC]/60 hover:bg-[#F3EFFE]/30 transition-all text-center">
-                <UploadCloud size={36} className="text-[#6D28D9]" />
-                <div>
-                  <p className="text-xs font-semibold text-[#0A0A0A]">
-                    Click or drop to upload your resume (PDF / DOCX / TXT)
-                  </p>
-                  <p className="text-[11px] text-[#52525B] mt-1">Maximum file size: 5MB</p>
-                </div>
-                <input
-                  type="file"
-                  accept=".pdf,.docx,.txt"
-                  className="hidden"
-                  onChange={handleResumeUpload}
-                  disabled={resumeUploading}
-                />
-              </label>
+              <FileUpload
+                onFileSelect={uploadResumeFile}
+                uploading={resumeUploading}
+                title="Upload your resume"
+                subtitle="Drag and drop PDF, DOCX, or TXT (max 5MB), or click to browse"
+              />
             )}
           </div>
         </div>

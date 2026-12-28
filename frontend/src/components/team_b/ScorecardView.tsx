@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { Timeline } from "@/components/ui/timeline";
 import { 
   Award, TrendingUp, CheckCircle2, AlertTriangle, Calendar, 
   Sparkles, Target, Compass, ChevronRight, BookOpen, ShieldCheck 
@@ -309,51 +310,39 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
           </div>
         </div>
 
-        {/* 30-Day Personalized Roadmap */}
-        <div className="p-6 bg-slate-50/70">
-          <div className="flex items-center justify-between mb-4">
+        {/* 30-Day Personalized Roadmap (Scroll-Linked Timeline) */}
+        <div className="p-6 bg-[#FAFAFA]">
+          <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
-              <Compass size={16} className="text-indigo-600" />
-              <h3 className="text-sm font-bold text-slate-900 font-display">
+              <Compass size={16} className="text-[#6D28D9]" />
+              <h3 className="text-sm font-semibold text-[#0A0A0A]">
                 Personalized 30-Day Remediation Roadmap
               </h3>
             </div>
-            <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
-              <BookOpen size={13} /> Weekly milestones
+            <span className="text-[11px] font-semibold text-[#52525B] flex items-center gap-1">
+              <BookOpen size={13} className="text-[#6D28D9]" /> Weekly milestones
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {activeData.roadmap.map((week) => (
-              <div 
-                key={week.week}
-                className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2.5 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="w-5 h-5 rounded-md bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-[10px]">
-                      {week.week}
-                    </span>
-                    <span className="text-xs font-bold text-[#111827] line-clamp-1">
-                      {week.focus}
-                    </span>
-                  </div>
-                  <ul className="space-y-1.5 mt-2">
-                    {week.tasks.map((task, tidx) => (
-                      <li key={tidx} className="text-[11px] text-gray-600 flex items-start gap-1.5 leading-snug">
-                        <ChevronRight size={12} className="text-gray-400 shrink-0 mt-0.5" />
-                        <span>{task}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] text-gray-400 font-medium">
-                  <span>Week {week.week} Target</span>
-                  <ShieldCheck size={13} className="text-gray-400" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <Timeline
+            items={activeData.roadmap.map((week) => ({
+              badge: `Week ${week.week}`,
+              title: week.focus,
+              content: (
+                <ul className="space-y-1.5 mt-1">
+                  {week.tasks.map((task, tidx) => (
+                    <li
+                      key={tidx}
+                      className="text-xs text-[#52525B] flex items-start gap-2 leading-relaxed"
+                    >
+                      <ChevronRight size={13} className="text-[#6D28D9] shrink-0 mt-0.5" />
+                      <span>{task}</span>
+                    </li>
+                  ))}
+                </ul>
+              ),
+            }))}
+          />
         </div>
       </div>
     </div>

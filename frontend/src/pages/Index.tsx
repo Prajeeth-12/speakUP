@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { BentoGrid, BentoCard } from '@/components/ui/bento-grid';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
+import { FileUpload } from '@/components/ui/file-upload';
 import {
   BarChart3, Building2, FileText, UploadCloud,
   ArrowRight, Target, CheckCircle,
@@ -184,10 +185,7 @@ const Index = () => {
     { value: 'hard', label: 'Advanced', description: 'Complex scenarios and follow-ups', bars: 3, color: 'red' },
   ];
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processResumeFile = async (file: File) => {
     const validTypes = [
       'text/plain',
       'application/pdf',
@@ -222,7 +220,6 @@ const Index = () => {
         setIsUploading(false);
       }
     }
-    e.target.value = '';
   };
 
   const handleStartInterview = () => {
@@ -520,62 +517,30 @@ const Index = () => {
                 </span>
               </div>
 
-              <div
-                className={`flex-1 flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-5 text-center transition-all ${
-                  resumeContent
-                    ? 'border-[#15803D]/40 bg-[#DCFCE7]/30'
-                    : 'border-[#EBEBEB] bg-[#FAFAFA] hover:border-[#947AFC]/60 hover:bg-[#F3EFFE]/30'
-                }`}
-              >
-                {resumeContent ? (
-                  <div className="space-y-2">
-                    <CheckCircle className="w-8 h-8 text-[#15803D] mx-auto" />
-                    <p className="text-[#0A0A0A] font-semibold text-xs">Resume extracted successfully!</p>
-                    <p className="text-[#52525B] text-[11px]">
-                      AI agent will probe claims based on your projects and stack.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setResumeContent('')}
-                      className="text-[#6D28D9] hover:text-black text-xs font-semibold underline cursor-pointer"
-                    >
-                      Upload a different resume
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    <UploadCloud className="w-8 h-8 text-[#6D28D9] mx-auto" />
-                    <div>
-                      <p className="text-[#0A0A0A] font-semibold text-xs">Drag &amp; drop resume or click to browse</p>
-                      <p className="text-[#52525B] text-[11px] mt-0.5">Supports PDF, DOCX, and TXT files</p>
-                    </div>
-                    <input
-                      type="file"
-                      accept=".txt,.pdf,.docx"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                      id="resume-upload"
-                      disabled={isUploading}
-                    />
-                    <label
-                      htmlFor="resume-upload"
-                      className="inline-flex items-center gap-1.5 bg-black hover:bg-[#6D28D9] text-white font-semibold text-xs py-2 px-4 rounded-full cursor-pointer transition-colors"
-                    >
-                      {isUploading ? (
-                        <>
-                          <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          <span>Processing...</span>
-                        </>
-                      ) : (
-                        <>
-                          <UploadCloud className="w-3.5 h-3.5" />
-                          <span>Choose File</span>
-                        </>
-                      )}
-                    </label>
-                  </div>
-                )}
-              </div>
+              {resumeContent ? (
+                <div className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-[#15803D]/40 bg-[#DCFCE7]/30 rounded-2xl p-5 text-center space-y-2">
+                  <CheckCircle className="w-8 h-8 text-[#15803D] mx-auto" />
+                  <p className="text-[#0A0A0A] font-semibold text-xs">Resume extracted successfully!</p>
+                  <p className="text-[#52525B] text-[11px]">
+                    AI agent will probe claims based on your projects and stack.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setResumeContent('')}
+                    className="text-[#6D28D9] hover:text-black text-xs font-semibold underline cursor-pointer"
+                  >
+                    Upload a different resume
+                  </button>
+                </div>
+              ) : (
+                <FileUpload
+                  onFileSelect={processResumeFile}
+                  uploading={isUploading}
+                  title="Attach your resume"
+                  subtitle="Drag & drop PDF, DOCX, or TXT for dynamic claim probing"
+                  className="flex-1 p-5 sm:p-6"
+                />
+              )}
             </div>
           </div>
 

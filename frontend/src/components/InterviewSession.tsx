@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CockpitChatStream from './CockpitChatStream';
 import AgentStageBackground, { type AgentMode } from './AgentStageBackground';
+import { TextShimmer } from '@/components/ui/text-shimmer';
 import TranscriptDrawer from './TranscriptDrawer';
 import InterviewInstructionsModal from './InterviewInstructionsModal';
 import { SessionWarningDialog } from './SessionWarningDialog';
@@ -332,13 +333,19 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
                     }
                   />
                   <span className="truncate">
-                    {turnState === 'ai'
-                      ? audioPlaying
-                        ? 'Interviewer is speaking…'
-                        : 'Interviewer is preparing a follow-up…'
-                      : isListening
-                      ? 'Mic active — speak clearly, your words stream live above'
-                      : 'Connecting microphone…'}
+                    {turnState === 'ai' ? (
+                      audioPlaying ? (
+                        'Interviewer is speaking…'
+                      ) : (
+                        <TextShimmer className="font-medium">
+                          Interviewer is preparing a follow-up…
+                        </TextShimmer>
+                      )
+                    ) : isListening ? (
+                      'Mic active — speak clearly, your words stream live above'
+                    ) : (
+                      <TextShimmer className="font-medium">Connecting microphone…</TextShimmer>
+                    )}
                   </span>
                 </div>
               )}
