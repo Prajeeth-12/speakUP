@@ -150,7 +150,8 @@ const TranscriptDrawer: React.FC<TranscriptDrawerProps> = ({
           <button
             type="button"
             onClick={handleDownloadTranscript}
-            className="p-2 rounded-full bg-white hover:bg-[#F3EFFE] border border-[#EBEBEB] hover:border-[#947AFC]/40 text-[#52525B] hover:text-[#6D28D9] transition-colors cursor-pointer"
+            aria-label="Download transcript"
+            className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white hover:bg-[#F3EFFE] border border-[#EBEBEB] hover:border-[#947AFC]/40 text-[#52525B] hover:text-[#6D28D9] transition-colors cursor-pointer"
             title="Download Transcript"
           >
             <Download className="w-4 h-4" />
@@ -159,7 +160,7 @@ const TranscriptDrawer: React.FC<TranscriptDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close transcript"
-            className="p-2 rounded-full bg-white hover:bg-[#F4F4F5] border border-[#EBEBEB] text-[#52525B] hover:text-[#0A0A0A] transition-colors cursor-pointer"
+            className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white hover:bg-[#F4F4F5] border border-[#EBEBEB] text-[#52525B] hover:text-[#0A0A0A] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

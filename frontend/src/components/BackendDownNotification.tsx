@@ -19,7 +19,7 @@ const BackendDownNotification: React.FC<BackendDownNotificationProps> = ({ isOpe
             type="button"
             onClick={onClose}
             aria-label="Close notice"
-            className="absolute top-4 right-4 p-1.5 rounded-full text-[#71717A] hover:text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
+            className="absolute top-3 right-3 w-10 h-10 inline-flex items-center justify-center rounded-full text-[#71717A] hover:text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

@@ -144,7 +144,7 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               aria-label="Open navigation sidebar"
-              className="lg:hidden p-2 rounded-full hover:bg-[#F4F4F5] text-[#0A0A0A] cursor-pointer"
+              className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-full hover:bg-[#F4F4F5] text-[#0A0A0A] cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>

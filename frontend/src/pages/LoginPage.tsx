@@ -142,8 +142,9 @@ const LoginPage: React.FC = () => {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-black">Email address</label>
+              <label htmlFor="login-email" className="text-sm font-medium text-black">Email address</label>
               <input
+                id="login-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -156,7 +157,7 @@ const LoginPage: React.FC = () => {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-black">Password</label>
+                <label htmlFor="login-password" className="text-sm font-medium text-black">Password</label>
                 <button
                   type="button"
                   onClick={() => alert('Password reset is handled through your account provider.')}
@@ -167,19 +168,20 @@ const LoginPage: React.FC = () => {
               </div>
               <div className="relative">
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   autoComplete="current-password"
                   required
-                  className="w-full px-4 py-3 pr-11 rounded-xl border border-black/15 text-sm text-black placeholder-black/35 bg-[#FAFAFA] focus:bg-white focus:outline-none focus:border-[#947AFC] focus:ring-2 focus:ring-[#947AFC]/20 transition-all"
+                  className="w-full px-4 py-3 pr-12 rounded-xl border border-black/15 text-sm text-black placeholder-black/35 bg-[#FAFAFA] focus:bg-white focus:border-[#947AFC] focus:ring-2 focus:ring-[#947AFC]/20 transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/45 hover:text-black cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-lg text-black/45 hover:text-black cursor-pointer"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>

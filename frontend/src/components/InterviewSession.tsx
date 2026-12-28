@@ -201,7 +201,11 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
             </span>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F3EFFE] text-[#6D28D9] text-xs font-semibold">
+          <div
+            role="status"
+            aria-live="polite"
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F3EFFE] text-[#6D28D9] text-xs font-semibold"
+          >
             <span
               className={`w-2 h-2 rounded-full ${
                 turnState === 'ai'

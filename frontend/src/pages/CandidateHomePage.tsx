@@ -104,18 +104,13 @@ const CandidateHomePage: React.FC = () => {
             {INTERVIEW_PRESETS.map((preset) => (
               <div
                 key={preset.id}
-                onClick={() => navigate(`/interview?preset=${preset.id}`)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    navigate(`/interview?preset=${preset.id}`);
-                  }
-                }}
-                className="group bg-white rounded-2xl border border-[#EBEBEB] hover:border-[#947AFC]/60 p-4 flex items-center justify-between gap-4 transition-all hover:shadow-[0_6px_20px_-12px_rgba(109,40,217,0.22)] cursor-pointer"
+                className="group relative bg-white rounded-2xl border border-[#EBEBEB] hover:border-[#947AFC]/60 p-4 flex items-center justify-between gap-4 transition-all hover:shadow-[0_6px_20px_-12px_rgba(109,40,217,0.22)]"
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/interview?preset=${preset.id}`)}
+                  className="flex items-center gap-3.5 min-w-0 flex-1 text-left cursor-pointer after:absolute after:inset-0 after:rounded-2xl"
+                >
                   <CompanyLogo brand={preset.brand} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -124,19 +119,16 @@ const CandidateHomePage: React.FC = () => {
                       </h3>
                     </div>
                     <p className="text-xs text-[#52525B] truncate mt-0.5">
-                      {preset.company} · <span className="font-mono text-[11px]">{preset.duration}m</span> · {preset.summary}
+                      {preset.company} · <span className="font-mono text-xs">{preset.duration}m</span> · {preset.summary}
                     </p>
                   </div>
-                </div>
+                </button>
 
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/interview?preset=${preset.id}&autoStart=true`);
-                  }}
+                  onClick={() => navigate(`/interview?preset=${preset.id}&autoStart=true`)}
                   title={`Start ${preset.company} ${preset.title} interview`}
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#F4F4F5] group-hover:bg-[#6D28D9] text-[#0A0A0A] group-hover:text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                  className="relative z-10 inline-flex items-center gap-1 px-4 py-2 min-h-[36px] rounded-full bg-[#F4F4F5] group-hover:bg-[#6D28D9] text-[#0A0A0A] group-hover:text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
                 >
                   <span>Start</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -169,9 +161,22 @@ const CandidateHomePage: React.FC = () => {
 
           <div className="space-y-3">
             {loading ? (
-              <div className="p-12 text-center text-[#52525B] bg-white rounded-2xl border border-[#EBEBEB] flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-[#6D28D9]" />
-                <span className="text-xs font-medium">Loading interview history…</span>
+              <div className="space-y-3" aria-busy="true" aria-label="Loading interview history">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className="bg-white rounded-2xl border border-[#EBEBEB] p-5 flex items-center justify-between gap-4 animate-pulse"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-[#F4F4F5]" />
+                      <div className="space-y-2">
+                        <div className="h-3.5 w-40 rounded-full bg-[#F4F4F5]" />
+                        <div className="h-3 w-24 rounded-full bg-[#F4F4F5]" />
+                      </div>
+                    </div>
+                    <div className="h-8 w-28 rounded-full bg-[#F4F4F5]" />
+                  </div>
+                ))}
               </div>
             ) : history.length === 0 ? (
               <SpotlightCard className="px-8 py-12">

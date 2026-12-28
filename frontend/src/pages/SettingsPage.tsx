@@ -76,9 +76,19 @@ const SettingsPage: React.FC = () => {
     </div>
   );
 
-  const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  const Field: React.FC<{ label: string; htmlFor?: string; children: React.ReactNode }> = ({
+    label,
+    htmlFor,
+    children,
+  }) => (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 py-3.5 border-b border-[#EBEBEB] last:border-0">
-      <label className="text-sm text-[#52525B] font-medium shrink-0">{label}</label>
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className="text-sm text-[#52525B] font-medium shrink-0">
+          {label}
+        </label>
+      ) : (
+        <span className="text-sm text-[#52525B] font-medium shrink-0">{label}</span>
+      )}
       {children}
     </div>
   );
@@ -131,11 +141,12 @@ const SettingsPage: React.FC = () => {
 
           {/* Audio / Voice */}
           <Section title="Audio &amp; Voice" icon={<Mic size={16} />}>
-            <Field label="Preferred AI voice">
+            <Field label="Preferred AI voice" htmlFor="settings-ai-voice">
               <select
+                id="settings-ai-voice"
                 value={prefs.voice}
                 onChange={(e) => handleVoiceChange(e.target.value)}
-                className="text-sm font-medium text-[#0A0A0A] bg-[#FAFAFA] border border-[#EBEBEB] rounded-xl px-3.5 py-2 focus:bg-white focus:outline-none focus:border-[#947AFC]"
+                className="text-sm font-medium text-[#0A0A0A] bg-[#FAFAFA] border border-[#EBEBEB] rounded-xl px-3.5 py-2 focus:bg-white focus:border-[#947AFC]"
               >
                 {VOICES.map((v) => (
                   <option key={v.id} value={v.id}>

@@ -1,65 +1,72 @@
-/* AI-Native Voice Studio — Indigo + Cyan on Slate-White */
+/* AI Voice Interview — Monochrome + Soft Lavender Design Tokens */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 210 40% 98%; /* #F8FAFC */
-    --foreground: 222 47% 11%; /* #0F172A */
+    --background: 0 0% 98%; /* #FAFAFA */
+    --foreground: 0 0% 4%; /* #0A0A0A */
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 0 0% 4%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 0 0% 4%;
 
-    --primary: 243 75% 59%; /* #4F46E5 Electric Indigo */
+    --primary: 263 70% 50%; /* #6D28D9 Deep Lavender */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 192 91% 36%; /* #0891B2 Crisp Cyan */
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 252 95% 73%; /* #947AFC Lavender Accent */
+    --secondary-foreground: 0 0% 4%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%; /* #64748B */
+    --muted: 240 5% 96%; /* #F4F4F5 */
+    --muted-foreground: 240 4% 34%; /* #52525B */
 
-    --accent: 226 100% 97%; /* #EEF2FF Soft Indigo Tint */
-    --accent-foreground: 243 75% 45%;
+    --accent: 256 91% 97%; /* #F3EFFE Lavender Tint */
+    --accent-foreground: 263 70% 50%;
 
-    --destructive: 347 77% 50%; /* #E11D48 */
+    --destructive: 0 74% 42%; /* #B91C1C */
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%; /* #E2E8F0 */
-    --input: 214 32% 91%;
-    --ring: 243 75% 59%; /* #4F46E5 */
+    --border: 0 0% 92%; /* #EBEBEB */
+    --input: 0 0% 92%;
+    --ring: 263 70% 50%; /* #6D28D9 */
 
     --radius: 0.875rem;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 243 75% 59%;
+    --sidebar-foreground: 0 0% 4%;
+    --sidebar-primary: 263 70% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 226 100% 97%;
-    --sidebar-accent-foreground: 243 75% 45%;
-    --sidebar-border: 214 32% 91%;
-    --sidebar-ring: 243 75% 59%;
+    --sidebar-accent: 256 91% 97%;
+    --sidebar-accent-foreground: 263 70% 50%;
+    --sidebar-border: 0 0% 92%;
+    --sidebar-ring: 263 70% 50%;
 
     /* Semantic Studio Tokens */
-    --brand-primary: #4F46E5;
-    --brand-primary-hover: #4338CA;
-    --brand-accent: #0891B2;
-    --brand-accent-light: #ECFEFF;
-    --brand-dark: #0F172A;
-    --brand-slate: #334155;
-    --brand-muted: #64748B;
-    --brand-light: #F8FAFC;
-    --brand-border: #E2E8F0;
+    --surface: #FFFFFF;
+    --surface-subtle: #FAFAFA;
+    --border-subtle: #EBEBEB;
+    --ink: #0A0A0A;
+    --ink-muted: #52525B;
+    --accent-hex: #6D28D9;
+    --accent-soft: #F3EFFE;
+    --brand-primary: #6D28D9;
+    --brand-primary-hover: #0A0A0A;
+    --brand-accent: #947AFC;
+    --brand-accent-light: #F3EFFE;
+    --brand-dark: #0A0A0A;
+    --brand-slate: #18181B;
+    --brand-muted: #52525B;
+    --brand-light: #FAFAFA;
+    --brand-border: #EBEBEB;
   }
 }
 
 @layer base {
   * {
-    @apply border-border selection:bg-indigo-500/15 selection:text-indigo-950;
+    @apply border-border selection:bg-[#947AFC]/20 selection:text-[#0A0A0A];
     -webkit-overflow-scrolling: touch;
   }
 
@@ -69,22 +76,32 @@
   }
 
   body {
-    @apply bg-[#F8FAFC] text-slate-900 font-sans antialiased overflow-x-hidden;
-    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
-    background-color: #F8FAFC;
-    color: #0F172A;
+    @apply bg-[#FAFAFA] text-[#0A0A0A] font-sans antialiased overflow-x-hidden;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--surface-subtle);
+    color: var(--ink);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display tracking-tight text-slate-900;
-    font-family: 'Space Grotesk', 'DM Sans', system-ui, sans-serif;
+    @apply tracking-tight text-[#0A0A0A];
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   }
-  
+
   code, pre {
     @apply font-mono;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Red Hat Mono', ui-monospace, monospace;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #6D28D9;
+    outline-offset: 2px;
   }
   
   input,

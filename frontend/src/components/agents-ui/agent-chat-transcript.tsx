@@ -165,6 +165,9 @@ export const AgentChatTranscript: React.FC<AgentChatTranscriptProps> = ({
       <div
         ref={viewportRef}
         onScroll={handleScroll}
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions text"
         className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-3.5 scroll-smooth"
       >
         {isEmpty ? (

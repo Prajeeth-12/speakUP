@@ -224,9 +224,22 @@ const ProfilePage: React.FC = () => {
               </div>
 
               {historyLoading ? (
-                <div className="bg-white rounded-2xl border border-[#EBEBEB] p-12 text-center text-xs text-[#52525B] flex items-center justify-center gap-2">
-                  <Loader2 className="w-5 h-5 animate-spin text-[#6D28D9]" />
-                  <span>Loading past interviews…</span>
+                <div className="space-y-3" aria-busy="true" aria-label="Loading scorecards">
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="bg-white rounded-2xl border border-[#EBEBEB] p-5 flex items-center justify-between gap-4 animate-pulse"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-13 h-13 rounded-2xl bg-[#F4F4F5]" />
+                        <div className="space-y-2">
+                          <div className="h-3.5 w-44 rounded-full bg-[#F4F4F5]" />
+                          <div className="h-3 w-28 rounded-full bg-[#F4F4F5]" />
+                        </div>
+                      </div>
+                      <div className="h-9 w-20 rounded-full bg-[#F4F4F5]" />
+                    </div>
+                  ))}
                 </div>
               ) : historyItems.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-[#EBEBEB] p-12 text-center">

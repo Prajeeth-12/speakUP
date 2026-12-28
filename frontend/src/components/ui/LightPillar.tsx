@@ -193,11 +193,19 @@ const LightPillar: React.FC<LightPillarProps> = ({
     window.addEventListener('mousemove', onMove, { passive: true });
     canvas.addEventListener('click', onClick);
 
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     let raf = 0;
+    let renderedOnce = false;
     const start = performance.now();
     const render = (now: number) => {
-      raf = requestAnimationFrame(render);
-      if (!visible) return;
+      if (!prefersReduced) {
+        raf = requestAnimationFrame(render);
+      }
+      if (!visible && renderedOnce) return;
+      renderedOnce = true;
 
       mouse.x += (mouse.tx - mouse.x) * 0.06;
       mouse.y += (mouse.ty - mouse.y) * 0.06;
