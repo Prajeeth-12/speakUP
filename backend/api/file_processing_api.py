@@ -6,16 +6,18 @@ from pydantic import BaseModel
 from backend.api.auth_api import get_current_user
 from backend.config import get_logger
 from backend.config.file_processing_config import ERROR_MESSAGES
+from backend.services.resume_intelligence import extract_candidate_intelligence
 from backend.utils.file_utils import extract_text_from_docx, extract_text_from_pdf
 from backend.utils.file_validator import create_file_validator
 
 # V2: structured resume intelligence
 try:
-    from backend.rag import ResumeParser, ResumePreValidator, StructuredCandidateProfile
+    from backend.rag import ResumeParser, ResumePreValidator
     from backend.rag.pre_validator import PreValidationError
     _RAG_AVAILABLE = True
 except ImportError:
     _RAG_AVAILABLE = False
+    PreValidationError = ValueError
 
 logger = get_logger(__name__)
 
@@ -23,11 +25,13 @@ class ResumeUploadResponse(BaseModel):
     filename: str
     resume_text: str
     message: str
-    # V2 structured fields — None when RAG not available
+    # V2 structured fields
     skills: list | None = None
+    projects: list | None = None
     claims: list | None = None
     seniority: str | None = None
     sections: dict | None = None
+    cache_key: str | None = None
 
 def create_file_processing_api(app):
     router = APIRouter(prefix="/files", tags=["File Processing"])
@@ -56,44 +60,39 @@ def create_file_processing_api(app):
             # Validate extracted text
             validated_text = file_validator.validate_extracted_text(extracted_text, file.filename)
             
-            # V2: run structured RAG pipeline if available
-            skills, claims, seniority, sections = None, None, None, None
+            # V2: run structured validation + Candidate Intelligence Layer
+            skills, projects, claims, seniority, sections, cache_key = None, None, None, None, None, None
+            cleaned_text = validated_text
             if _RAG_AVAILABLE:
                 try:
-                    validator = ResumePreValidator()
-                    # Injection defense + non-resume rejection
-                    validation = await validator.validate(validated_text)
-                    if not validation.is_resume:
-                        raise HTTPException(status_code=400, detail="Uploaded file does not appear to be a resume.")
-                    if validation.has_injection:
-                        raise HTTPException(status_code=400, detail="Resume content failed security validation.")
-
-                    parser = ResumeParser()
-                    profile: StructuredCandidateProfile = parser.parse(validated_text)
-                    skills = profile.skills
-                    claims = [c.dict() for c in profile.claims]
-                    seniority = profile.seniority
+                    _, cleaned_text = ResumePreValidator.sanitize_and_validate_text(validated_text)
+                    profile = ResumeParser.parse_profile(cleaned_text)
+                    seniority = profile.seniority_detected
                     sections = profile.sections
-                    logger.info(f"RAG pipeline: {len(skills)} skills, {len(claims)} claims, seniority={seniority}")
-                except HTTPException:
-                    raise
+                except PreValidationError as pve:
+                    raise HTTPException(status_code=400, detail=str(pve))
                 except Exception as e:
-                    logger.warning(f"RAG pipeline failed (non-fatal): {type(e).__name__}")
+                    logger.warning(f"RAG pre-validation skipped (non-fatal): {type(e).__name__}: {e}")
+
+            intel = extract_candidate_intelligence(cleaned_text)
+            skills = intel.skill_names()
+            projects = [p.model_dump() for p in intel.projects]
+            claims = [c.model_dump() for c in intel.claims]
+            cache_key = intel.cache_key
 
             logger.info("Successfully processed resume file")  # no filename in logs (PII)
             try:
                 from backend.database import AsyncSessionLocal
                 from backend.repositories import ResumeRepository
-                from backend.services.evaluation import extract_structured_claims
-                parsed_skills, parsed_projects, parsed_claims = extract_structured_claims(validated_text)
-                if parsed_claims or parsed_skills:
+                legacy_claims = intel.legacy_claim_dicts()
+                if legacy_claims or skills:
                     async with AsyncSessionLocal() as db:
                         await ResumeRepository(db).save_parsed_resume(
                             user_id=str(current_user["id"]),
-                            raw_text=validated_text,
-                            skills=parsed_skills,
-                            projects=parsed_projects,
-                            claims=parsed_claims,
+                            raw_text=cleaned_text,
+                            skills=skills or [],
+                            projects=[p.name for p in intel.projects],
+                            claims=legacy_claims,
                         )
                         await db.commit()
             except Exception as db_err:
@@ -101,12 +100,14 @@ def create_file_processing_api(app):
 
             return ResumeUploadResponse(
                 filename=file.filename or "unknown_file",
-                resume_text=validated_text,
+                resume_text=cleaned_text,
                 message="File processed successfully.",
                 skills=skills,
+                projects=projects,
                 claims=claims,
                 seniority=seniority,
                 sections=sections,
+                cache_key=cache_key,
             )
 
         except HTTPException:

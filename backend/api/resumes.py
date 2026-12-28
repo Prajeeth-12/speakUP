@@ -10,6 +10,7 @@ from backend.database import get_db
 from backend.models.resume_claim import ResumeClaim
 from backend.repositories import ResumeRepository
 from backend.services.evaluation import audit_claims_against_turns, extract_structured_claims
+from backend.services.resume_intelligence import extract_candidate_intelligence
 
 router = APIRouter(prefix="/resumes", tags=["Resume Parsing & Claim Verification"])
 
@@ -31,6 +32,10 @@ class ResumeClaimResponse(BaseModel):
     skills: list[str]
     projects: list[str]
     claims: list[str]
+    skill_items: list[dict] = []
+    project_items: list[dict] = []
+    claim_items: list[dict] = []
+    cache_key: str | None = None
 
 
 class ClaimAuditRequest(BaseModel):
@@ -45,7 +50,10 @@ async def parse_resume(
 ):
     """Parse candidate resume into skills, projects, and verifiable technical claims."""
     target_user_id = str(user["id"])
-    skills, projects, structured_claims = extract_structured_claims(req.resume_text)
+    intel = extract_candidate_intelligence(req.resume_text)
+    skills = intel.skill_names()
+    projects = intel.project_names()
+    structured_claims = intel.legacy_claim_dicts()
 
     repo = ResumeRepository(db)
     claim_record = await repo.save_parsed_resume(
@@ -62,6 +70,10 @@ async def parse_resume(
         skills=skills,
         projects=projects,
         claims=[c["claim_text"] for c in structured_claims],
+        skill_items=[s.model_dump() for s in intel.skills],
+        project_items=[p.model_dump() for p in intel.projects],
+        claim_items=[c.model_dump() for c in intel.claims],
+        cache_key=intel.cache_key,
     )
 
 
@@ -79,7 +91,7 @@ async def audit_resume_claims(
     repo = ResumeRepository(db)
     items = await repo.get_claim_items(user_id)
     claims_payload = [{"claim_text": item.claim_text, "skill_tag": item.skill_tag} for item in items]
-    audited = audit_claims_against_turns(claims_payload, req.turns)
+    audited = audit_claims_against_turns(claims_payload, req.turns, mark_untested=True)
 
     for item, res in zip(items, audited):
         item.verification_status = res.status
@@ -91,10 +103,14 @@ async def audit_resume_claims(
         "user_id": user_id,
         "claims": [
             {
+                "claim_id": r.claim_id,
                 "claim_text": r.claim_text,
                 "skill_tag": r.skill_tag,
                 "status": r.status,
                 "cited_turn_indices": r.cited_turn_indices,
+                "evidence": r.evidence,
+                "confidence": r.confidence,
+                "coverage_status": r.coverage_status,
                 "rationale": r.rationale,
             }
             for r in audited

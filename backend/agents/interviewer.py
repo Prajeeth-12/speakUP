@@ -28,6 +28,12 @@ from backend.agents.templates.interviewer_templates import (
 from backend.utils.common import safe_get_or_default
 from backend.utils.event_bus import Event, EventBus, EventType
 from backend.utils.time_manager import InterviewTimeManager, TimeContext, TimePhase
+from backend.services.interview.claim_tracker import ClaimTracker
+from backend.services.resume_intelligence import (
+    build_candidate_jd_brief,
+    extract_candidate_intelligence,
+    wrap_untrusted_text,
+)
 
 
 class InterviewerAgent:
@@ -75,13 +81,47 @@ class InterviewerAgent:
 
         self.state = InterviewState()
         self.current_depth_hint: str = "probe_deeper"
+        self.latest_directive: dict[str, Any] | None = None
+        self.candidate_profile = None
+        self.candidate_brief: str = ""
+        self.claim_tracker = ClaimTracker(claims=[], initial_difficulty_tier=2)
+        self._init_candidate_intelligence()
 
         self.event_bus.subscribe(EventType.SESSION_START, self._handle_session_start)
         self.event_bus.subscribe(EventType.SESSION_END, self._handle_session_end)
         self.event_bus.subscribe(EventType.SESSION_RESET, self._handle_session_reset)
 
-    def apply_depth_signal(self, signal) -> None:
-        """Update session difficulty & pacing hint from AdaptiveDepthEngine without altering prompt templates."""
+    def _init_candidate_intelligence(self) -> None:
+        """Build structured resume intelligence, compact JD brief, and live claim tracker."""
+        tier_num = {"easy": 1, "medium": 2, "hard": 3}.get(str(self.difficulty_level).lower(), 2)
+        if self.resume_content and self.resume_content.strip():
+            self.candidate_profile = extract_candidate_intelligence(self.resume_content)
+            self.candidate_brief = build_candidate_jd_brief(
+                self.candidate_profile,
+                job_role=self.job_role,
+                job_description=self.job_description or "",
+            )
+            self.claim_tracker = ClaimTracker(
+                claims=self.candidate_profile.legacy_claim_dicts(),
+                initial_difficulty_tier=tier_num,
+            )
+        else:
+            self.candidate_profile = None
+            self.candidate_brief = (
+                build_candidate_jd_brief(None, job_role=self.job_role, job_description=self.job_description or "")
+                if (self.job_description and self.job_description.strip())
+                else ""
+            )
+            self.claim_tracker = ClaimTracker(claims=[], initial_difficulty_tier=tier_num)
+
+    def apply_depth_signal(
+        self,
+        signal,
+        *,
+        transcript_text: str = "",
+        turn_id: int | None = None,
+    ) -> None:
+        """Update deterministic difficulty, directive, and live claim memory from AdaptiveDepthEngine."""
         tier_map = {"L1": "easy", "L2": "medium", "L3": "hard"}
         tier = getattr(signal, "difficulty_tier", None)
         if tier in tier_map:
@@ -89,6 +129,17 @@ class InterviewerAgent:
         hint = getattr(signal, "recommendation", None)
         if hint:
             self.current_depth_hint = hint
+        if hasattr(signal, "to_directive_dict"):
+            self.latest_directive = signal.to_directive_dict()
+        if transcript_text and turn_id is not None:
+            topics = self._extract_topics_from_text(transcript_text)
+            self.claim_tracker.update_turn(
+                transcript_text,
+                turn_id=turn_id,
+                signal_score=int(getattr(signal, "score", 1)),
+                difficulty_tier_str=str(tier or "L1"),
+                topics=topics,
+            )
 
     # ------------------------------------------------------------------
     # System prompt — this is what Nova Sonic receives as its instructions
@@ -107,21 +158,37 @@ TIME AWARENESS:
 - Time Pressure: {time_info['time_pressure']}
 """
 
+        safe_jd = (
+            wrap_untrusted_text("job_description", self.job_description)
+            if self.job_description and str(self.job_description).strip()
+            else DEFAULT_VALUE_NOT_PROVIDED
+        )
+        safe_resume = self.candidate_brief or safe_get_or_default(self.resume_content, DEFAULT_VALUE_NOT_PROVIDED)
+
         base_prompt = INTERVIEWER_SYSTEM_PROMPT.format(
             job_role=safe_get_or_default(self.job_role, DEFAULT_JOB_ROLE),
             interview_style=self.interview_style.value,
-            resume_content=safe_get_or_default(self.resume_content, DEFAULT_VALUE_NOT_PROVIDED),
-            job_description=safe_get_or_default(self.job_description, DEFAULT_VALUE_NOT_PROVIDED),
+            resume_content=safe_resume,
+            job_description=safe_jd,
             target_question_count=self.question_count
         )
 
         covered = self.state.get_covered_topics_str()
+        directive_line = ""
+        if self.latest_directive:
+            d = self.latest_directive
+            directive_line = (
+                f"\n- Adaptive directive (MUST follow): action={d.get('action')} | "
+                f"tier={d.get('difficulty_tier')} | focus={d.get('focus')} | reason={d.get('reason')}"
+            )
+        memory_block = self.claim_tracker.format_prompt_state()
         state_context = f"""
 CURRENT INTERVIEW STATE:
 - Questions asked so far: {self.state.asked_question_count}
 - Topics/skills already covered: {covered}
 - Interview phase: {self.state.phase.value}
-- Difficulty level: {self.difficulty_level}
+- Difficulty level: {self.difficulty_level}{directive_line}
+{memory_block}
 """
 
         return base_prompt + time_context + state_context
@@ -173,6 +240,7 @@ CURRENT INTERVIEW STATE:
 
         if role == "assistant":
             self.state.ask_question(text)
+            self.claim_tracker.record_question_asked(text, turn_id=self.state.asked_question_count)
         elif role == "user":
             topics = self._extract_topics_from_text(text)
             if topics:
@@ -237,6 +305,7 @@ CURRENT INTERVIEW STATE:
             "asked_question_count": self.state.asked_question_count,
             "covered_topics": self.state.areas_covered,
             "should_end": self.should_end_interview(),
+            "interview_memory": dict(self.claim_tracker.interview_memory),
         }
         if self.time_manager and self.time_manager.is_active:
             tc = self.time_manager.get_time_context()
@@ -283,6 +352,7 @@ CURRENT INTERVIEW STATE:
             f"Config updated: job_role={self.job_role}, style={self.interview_style.value}, "
             f"time_based={self.use_time_based_interview}"
         )
+        self._init_candidate_intelligence()
 
     # ------------------------------------------------------------------
     # Event handlers

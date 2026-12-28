@@ -54,6 +54,7 @@ class AgentSessionManager:
 
         self._interviewer: InterviewerAgent | None = None
         self._coach: AgenticCoachAgent | None = None
+        self._depth_engine = None
 
         self.response_times: list[float] = []
         self.total_response_time = 0.0
@@ -205,16 +206,10 @@ class AgentSessionManager:
     # Text path — records turn for non-voice usage (same controller)
     # ------------------------------------------------------------------
 
-    def process_message(self, message: str) -> dict[str, Any]:
+    def process_message(self, message: str, *, evaluate_depth: bool = True) -> dict[str, Any]:
         """
         Process a user message from the text/REST path.
         Records the turn through the same InterviewerAgent controller.
-        Does NOT invoke any LLM for the interviewer response.
-
-        For the text path, the introduction is returned on the first call
-        (empty message), and subsequent calls record the user message.
-        Nova Sonic is the primary interviewer — the text path provides
-        limited functionality for session setup.
         """
         start_time = datetime.utcnow()
 
@@ -240,7 +235,21 @@ class AgentSessionManager:
             data={"message": user_msg}
         ))
 
-        self._get_interviewer().record_turn("user", message)
+        interviewer = self._get_interviewer()
+        if evaluate_depth:
+            from backend.services.interview import AdaptiveDepthEngine
+            if self._depth_engine is None:
+                self._depth_engine = AdaptiveDepthEngine()
+            next_claim = interviewer.claim_tracker.next_target_claim()
+            focus_claim = next_claim.technologies[0] if next_claim and next_claim.technologies else None
+            depth_sig = self._depth_engine.evaluate_answer("technical", message, focus_claim=focus_claim)
+            interviewer.apply_depth_signal(
+                depth_sig,
+                transcript_text=message,
+                turn_id=len(self.conversation_history) - 1,
+            )
+
+        interviewer.record_turn("user", message)
         self._generate_coaching_feedback(user_msg)
 
         # Generate real interviewer response via LLM (text-path fallback)
@@ -423,19 +432,35 @@ class AgentSessionManager:
             summary_result = coach_agent.generate_final_summary_with_resources(self.conversation_history)
             if isinstance(summary_result, dict) and self.session_config.resume_content:
                 try:
-                    from backend.services.evaluation import audit_claims_against_turns, extract_structured_claims
-                    _, _, claims = extract_structured_claims(self.session_config.resume_content)
+                    from backend.services.evaluation import audit_claims_against_turns
+                    from backend.services.resume_intelligence import extract_candidate_intelligence
+                    interviewer = self._get_interviewer()
+                    if interviewer.claim_tracker.claims:
+                        claims = [
+                            {
+                                "id": c.claim_id,
+                                "claim_text": c.claim_text,
+                                "skill_tag": c.technologies[0] if c.technologies else "general",
+                            }
+                            for c in interviewer.claim_tracker.claims
+                        ]
+                    else:
+                        claims = extract_candidate_intelligence(self.session_config.resume_content).legacy_claim_dicts()
+
                     turns = [
                         {"turn_index": i, "speaker": m.get("role", ""), "text": m.get("content", "")}
                         for i, m in enumerate(self.conversation_history)
                     ]
-                    audited = audit_claims_against_turns(claims, turns)
+                    audited = audit_claims_against_turns(claims, turns, mark_untested=True)
                     summary_result["claim_audit"] = [
                         {
+                            "claim_id": a.claim_id,
                             "claim_text": a.claim_text,
                             "skill_tag": a.skill_tag,
                             "status": a.status,
                             "cited_turn_indices": a.cited_turn_indices,
+                            "evidence": a.evidence,
+                            "confidence": a.confidence,
                             "rationale": a.rationale,
                         }
                         for a in audited

@@ -668,10 +668,30 @@ def create_speech_api(app):
                 user_idx = turn_counter[0]
                 turn_counter[0] += 1
                 await session_store.save_turn(session_id or "", {"turn_index": user_idx, "speaker": "student", "text": transcript})
-                depth_signal = depth_engine.evaluate_answer("technical", transcript)
+                focus_claim_obj = (
+                    session_manager._get_interviewer().claim_tracker.next_target_claim()
+                    if session_manager
+                    else None
+                )
+                focus_label = (
+                    focus_claim_obj.technologies[0]
+                    if focus_claim_obj and focus_claim_obj.technologies
+                    else None
+                )
+                depth_signal = depth_engine.evaluate_answer("technical", transcript, focus_claim=focus_label)
+                interview_memory_snapshot = {}
                 if session_manager:
-                    session_manager._get_interviewer().apply_depth_signal(depth_signal)
-                await session_store.save_state(session_id or "", {"last_turn_index": user_idx, "difficulty_tier": depth_signal.difficulty_tier})
+                    interviewer = session_manager._get_interviewer()
+                    interviewer.apply_depth_signal(depth_signal, transcript_text=transcript, turn_id=user_idx)
+                    interview_memory_snapshot = dict(interviewer.claim_tracker.interview_memory)
+                await session_store.save_state(
+                    session_id or "",
+                    {
+                        "last_turn_index": user_idx,
+                        "difficulty_tier": depth_signal.difficulty_tier,
+                        "interview_memory": interview_memory_snapshot,
+                    },
+                )
 
                 # Record user turn for coach agent
                 if session_manager:
@@ -687,7 +707,7 @@ def create_speech_api(app):
                 ai_text = ""
                 try:
                     if session_manager:
-                        llm_result = await asyncio.to_thread(session_manager.process_message, transcript)
+                        llm_result = await asyncio.to_thread(session_manager.process_message, transcript, evaluate_depth=False)
                         ai_text = llm_result.get("content", "") if isinstance(llm_result, dict) else str(llm_result)
                     else:
                         ai_text = "Your session is not active. Please start a new interview."

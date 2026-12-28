@@ -129,19 +129,24 @@ async def score_evaluation(
                 audited = audit_claims_against_turns(
                     [{"claim_text": c.claim_text, "skill_tag": c.skill_tag} for c in claim_items],
                     turns,
+                    mark_untested=True,
                 )
                 for item, res in zip(claim_items, audited):
                     item.verification_status = res.status
                     item.cited_turn_indices = res.cited_turn_indices
                     item.rationale = res.rationale
                     claim_audit_payload.append({
+                        "claim_id": res.claim_id,
                         "claim_text": res.claim_text,
                         "skill_tag": res.skill_tag,
                         "status": res.status,
                         "cited_turn_indices": res.cited_turn_indices,
+                        "evidence": res.evidence,
+                        "confidence": res.confidence,
+                        "coverage_status": res.coverage_status,
                         "rationale": res.rationale,
                     })
-                    if res.status == "unverified":
+                    if res.status in ("unverified", "contradicted", "surface_level"):
                         unverified_list.append(res.claim_text)
     except Exception:
         pass
