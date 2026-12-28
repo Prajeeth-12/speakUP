@@ -25,7 +25,7 @@ async def upsert_scorecard(
 ) -> dict | None:
     """
     Insert or update the scorecard entry for a user.
-    Called at end of each interview after report is generated.
+    Works on both PostgreSQL (RDS) and local SQLite.
     """
     try:
         import json
@@ -37,30 +37,72 @@ async def upsert_scorecard(
         json_dims = json.dumps(dimension_scores) if isinstance(dimension_scores, dict) else str(dimension_scores)
 
         async for db in get_db():
-            await db.execute(sql_text("""
-                INSERT INTO candidate_scorecards (
-                    id, user_id, session_id, overall_score, dimension_scores,
-                    readiness_score, rubric_band, role, created_at, updated_at
-                ) VALUES (
-                    CAST(:id AS uuid), CAST(:user_id AS uuid), CAST(:session_id AS uuid), :overall_score, CAST(:dimension_scores AS jsonb),
-                    :readiness_score, :rubric_band, :role, NOW(), NOW()
-                )
-                ON CONFLICT (user_id, session_id) DO UPDATE SET
-                    overall_score = EXCLUDED.overall_score,
-                    dimension_scores = EXCLUDED.dimension_scores,
-                    readiness_score = EXCLUDED.readiness_score,
-                    rubric_band = EXCLUDED.rubric_band,
-                    updated_at = NOW()
-            """), {
-                "id": str(uuid.uuid4()),
-                "user_id": str(user_id),
-                "session_id": str(session_id),
-                "overall_score": float(overall_score),
-                "dimension_scores": json_dims,
-                "readiness_score": float(readiness_score),
-                "rubric_band": rubric_band,
-                "role": role,
-            })
+            dialect = db.bind.dialect.name if db.bind is not None else "postgresql"
+            if dialect == "sqlite":
+                await db.execute(sql_text("""
+                    CREATE TABLE IF NOT EXISTS candidate_scorecards (
+                        id TEXT PRIMARY KEY,
+                        user_id TEXT NOT NULL,
+                        session_id TEXT NOT NULL,
+                        overall_score REAL,
+                        dimension_scores TEXT,
+                        readiness_score REAL,
+                        rubric_band TEXT,
+                        role TEXT,
+                        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE(user_id, session_id)
+                    )
+                """))
+                await db.execute(sql_text("""
+                    INSERT INTO candidate_scorecards (
+                        id, user_id, session_id, overall_score, dimension_scores,
+                        readiness_score, rubric_band, role, created_at, updated_at
+                    ) VALUES (
+                        :id, :user_id, :session_id, :overall_score, :dimension_scores,
+                        :readiness_score, :rubric_band, :role, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+                    )
+                    ON CONFLICT(user_id, session_id) DO UPDATE SET
+                        overall_score = excluded.overall_score,
+                        dimension_scores = excluded.dimension_scores,
+                        readiness_score = excluded.readiness_score,
+                        rubric_band = excluded.rubric_band,
+                        updated_at = CURRENT_TIMESTAMP
+                """), {
+                    "id": str(uuid.uuid4()),
+                    "user_id": str(user_id),
+                    "session_id": str(session_id),
+                    "overall_score": float(overall_score),
+                    "dimension_scores": json_dims,
+                    "readiness_score": float(readiness_score),
+                    "rubric_band": rubric_band,
+                    "role": role,
+                })
+            else:
+                await db.execute(sql_text("""
+                    INSERT INTO candidate_scorecards (
+                        id, user_id, session_id, overall_score, dimension_scores,
+                        readiness_score, rubric_band, role, created_at, updated_at
+                    ) VALUES (
+                        CAST(:id AS uuid), CAST(:user_id AS uuid), CAST(:session_id AS uuid), :overall_score, CAST(:dimension_scores AS jsonb),
+                        :readiness_score, :rubric_band, :role, NOW(), NOW()
+                    )
+                    ON CONFLICT (user_id, session_id) DO UPDATE SET
+                        overall_score = EXCLUDED.overall_score,
+                        dimension_scores = EXCLUDED.dimension_scores,
+                        readiness_score = EXCLUDED.readiness_score,
+                        rubric_band = EXCLUDED.rubric_band,
+                        updated_at = NOW()
+                """), {
+                    "id": str(uuid.uuid4()),
+                    "user_id": str(user_id),
+                    "session_id": str(session_id),
+                    "overall_score": float(overall_score),
+                    "dimension_scores": json_dims,
+                    "readiness_score": float(readiness_score),
+                    "rubric_band": rubric_band,
+                    "role": role,
+                })
             await db.commit()
             return {"user_id": str(user_id), "session_id": str(session_id), "overall_score": float(overall_score)}
     except Exception as e:
@@ -71,34 +113,69 @@ async def upsert_scorecard(
 async def get_scorecard_history(user_id: str, limit: int = 10) -> list:
     """
     Get a candidate's scorecard history across sessions, newest first.
+    Works on both PostgreSQL (RDS) and local SQLite.
     """
     try:
+        import json
+
         from sqlalchemy import text as sql_text
 
         from backend.database import get_db
 
         async for db in get_db():
-            result = await db.execute(sql_text("""
+            dialect = db.bind.dialect.name if db.bind is not None else "postgresql"
+            if dialect == "sqlite":
+                await db.execute(sql_text("""
+                    CREATE TABLE IF NOT EXISTS candidate_scorecards (
+                        id TEXT PRIMARY KEY,
+                        user_id TEXT NOT NULL,
+                        session_id TEXT NOT NULL,
+                        overall_score REAL,
+                        dimension_scores TEXT,
+                        readiness_score REAL,
+                        rubric_band TEXT,
+                        role TEXT,
+                        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE(user_id, session_id)
+                    )
+                """))
+                where_clause = "WHERE user_id = :uid"
+            else:
+                where_clause = "WHERE user_id::text = :uid"
+
+            result = await db.execute(sql_text(f"""
                 SELECT session_id, overall_score, dimension_scores, readiness_score,
                        rubric_band, role, created_at
                 FROM candidate_scorecards
-                WHERE user_id::text = :uid
+                {where_clause}
                 ORDER BY created_at DESC
                 LIMIT :lim
             """), {"uid": str(user_id), "lim": limit})
             rows = result.fetchall()
-            return [
-                {
+            items = []
+            for r in rows:
+                dims = r[2]
+                if isinstance(dims, str):
+                    try:
+                        dims = json.loads(dims)
+                    except Exception:
+                        dims = {}
+                elif not isinstance(dims, dict):
+                    dims = {}
+                date_val = r[6]
+                if hasattr(date_val, "isoformat"):
+                    date_val = date_val.isoformat()
+                items.append({
                     "session_id": str(r[0]),
                     "overall_score": r[1],
-                    "dimension_scores": r[2] if isinstance(r[2], dict) else {},
+                    "dimension_scores": dims,
                     "readiness_score": r[3],
                     "rubric_band": r[4],
                     "role": r[5],
-                    "date": r[6].isoformat() if r[6] else None,
-                }
-                for r in rows
-            ]
+                    "date": date_val,
+                })
+            return items
     except Exception as e:
         logger.error(f"Scorecard history failed: {type(e).__name__}: {e}")
         return []

@@ -53,6 +53,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
   const autoEndedRef = useRef(false);
 
   const {
+    messages: liveMessages,
     voiceActivityLevel,
     accumulatedTranscript,
     interimTranscript,
@@ -258,7 +259,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
           {/* Left: Full-Height Clean Conversation Stream */}
           <section className="flex-1 min-h-0 flex flex-col bg-white rounded-2xl border border-[#EBEBEB] overflow-hidden">
             <CockpitChatStream
-              messages={messages}
+              messages={liveMessages}
               turnState={turnState}
               isListening={isListening}
               isProcessing={isProcessing}

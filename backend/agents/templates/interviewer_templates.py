@@ -105,13 +105,13 @@ FORMAT: Output the questions as a JSON list of strings. Example:
 
 # Introduction templates for different interview styles
 INTRODUCTION_TEMPLATES = {
-    "formal": "Thank you for joining me for this interview for the {job_role} position at {company_name}. We\'ll be discussing your experience and qualifications through about {interview_duration}. I appreciate your time today.",
+    "formal": "Thank you for joining me for this interview for the {job_role} position at {company_name}. We'll be discussing your experience and technical depth over {interview_duration}. To get us started, could you briefly introduce yourself and walk me through a project you're most proud of?",
     
-    "casual": "Hi there! Thanks for chatting with me about the {job_role} role at {company_name} today. I\'d love to learn more about you through {interview_duration} of conversation. Let\'s keep this relaxed and informative!",
+    "casual": "Hi there! Thanks for chatting with me about the {job_role} role at {company_name} today. We have {interview_duration} together, so let's keep it conversational. To kick things off, tell me a bit about yourself and what you've been building lately.",
     
-    "technical": "Welcome to this technical interview for the {job_role} position at {company_name}. During our {interview_duration}, I\'ll be assessing your technical skills and problem-solving abilities through specific scenarios and challenges.",
+    "technical": "Welcome to this technical interview for the {job_role} position at {company_name}. Over {interview_duration}, we'll dive into your technical fundamentals and real-world problem solving. Let's start with a quick introduction and a recent system or project you designed.",
     
-    "aggressive": "Let\'s begin this interview for the {job_role} position. I have {interview_duration} of challenging questions prepared to thoroughly test your qualifications. I expect precise, substantive answers that demonstrate your expertise."
+    "aggressive": "Let's begin this interview for the {job_role} position at {company_name}. We have {interview_duration} to test your depth with direct, concrete follow-ups. Start by introducing yourself and the hardest engineering problem you've solved recently."
 } 
 
 
