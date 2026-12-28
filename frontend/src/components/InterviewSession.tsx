@@ -52,6 +52,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
   const {
     voiceActivityLevel,
     accumulatedTranscript,
+    interimTranscript,
     aiTextRef,
     isUserSpeaking,
     isListening,
@@ -203,6 +204,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
             isListening={isListening}
             isProcessing={isProcessing}
             accumulatedTranscript={accumulatedTranscript}
+            interimTranscript={interimTranscript}
             aiTextRef={aiTextRef}
             isUserSpeaking={isUserSpeaking}
             audioPlaying={audioPlaying}

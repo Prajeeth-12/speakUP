@@ -42,14 +42,16 @@ export function useVoiceFirstInterview(
   const [microphoneActive, setMicrophoneActive]     = useState(false);
   const [voiceActivityLevel, setVoiceActivityLevel] = useState(0);
   const [accumulatedTranscript, setAccumulatedTranscript] = useState('');
-  const [isUserSpeaking, setIsUserSpeaking]         = useState(false);
+  const [interimTranscript, setInterimTranscript]         = useState('');
+  const [isUserSpeaking, setIsUserSpeaking]               = useState(false);
 
-  const aiTextRef      = useRef<HTMLSpanElement | null>(null);
+  const aiTextRef         = useRef<HTMLSpanElement | null>(null);
   const speechRef         = useRef<StreamingSpeechRecognition | null>(null);
   const playerRef         = useRef<StreamingAudioPlayer | null>(null);
   const aiTypingRef       = useRef<ReturnType<typeof setInterval> | null>(null);
   const pendingAiTextRef  = useRef<string>(''); // stores AI text until DOM element is ready
-  const transcriptRef     = useRef<string>(''); // mirror of accumulatedTranscript for safe reads inside callbacks
+  const transcriptRef     = useRef<string>(''); // committed final user transcript
+  const interimRef        = useRef<string>(''); // live partial user words while speaking
 
   const stopVoiceSession = useCallback(() => {
     if (aiTypingRef.current) { clearInterval(aiTypingRef.current); aiTypingRef.current = null; }
@@ -61,7 +63,9 @@ export function useVoiceFirstInterview(
     setAudioPlaying(false);
     setTurnState('idle');
     transcriptRef.current = '';
+    interimRef.current = '';
     setAccumulatedTranscript('');
+    setInterimTranscript('');
     setIsUserSpeaking(false);
     setVoiceActivityLevel(0);
   }, []);
@@ -81,7 +85,7 @@ export function useVoiceFirstInterview(
       sessionId: sessionData.sessionId,
       onConnected: () => {
         setMicrophoneActive(true);
-        setTurnState('idle');
+        setTurnState((prev) => (prev === 'ai' ? 'ai' : 'user'));
         player.unlock().catch(() => {});
         // Mic NOT muted — stays active throughout. AEC handles echo.
       },
@@ -90,10 +94,19 @@ export function useVoiceFirstInterview(
         setTurnState('idle');
       },
       onTranscript: (text, isFinal, role) => {
-        if (role === 'user' && text.trim()) {
-          if (isFinal) {
-            transcriptRef.current = (transcriptRef.current ? transcriptRef.current + ' ' : '') + text;
-            setAccumulatedTranscript(transcriptRef.current);
+        if (role === 'user') {
+          const clean = text.trim();
+          if (clean) {
+            setTurnState((prev) => (prev === 'idle' ? 'user' : prev));
+            if (isFinal) {
+              transcriptRef.current = (transcriptRef.current ? transcriptRef.current + ' ' : '') + clean;
+              interimRef.current = '';
+              setAccumulatedTranscript(transcriptRef.current);
+              setInterimTranscript('');
+            } else {
+              interimRef.current = clean;
+              setInterimTranscript(clean);
+            }
           }
         }
         if (role === 'assistant' && text.trim()) {
@@ -196,7 +209,10 @@ export function useVoiceFirstInterview(
 
   const finishAnswer = useCallback(() => {
     speechRef.current?.sendEndOfTurn();
-    const transcript = transcriptRef.current.trim();
+    const transcript = [transcriptRef.current.trim(), interimRef.current.trim()]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
     if (transcript) {
       setVoiceMessages(prev => [...prev, {
         role: 'user', agent: 'user', content: transcript,
@@ -206,7 +222,9 @@ export function useVoiceFirstInterview(
       setTurnState('ai');
     }
     transcriptRef.current = '';
+    interimRef.current = '';
     setAccumulatedTranscript('');
+    setInterimTranscript('');
     setIsUserSpeaking(false);
     setVoiceActivityLevel(0);
   }, []);
@@ -244,6 +262,7 @@ export function useVoiceFirstInterview(
     audioPlaying,
     voiceActivityLevel,
     accumulatedTranscript,
+    interimTranscript,
     aiTextRef,
     streamingAiText: '',
     isUserSpeaking,

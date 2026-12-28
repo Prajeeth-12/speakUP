@@ -7,6 +7,7 @@ interface CockpitChatStreamProps {
   isListening: boolean;
   isProcessing: boolean;
   accumulatedTranscript?: string;
+  interimTranscript?: string;
   streamingAiText?: string;
   aiTextRef?: React.RefObject<HTMLSpanElement | null>;
   isUserSpeaking?: boolean;
@@ -27,6 +28,7 @@ const CockpitChatStream: React.FC<CockpitChatStreamProps> = ({
   isListening,
   isProcessing,
   accumulatedTranscript,
+  interimTranscript,
   streamingAiText,
   aiTextRef,
   isUserSpeaking,
@@ -36,7 +38,7 @@ const CockpitChatStream: React.FC<CockpitChatStreamProps> = ({
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, accumulatedTranscript, turnState]);
+  }, [messages.length, accumulatedTranscript, interimTranscript, turnState]);
 
   const visibleMessages = messages.filter(
     (m) => typeof m.content === 'string' && m.agent !== 'coach'
@@ -133,13 +135,18 @@ const CockpitChatStream: React.FC<CockpitChatStreamProps> = ({
         </div>
       )}
 
-      {/* ── User speaking / transcript bubble — only during user turn ── */}
-      {turnState === 'user' && (isUserSpeaking || accumulatedTranscript) && (
+      {/* ── User speaking / live word-by-word transcript bubble ── */}
+      {turnState !== 'ai' && (isUserSpeaking || accumulatedTranscript || interimTranscript) && (
         <div className="flex justify-end">
-          <div className="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-br-md bg-cyan-50/80 border border-cyan-200/80">
-            {accumulatedTranscript ? (
+          <div className="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-br-md bg-cyan-50/90 border border-cyan-200/90 shadow-2xs">
+            {(accumulatedTranscript || interimTranscript) ? (
               <p className="text-[14px] text-slate-900 leading-relaxed whitespace-pre-wrap break-words">
-                {accumulatedTranscript}
+                {accumulatedTranscript && <span>{accumulatedTranscript}</span>}
+                {accumulatedTranscript && interimTranscript && ' '}
+                {interimTranscript && (
+                  <span className="text-sky-800/85">{interimTranscript}</span>
+                )}
+                <span className="inline-block w-[2px] h-[14px] bg-cyan-600 ml-1 align-middle animate-pulse rounded-sm" />
               </p>
             ) : (
               <div className="flex items-center gap-2">

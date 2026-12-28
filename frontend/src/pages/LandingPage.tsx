@@ -135,6 +135,7 @@ const LandingPage: React.FC = () => {
             <div className="flex flex-col items-center gap-3">
               <LiquidNavbar
                 tone="dark"
+                compact={false}
                 items={ctaItems}
                 defaultActive={0}
                 onChange={(idx) => {
