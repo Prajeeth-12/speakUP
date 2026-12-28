@@ -42,7 +42,7 @@ const Index = () => {
     actions
   } = useInterviewSession();
 
-  const { getToken } = useAuth();
+  const { user, getToken } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -57,6 +57,7 @@ const Index = () => {
   const [jobRole, setJobRole] = useState('');
   const [jobDescription, setJobDescription] = useState('');
   const [resumeContent, setResumeContent] = useState('');
+  const [resumeFromProfile, setResumeFromProfile] = useState(false);
   const [style, setStyle] = useState<'formal' | 'casual' | 'aggressive' | 'technical'>('formal');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [interviewDuration, setInterviewDuration] = useState(10);
@@ -91,6 +92,34 @@ const Index = () => {
     setInterviewDuration(preset.duration);
     setJobDescription(preset.jobDescription);
   };
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) return;
+    const token = getToken();
+    const apiBase =
+      (import.meta as any).env?.VITE_API_BASE_URL !== undefined && (import.meta as any).env.VITE_API_BASE_URL !== ''
+        ? (import.meta as any).env.VITE_API_BASE_URL
+        : typeof window !== 'undefined' && (window.location.port === '5173' || window.location.port === '3000')
+        ? ''
+        : 'http://localhost:8000';
+    fetch(`${apiBase}/resumes/${encodeURIComponent(user.id)}`, {
+      headers: { Authorization: token ? `Bearer ${token}` : '' },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.raw_text) return;
+        setResumeContent((prev) => {
+          if (prev) return prev;
+          setResumeFromProfile(true);
+          return data.raw_text;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id, getToken]);
 
   useEffect(() => {
     let active = true;
@@ -366,12 +395,17 @@ const Index = () => {
               <div className="flex items-center gap-2.5">
                 <CheckCircle className="w-5 h-5 text-[#15803D] shrink-0" />
                 <span className="text-xs font-semibold text-[#0A0A0A]">
-                  Resume attached and ready for claim probing
+                  {resumeFromProfile
+                    ? 'Saved profile resume auto-attached · Ready for claim probing'
+                    : 'Resume attached and ready for claim probing'}
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => setResumeContent('')}
+                onClick={() => {
+                  setResumeContent('');
+                  setResumeFromProfile(false);
+                }}
                 className="text-xs font-semibold text-[#6D28D9] hover:underline cursor-pointer"
               >
                 Replace

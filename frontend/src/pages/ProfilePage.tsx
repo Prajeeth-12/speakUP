@@ -1,20 +1,24 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CandidateLayout } from '@/components/CandidateLayout';
 import { ProgressiveFluxLoader } from '@/components/ui/progressive-flux-loader';
 import { FileUpload } from '@/components/ui/file-upload';
 import { useAuth } from '@/contexts/AuthContext';
 import {
-  FileText,
   History,
   UploadCloud,
   CheckCircle2,
   ArrowLeft,
+  ArrowRight,
   Eye,
   Calendar,
   Clock,
   Loader2,
   Sparkles,
+  FolderGit2,
+  MessageSquareText,
+  Trash2,
+  ClipboardPaste,
 } from 'lucide-react';
 import { api, getScorecardHistory, ScorecardHistoryItem } from '@/services/api';
 import { useToast } from '@/hooks/use-toast';
@@ -66,10 +70,39 @@ const API_BASE =
     ? ''
     : 'http://localhost:8000';
 
+interface ExtractedSkillItem {
+  name: string;
+  category?: string;
+}
+
+interface ExtractedProjectItem {
+  id?: string;
+  name: string;
+  description?: string;
+  technologies?: string[];
+}
+
+interface ExtractedClaimItem {
+  id?: string;
+  claim_text: string;
+  technologies?: string[];
+  metrics?: string[];
+  verification_questions?: string[];
+  verification_status?: string;
+}
+
+const CLAIM_STATUS_STYLE: Record<string, { label: string; cls: string }> = {
+  verified: { label: 'Verified', cls: 'bg-[#DCFCE7] text-[#15803D] border-[#15803D]/25' },
+  surface_level: { label: 'Surface-level', cls: 'bg-[#FEF3C7] text-[#B45309] border-[#B45309]/25' },
+  challenged: { label: 'Challenged', cls: 'bg-[#FEE2E2] text-[#B91C1C] border-[#B91C1C]/25' },
+  untested: { label: 'Untested', cls: 'bg-[#F4F4F5] text-[#52525B] border-[#EBEBEB]' },
+};
+
 const ProfilePage: React.FC = () => {
   const { user, getToken } = useAuth();
   const { toast } = useToast();
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   // Dedicated view per sidebar route: /scorecards (or ?tab=history/scorecard) vs /profile (Resume)
@@ -82,12 +115,15 @@ const ProfilePage: React.FC = () => {
   const [selectedTest, setSelectedTest] = useState<ScorecardHistoryItem | null>(null);
 
   // Resume state
+  const [resumeLoading, setResumeLoading] = useState(false);
   const [resumeUploading, setResumeUploading] = useState(false);
   const [resumeLoaded, setResumeLoaded] = useState(false);
   const [resumeFileName, setResumeFileName] = useState('');
-  const [resumeSkills, setResumeSkills] = useState<string[]>([]);
-  const [resumeProjects, setResumeProjects] = useState<string[]>([]);
-  const [resumeClaims, setResumeClaims] = useState<string[]>([]);
+  const [resumeSkills, setResumeSkills] = useState<ExtractedSkillItem[]>([]);
+  const [resumeProjects, setResumeProjects] = useState<ExtractedProjectItem[]>([]);
+  const [resumeClaims, setResumeClaims] = useState<ExtractedClaimItem[]>([]);
+  const [showPasteBox, setShowPasteBox] = useState(false);
+  const [pastedText, setPastedText] = useState('');
 
   // History state
   const [historyItems, setHistoryItems] = useState<ScorecardHistoryItem[]>([]);
@@ -97,8 +133,39 @@ const ProfilePage: React.FC = () => {
     setSelectedTest(null);
   }, [isScorecardsView]);
 
+  const applyResumePayload = (data: any, fallbackFileName?: string) => {
+    setResumeLoaded(true);
+    setResumeFileName((prev) => fallbackFileName || prev || 'Saved Resume');
+
+    const skillItems: ExtractedSkillItem[] =
+      Array.isArray(data.skill_items) && data.skill_items.length > 0
+        ? data.skill_items
+        : Array.isArray(data.skills)
+        ? data.skills.map((name: string) => ({ name }))
+        : [];
+
+    const projectItems: ExtractedProjectItem[] =
+      Array.isArray(data.project_items) && data.project_items.length > 0
+        ? data.project_items
+        : Array.isArray(data.projects)
+        ? data.projects.map((name: string) => ({ name }))
+        : [];
+
+    const claimItems: ExtractedClaimItem[] =
+      Array.isArray(data.claim_items) && data.claim_items.length > 0
+        ? data.claim_items
+        : Array.isArray(data.claims)
+        ? data.claims.map((claim_text: string) => ({ claim_text, verification_status: 'untested' }))
+        : [];
+
+    setResumeSkills(skillItems);
+    setResumeProjects(projectItems);
+    setResumeClaims(claimItems);
+  };
+
   const loadSavedResume = async () => {
     if (!user?.id) return;
+    setResumeLoading(true);
     try {
       const token = getToken();
       const res = await fetch(`${API_BASE}/resumes/${encodeURIComponent(user.id)}`, {
@@ -106,16 +173,14 @@ const ProfilePage: React.FC = () => {
       });
       if (res.ok) {
         const data = await res.json();
-        setResumeLoaded(true);
-        setResumeFileName((prev) => prev || 'Saved Resume Profile');
-        setResumeSkills(Array.isArray(data.skills) ? data.skills : []);
-        setResumeProjects(Array.isArray(data.projects) ? data.projects : []);
-        setResumeClaims(Array.isArray(data.claims) ? data.claims : []);
+        applyResumePayload(data);
       } else {
         setResumeLoaded(false);
       }
     } catch {
       setResumeLoaded(false);
+    } finally {
+      setResumeLoading(false);
     }
   };
 
@@ -134,25 +199,83 @@ const ProfilePage: React.FC = () => {
       .finally(() => setHistoryLoading(false));
   }, [isScorecardsView]);
 
+  const parseAndSaveText = async (resumeText: string, fileName: string) => {
+    if (!user?.id) return;
+    const token = getToken();
+    const res = await fetch(`${API_BASE}/resumes/parse`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: token ? `Bearer ${token}` : '',
+      },
+      body: JSON.stringify({ user_id: user.id, resume_text: resumeText }),
+    });
+    if (!res.ok) throw new Error('Failed to parse resume');
+    const data = await res.json();
+    applyResumePayload(data, fileName);
+    setShowPasteBox(false);
+    setPastedText('');
+    toast({
+      title: 'Resume saved',
+      description: 'Skills, projects, and interview claims are ready and will auto-attach to interviews.',
+    });
+  };
+
   const uploadResumeFile = async (file: File) => {
     setResumeUploading(true);
     try {
-      await api.uploadResumeFile(file);
-      setResumeLoaded(true);
-      setResumeFileName(file.name);
-      await loadSavedResume();
-      toast({
-        title: 'Resume uploaded successfully',
-        description: 'Skills and technical claims calibrated for AI interviews.',
-      });
+      let text = '';
+      if (file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt')) {
+        text = await file.text();
+      } else {
+        const extracted = await api.uploadResumeFile(file);
+        text = extracted.resume_text || '';
+      }
+      if (!text.trim()) throw new Error('No text extracted from file');
+      await parseAndSaveText(text, file.name);
     } catch {
       toast({
         title: 'Upload failed',
-        description: 'Could not parse resume file. Please ensure it is a valid PDF or DOCX.',
+        description: 'Could not parse resume file. Please ensure it is a valid PDF, DOCX, or TXT.',
         variant: 'destructive',
       });
     } finally {
       setResumeUploading(false);
+    }
+  };
+
+  const handlePasteSubmit = async () => {
+    if (!pastedText.trim()) return;
+    setResumeUploading(true);
+    try {
+      await parseAndSaveText(pastedText.trim(), 'Pasted Resume');
+    } catch {
+      toast({
+        title: 'Could not save resume',
+        description: 'Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setResumeUploading(false);
+    }
+  };
+
+  const handleRemoveResume = async () => {
+    if (!user?.id) return;
+    try {
+      const token = getToken();
+      await fetch(`${API_BASE}/resumes/${encodeURIComponent(user.id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: token ? `Bearer ${token}` : '' },
+      });
+      setResumeLoaded(false);
+      setResumeFileName('');
+      setResumeSkills([]);
+      setResumeProjects([]);
+      setResumeClaims([]);
+      toast({ title: 'Resume removed' });
+    } catch {
+      toast({ title: 'Could not remove resume', variant: 'destructive' });
     }
   };
 
@@ -318,49 +441,59 @@ const ProfilePage: React.FC = () => {
           )}
         </div>
       ) : (
-        /* ================= DEDICATED RESUME WORKSPACE ================= */
-        <div className="max-w-3xl space-y-6">
-          <div className="pb-6 border-b border-[#EBEBEB]">
-            <h1 className="text-2xl font-bold text-[#0A0A0A] tracking-[-0.4px]">Resume &amp; Claims</h1>
-            <p className="text-sm text-[#52525B] mt-1">
-              Upload your latest resume so the AI interviewer can extract skills, projects, and verifiable claims.
-            </p>
+        /* ================= RESUME INTELLIGENCE & CLAIM PREP ================= */
+        <div className="max-w-4xl space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#EBEBEB]">
+            <div>
+              <h1 className="text-2xl font-bold text-[#0A0A0A] tracking-[-0.4px]">Resume &amp; Claims</h1>
+              <p className="text-sm text-[#52525B] mt-1">
+                Upload once—automatically attached to every interview so the AI probes your real projects.
+              </p>
+            </div>
+            {resumeLoaded && (
+              <button
+                type="button"
+                onClick={() => navigate('/interview')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#6D28D9] hover:bg-black text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 w-fit"
+              >
+                <span>Practice Resume Deep-Dive</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#EBEBEB] p-6">
-            <h2 className="text-sm font-semibold text-[#0A0A0A] mb-1 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#6D28D9]" />
-              <span>Uploaded Resume</span>
-            </h2>
-            <p className="text-xs text-[#52525B] mb-5 leading-relaxed">
-              Supported formats: PDF, DOCX, or TXT (max 5MB).
-            </p>
-
-            {resumeUploading ? (
-              <div className="py-6">
-                <ProgressiveFluxLoader
-                  label="Extracting skills, projects & verifiable claims…"
-                  sublabel="Parsing your resume so the AI interviewer can ask targeted follow-up questions."
-                />
-              </div>
-            ) : resumeLoaded ? (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#DCFCE7]/50 border border-[#15803D]/25">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#15803D] text-white flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-semibold text-[#0A0A0A]">{resumeFileName}</h4>
-                      <p className="text-[11px] text-[#15803D] mt-0.5">
-                        Parsed &amp; Indexed • Ready for Claim-Grounded Voice Interviews
-                      </p>
-                    </div>
+          {resumeLoading ? (
+            <div className="bg-white rounded-2xl border border-[#EBEBEB] p-6 space-y-3 animate-pulse">
+              <div className="h-4 w-48 rounded-full bg-[#F4F4F5]" />
+              <div className="h-3 w-72 rounded-full bg-[#F4F4F5]" />
+            </div>
+          ) : resumeUploading ? (
+            <div className="bg-white rounded-2xl border border-[#EBEBEB] p-8">
+              <ProgressiveFluxLoader
+                label="Extracting skills, projects & interview claims…"
+                sublabel="Preparing targeted follow-up questions from your resume."
+              />
+            </div>
+          ) : resumeLoaded ? (
+            <div className="space-y-5">
+              {/* Compact Active Resume Bar */}
+              <div className="bg-white rounded-2xl border border-[#EBEBEB] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-4.5 h-4.5" />
                   </div>
+                  <div>
+                    <p className="text-sm font-semibold text-[#0A0A0A]">{resumeFileName}</p>
+                    <p className="text-xs text-[#15803D]">
+                      Saved · Auto-attached to all interviews
+                    </p>
+                  </div>
+                </div>
 
-                  <label className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-[#0A0A0A] border border-[#EBEBEB] hover:border-[#947AFC]/50 cursor-pointer transition-colors shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white text-[#0A0A0A] border border-[#EBEBEB] hover:border-[#947AFC]/60 cursor-pointer transition-colors">
                     <UploadCloud className="w-3.5 h-3.5 text-[#6D28D9]" />
-                    <span>Replace Resume</span>
+                    <span>Replace</span>
                     <input
                       type="file"
                       accept=".pdf,.docx,.txt"
@@ -369,49 +502,152 @@ const ProfilePage: React.FC = () => {
                       disabled={resumeUploading}
                     />
                   </label>
+                  <button
+                    type="button"
+                    onClick={handleRemoveResume}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-[#52525B] hover:text-[#B91C1C] hover:bg-[#FEE2E2]/50 border border-[#EBEBEB] transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Remove</span>
+                  </button>
                 </div>
+              </div>
 
-                {resumeSkills.length > 0 && (
-                  <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-[#EBEBEB] space-y-2.5">
-                    <span className="text-[11px] font-semibold text-[#52525B] uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#6D28D9]" />
-                      Extracted Skills ({resumeSkills.length})
-                    </span>
+              {/* 2-Column Extracted Skills & Projects */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="bg-white rounded-2xl border border-[#EBEBEB] p-5 space-y-3">
+                  <h2 className="text-xs font-semibold text-[#52525B] uppercase tracking-wider flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#6D28D9]" />
+                    <span>Skills ({resumeSkills.length})</span>
+                  </h2>
+                  {resumeSkills.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {resumeSkills.map((skill) => (
                         <span
-                          key={skill}
-                          className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-[#EBEBEB] text-[#18181B]"
+                          key={skill.name}
+                          className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#FAFAFA] border border-[#EBEBEB] text-[#18181B]"
                         >
-                          {skill}
+                          {skill.name}
                         </span>
                       ))}
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <p className="text-xs text-[#71717A]">No skills detected yet.</p>
+                  )}
+                </div>
 
-                {(resumeProjects.length > 0 || resumeClaims.length > 0) && (
-                  <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-[#EBEBEB] space-y-2">
-                    <span className="text-[11px] font-semibold text-[#52525B] uppercase tracking-wider block">
-                      Extracted Claims &amp; Projects ({resumeClaims.length})
-                    </span>
-                    <ul className="space-y-1.5 text-xs text-[#18181B] list-disc pl-4">
-                      {resumeClaims.slice(0, 8).map((claim, idx) => (
-                        <li key={idx}>{claim}</li>
+                <div className="bg-white rounded-2xl border border-[#EBEBEB] p-5 space-y-3">
+                  <h2 className="text-xs font-semibold text-[#52525B] uppercase tracking-wider flex items-center gap-1.5">
+                    <FolderGit2 className="w-3.5 h-3.5 text-[#6D28D9]" />
+                    <span>Projects ({resumeProjects.length})</span>
+                  </h2>
+                  {resumeProjects.length > 0 ? (
+                    <ul className="space-y-2.5">
+                      {resumeProjects.slice(0, 5).map((proj, idx) => (
+                        <li key={proj.id || idx} className="text-xs">
+                          <p className="font-semibold text-[#0A0A0A]">{proj.name}</p>
+                          {proj.technologies && proj.technologies.length > 0 && (
+                            <p className="text-[11px] text-[#71717A] mt-0.5">
+                              {proj.technologies.slice(0, 5).join(' · ')}
+                            </p>
+                          )}
+                        </li>
                       ))}
                     </ul>
+                  ) : (
+                    <p className="text-xs text-[#71717A]">No named projects detected yet.</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Verifiable Claims & Likely Follow-up Questions */}
+              <div className="bg-white rounded-2xl border border-[#EBEBEB] p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-semibold text-[#52525B] uppercase tracking-wider flex items-center gap-1.5">
+                    <MessageSquareText className="w-3.5 h-3.5 text-[#6D28D9]" />
+                    <span>Claims the AI Will Probe ({resumeClaims.length})</span>
+                  </h2>
+                  <span className="text-[11px] text-[#71717A]">Status updates after each interview</span>
+                </div>
+
+                {resumeClaims.length > 0 ? (
+                  <div className="divide-y divide-[#EBEBEB]">
+                    {resumeClaims.slice(0, 6).map((claim, idx) => {
+                      const st = CLAIM_STATUS_STYLE[claim.verification_status || 'untested'] || CLAIM_STATUS_STYLE.untested;
+                      const questions = claim.verification_questions?.slice(0, 2) || [];
+                      return (
+                        <div key={claim.id || idx} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="text-sm font-medium text-[#0A0A0A] leading-snug">
+                              {claim.claim_text}
+                            </p>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${st.cls}`}
+                            >
+                              {st.label}
+                            </span>
+                          </div>
+                          {questions.length > 0 && (
+                            <div className="pl-3 border-l-2 border-[#947AFC]/40 space-y-1">
+                              {questions.map((q, qIdx) => (
+                                <p key={qIdx} className="text-xs text-[#52525B]">
+                                  Likely follow-up: <span className="text-[#18181B]">"{q}"</span>
+                                </p>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
+                ) : (
+                  <p className="text-xs text-[#71717A]">
+                    No specific technical claims extracted. Add bullet points with concrete technologies or metrics.
+                  </p>
                 )}
               </div>
-            ) : (
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-[#EBEBEB] p-6 space-y-4">
               <FileUpload
                 onFileSelect={uploadResumeFile}
                 uploading={resumeUploading}
                 title="Upload your resume"
-                subtitle="Drag and drop PDF, DOCX, or TXT (max 5MB), or click to browse"
+                subtitle="PDF, DOCX, or TXT (max 5MB) — saved & auto-attached to interviews"
               />
-            )}
-          </div>
+
+              <div className="pt-2 border-t border-[#EBEBEB]">
+                <button
+                  type="button"
+                  onClick={() => setShowPasteBox((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52525B] hover:text-[#6D28D9] transition-colors cursor-pointer"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5" />
+                  <span>{showPasteBox ? 'Hide paste box' : 'Or paste resume text directly'}</span>
+                </button>
+
+                {showPasteBox && (
+                  <div className="mt-3 space-y-3">
+                    <textarea
+                      value={pastedText}
+                      onChange={(e) => setPastedText(e.target.value)}
+                      rows={6}
+                      placeholder="Paste your resume text (skills, projects, impact bullets)..."
+                      className="w-full rounded-xl border border-[#EBEBEB] bg-[#FAFAFA] focus:bg-white p-3.5 text-sm text-[#0A0A0A] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#6D28D9]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handlePasteSubmit}
+                      disabled={!pastedText.trim() || resumeUploading}
+                      className="px-5 py-2.5 rounded-full bg-black hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors disabled:opacity-40 cursor-pointer"
+                    >
+                      Analyze &amp; Save Resume
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </CandidateLayout>
