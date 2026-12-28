@@ -10,68 +10,64 @@ interface InterviewInstructionsModalProps {
 
 const InterviewInstructionsModal: React.FC<InterviewInstructionsModalProps> = ({
   isOpen,
-  onClose
+  onClose,
 }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-slate-950/45 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="max-w-lg w-full">
-        <Card className="bg-white border border-[#E5E7EB] border-b-[3px] border-b-[#EAB308] shadow-2xl rounded-xl overflow-hidden">
-          <CardHeader className="text-center bg-[#FAFAFA] border-b border-[#F3F4F6] pb-4 pt-5">
-            <span className="inline-block mx-auto px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] mb-2">
-              Protocol Briefing
+        <Card className="bg-white border border-slate-200 shadow-2xl rounded-2xl overflow-hidden">
+          <CardHeader className="text-center bg-slate-50/80 border-b border-slate-200/70 pb-4 pt-5">
+            <span className="inline-block mx-auto px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200/80 mb-2">
+              Voice Briefing
             </span>
-            <CardTitle className="text-xl font-bold text-[#111827] font-display">
+            <CardTitle className="text-xl font-bold text-slate-900 font-display">
               Interview Instructions
             </CardTitle>
           </CardHeader>
-          
+
           <CardContent className="p-6 space-y-5 bg-white">
-            {/* Instruction 1 */}
             <div className="flex items-start space-x-3.5">
-              <div className="w-9 h-9 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Mic className="w-4 h-4 text-[#DC2626]" />
+              <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <Mic className="w-4 h-4 text-indigo-600" />
               </div>
               <div>
-                <h3 className="font-bold text-[#111827] text-sm mb-1">How to Talk</h3>
-                <p className="text-[#4B5563] text-sm leading-relaxed">
-                  Click the red mic button to speak and click it again once you have finished your response.
+                <h3 className="font-bold text-slate-900 text-sm mb-1">Natural Voice Turns</h3>
+                <p className="text-slate-600 text-sm leading-relaxed">
+                  Speak naturally when it is your turn, or press Finish Answer (Tab / Space) when done responding.
                 </p>
               </div>
             </div>
 
-            {/* Instruction 2 */}
             <div className="flex items-start space-x-3.5">
-              <div className="w-9 h-9 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Headphones className="w-4 h-4 text-[#EAB308]" />
+              <div className="w-9 h-9 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <Headphones className="w-4 h-4 text-cyan-700" />
               </div>
               <div>
-                <h3 className="font-bold text-[#111827] text-sm mb-1">Best Audio Performance</h3>
-                <p className="text-[#4B5563] text-sm leading-relaxed">
-                  Use headphones or earphones and speak clearly in a quiet environment for optimal AI transcription.
+                <h3 className="font-bold text-slate-900 text-sm mb-1">Best Audio Performance</h3>
+                <p className="text-slate-600 text-sm leading-relaxed">
+                  Use headphones or earphones in a quiet room for clear streaming transcription.
                 </p>
               </div>
             </div>
 
-            {/* Instruction 3 */}
             <div className="flex items-start space-x-3.5">
-              <div className="w-9 h-9 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] flex items-center justify-center flex-shrink-0 mt-0.5">
-                <CheckCircle className="w-4 h-4 text-[#DC2626]" />
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <CheckCircle className="w-4 h-4 text-emerald-600" />
               </div>
               <div>
-                <h3 className="font-bold text-[#111827] text-sm mb-1">Timing & Latency Tip</h3>
-                <p className="text-[#4B5563] text-sm leading-relaxed">
-                  Wait about one second after finishing your sentence before toggling stop to ensure your complete answer is processed.
+                <h3 className="font-bold text-slate-900 text-sm mb-1">Timing &amp; Clarity</h3>
+                <p className="text-slate-600 text-sm leading-relaxed">
+                  Pause briefly after finishing your explanation so the interviewer receives your complete thought.
                 </p>
               </div>
             </div>
 
-            {/* Got it button */}
             <div className="pt-3">
-              <Button 
+              <Button
                 onClick={onClose}
-                className="w-full bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold py-3 rounded-lg shadow-[0_4px_14px_rgba(220,38,38,0.3)] hover:shadow-[0_6px_20px_rgba(220,38,38,0.4)] transition-all"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-sm transition-all cursor-pointer"
               >
                 <CheckCircle className="w-4 h-4 mr-2" />
                 Understood, Begin Interview
@@ -84,4 +80,4 @@ const InterviewInstructionsModal: React.FC<InterviewInstructionsModalProps> = ({
   );
 };
 
-export default InterviewInstructionsModal; 
+export default InterviewInstructionsModal;

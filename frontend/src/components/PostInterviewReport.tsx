@@ -633,14 +633,13 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
 
 
 
-  // Footer Section
   const renderFooter = () => (
-    <footer className="mt-16 w-full">
-      <div className="bg-[#DC2626] text-white text-center py-5 px-6 text-sm sm:text-base font-bold tracking-wide">
+    <footer className="mt-16 w-full bg-slate-950 text-slate-400 border-t border-slate-800/80">
+      <div className="text-slate-200 text-center py-5 px-6 text-sm sm:text-base font-bold tracking-wide font-display">
         AI Voice Interview Platform &mdash; Adaptive Mock Interview &amp; Scorecard Report
       </div>
-      <div className="bg-[#111827] text-[#9CA3AF] text-center py-4 px-6 text-xs">
-        <span>&copy; 2026 Project 08. All rights reserved.</span>
+      <div className="border-t border-slate-800/70 text-slate-500 text-center py-4 px-6 text-xs">
+        <span>&copy; 2026 AI Voice Interview Platform. All rights reserved.</span>
       </div>
     </footer>
   );
@@ -1233,12 +1232,12 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
           }
           
           ::-webkit-scrollbar-thumb {
-            background: linear-gradient(to bottom, #DC2626, #EAB308);
+            background: linear-gradient(to bottom, #4F46E5, #0891B2);
             border-radius: 4px;
           }
           
           ::-webkit-scrollbar-thumb:hover {
-            background: linear-gradient(to bottom, #B91C1C, #92400E);
+            background: linear-gradient(to bottom, #4338CA, #0E7490);
           }
         `
       }} />

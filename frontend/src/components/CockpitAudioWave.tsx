@@ -137,8 +137,8 @@ export default function CockpitAudioWave({
     frequency: 10,
     mix: 1.0,
     lineWidth: 1.5,
-    color: [0.92, 0.70, 0.03],
-    colorShift: 0.05,
+    color: [0.31, 0.27, 0.9],
+    colorShift: 0.06,
   });
   const propsRef = useRef({ turnState, isListening, isProcessing, voiceActivity });
 
@@ -236,21 +236,21 @@ export default function CockpitAudioWave({
         targetAmplitude = 0.015 + 0.4 * va;
         targetFrequency = 20 + 60 * va;
         targetMix = 1.0;
-        targetColor = hexToGL('#DC2626');
+        targetColor = hexToGL('#4F46E5');
         colorLerpRate = 0.06;
       } else if (proc) {
         targetSpeed = 20;
         targetAmplitude = 0.006;
         targetFrequency = 40;
         targetMix = 0.4 + Math.sin(t * 8) * 0.3;
-        targetColor = hexToGL('#6B7280');
+        targetColor = hexToGL('#64748B');
         colorLerpRate = 0.04;
       } else {
         targetSpeed = 5;
         targetAmplitude = 0.001;
         targetFrequency = 10;
         targetMix = 1.0;
-        targetColor = hexToGL('#1e3a5f');
+        targetColor = hexToGL('#0891B2');
         colorLerpRate = 0.06;
       }
 

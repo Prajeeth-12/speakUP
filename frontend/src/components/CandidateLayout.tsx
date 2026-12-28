@@ -15,7 +15,6 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -39,99 +38,73 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
   const isProfile = location.pathname.startsWith('/profile');
   const searchParams = new URLSearchParams(location.search);
   const currentTab = searchParams.get('tab');
-  const isAccount = isProfile && (currentTab === 'account' || !currentTab);
-  const isResume = isProfile && currentTab === 'resume';
   const isReport = isProfile && (currentTab === 'scorecard' || currentTab === 'history');
 
   const navItemClass = (active: boolean) =>
-    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
       active
-        ? 'bg-red-50 text-[#dc2626] font-bold shadow-sm'
-        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+        ? 'bg-indigo-50 text-indigo-700 font-bold'
+        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
     }`;
 
-
   return (
-    <div className="min-h-screen bg-[#F9FAFB] flex font-sans">
-      {/* Mobile backdrop */}
+    <div className="min-h-screen bg-[#F8FAFC] flex font-sans">
       {mobileSidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/30 z-40 lg:hidden backdrop-blur-xs"
+          className="fixed inset-0 bg-slate-950/35 z-40 lg:hidden backdrop-blur-xs"
           onClick={() => setMobileSidebarOpen(false)}
         />
       )}
 
       {/* Left Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 h-screen w-64 bg-white border-r border-gray-200/80 z-50 flex flex-col transition-transform duration-200 ${
+        className={`fixed lg:sticky top-0 left-0 h-screen w-64 bg-white border-r border-slate-200/80 z-50 flex flex-col transition-transform duration-200 ${
           mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        {/* Brand Header */}
-        <div className="p-5 flex items-center gap-3 border-b border-gray-100">
-          <div className="w-10 h-10 rounded-xl bg-[#dc2626] text-white flex items-center justify-center shadow-xs shrink-0">
+        <div className="p-5 flex items-center gap-3 border-b border-slate-100">
+          <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
             <Mic className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xs font-extrabold text-gray-900 leading-tight truncate">
+            <h1 className="text-sm font-bold text-slate-900 leading-tight truncate font-display">
               AI Voice Interview
             </h1>
-            <h2 className="text-[11px] font-semibold text-gray-600 leading-tight truncate">
-              Practice Platform
-            </h2>
-            <p className="text-[10px] text-gray-400 font-medium leading-none mt-0.5">
-              Personal Workspace
+            <p className="text-[10px] text-indigo-600 font-semibold uppercase tracking-wider leading-none mt-1 truncate">
+              Adaptive Voice Platform
             </p>
           </div>
         </div>
 
-        {/* Navigation Items */}
         <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
-          {/* Home */}
-          <Link
-            to="/home"
-            onClick={() => setMobileSidebarOpen(false)}
-            className={navItemClass(isHome)}
-          >
+          <Link to="/home" onClick={() => setMobileSidebarOpen(false)} className={navItemClass(isHome)}>
             <Home className="w-4 h-4 shrink-0" />
             <span>Home</span>
           </Link>
 
-          {/* Start Interview */}
-          <Link
-            to="/interview"
-            onClick={() => setMobileSidebarOpen(false)}
-            className={navItemClass(isInterview)}
-          >
+          <Link to="/interview" onClick={() => setMobileSidebarOpen(false)} className={navItemClass(isInterview)}>
             <Mic className="w-4 h-4 shrink-0" />
             <span>AI Interview</span>
           </Link>
 
-          {/* Profile direct link */}
           <Link
             to="/profile"
             onClick={() => setMobileSidebarOpen(false)}
             className={navItemClass(isProfile && !isReport)}
           >
             <User className="w-4 h-4 shrink-0" />
-            <span>Profile & Resume</span>
+            <span>Profile &amp; Resume</span>
           </Link>
 
-          {/* Report */}
-          <Link
-            to="/profile?tab=history"
-            onClick={() => setMobileSidebarOpen(false)}
-            className={navItemClass(isReport)}
-          >
+          <Link to="/profile?tab=history" onClick={() => setMobileSidebarOpen(false)} className={navItemClass(isReport)}>
             <FileText className="w-4 h-4 shrink-0" />
             <span>Scorecards</span>
           </Link>
         </nav>
 
-        {/* Footer Info */}
-        <div className="p-4 border-t border-gray-100">
-          <div className="px-3 py-2 rounded-xl bg-gray-50 border border-gray-100 flex items-center gap-2 text-[10px] text-gray-500 font-medium">
-            <Mic className="w-3.5 h-3.5 text-[#dc2626] shrink-0" />
+        <div className="p-4 border-t border-slate-100">
+          <div className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-2 text-[11px] text-slate-600 font-medium">
+            <span className="w-2 h-2 rounded-full bg-cyan-500 shrink-0" />
             <span className="truncate">Real-Time Voice Probing</span>
           </div>
         </div>
@@ -139,53 +112,46 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
 
       {/* Main Container */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header Bar */}
-        <header className="h-16 px-6 lg:px-10 flex items-center justify-between lg:justify-end bg-white/80 backdrop-blur-md border-b border-gray-100 sticky top-0 z-30">
-          {/* Mobile hamburger */}
+        <header className="h-16 px-4 sm:px-6 lg:px-10 flex items-center justify-between lg:justify-end bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
           <button
             onClick={() => setMobileSidebarOpen(true)}
-            className="lg:hidden p-2 rounded-xl hover:bg-gray-100 text-gray-700"
+            aria-label="Open navigation sidebar"
+            className="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-700 cursor-pointer"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* User Profile Pill in Top Right */}
           <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-              className="flex items-center gap-2.5 p-1.5 pr-2.5 rounded-full hover:bg-gray-50 border border-transparent hover:border-gray-200/60 transition-all cursor-pointer"
+              className="flex items-center gap-2.5 p-1.5 pr-2.5 rounded-full hover:bg-slate-100/70 border border-transparent hover:border-slate-200/70 transition-all cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-full bg-[#dc2626] text-white font-bold text-xs flex items-center justify-center shadow-xs">
+              <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
                 {getInitials()}
               </div>
               <div className="text-left hidden sm:block">
-                <p className="text-xs font-bold text-gray-900 leading-tight">
-                  {user?.name || 'User'}
-                </p>
-                <p className="text-[10px] text-gray-400 leading-tight truncate max-w-[140px]">
-                  {user?.email || 'Interview Member'}
+                <p className="text-xs font-bold text-slate-900 leading-tight">{user?.name || 'User'}</p>
+                <p className="text-[11px] text-slate-500 leading-tight truncate max-w-[150px]">
+                  {user?.email || 'Personal Workspace'}
                 </p>
               </div>
               <ChevronDown
-                className={`w-3.5 h-3.5 text-gray-400 transition-transform ${
+                className={`w-3.5 h-3.5 text-slate-500 transition-transform ${
                   userDropdownOpen ? 'rotate-180' : ''
                 }`}
               />
             </button>
 
-            {/* Dropdown Menu */}
             {userDropdownOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-2xl border border-gray-100 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                <div className="px-4 py-2 border-b border-gray-50">
-                  <p className="text-xs font-bold text-gray-900 truncate">
-                    {user?.name || 'User'}
-                  </p>
-                  <p className="text-[10px] text-gray-400 truncate">{user?.email}</p>
+              <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-slate-200 shadow-xl py-1.5 z-50">
+                <div className="px-4 py-2 border-b border-slate-100">
+                  <p className="text-xs font-bold text-slate-900 truncate">{user?.name || 'User'}</p>
+                  <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
                 </div>
                 <Link
                   to="/profile?tab=account"
                   onClick={() => setUserDropdownOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 hover:text-[#dc2626] transition-colors"
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>My Account</span>
@@ -193,19 +159,19 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
                 <Link
                   to="/settings"
                   onClick={() => setUserDropdownOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 hover:text-[#dc2626] transition-colors"
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>Settings</span>
                 </Link>
-                <div className="border-t border-gray-100 my-1" />
+                <div className="border-t border-slate-100 my-1" />
                 <button
                   onClick={() => {
                     setUserDropdownOpen(false);
                     logout();
                     navigate('/login');
                   }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-[#dc2626] hover:bg-red-50 transition-colors font-medium"
+                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors font-semibold cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign out</span>
@@ -215,10 +181,7 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="flex-1 p-6 lg:p-10 max-w-7xl w-full mx-auto">
-          {children}
-        </main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-10 max-w-7xl w-full mx-auto">{children}</main>
       </div>
     </div>
   );

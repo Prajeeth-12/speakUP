@@ -18,13 +18,20 @@ const RegisterPage: React.FC = () => {
     if (isAuthenticated && user) {
       navigate('/home', { replace: true });
     }
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !password) { setError('Please fill in all fields.'); return; }
-    if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
-    setError(''); setLoading(true);
+    if (!name || !email || !password) {
+      setError('Please fill in all fields.');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+    setError('');
+    setLoading(true);
     try {
       await register(email, password, name);
       navigate('/home', { replace: true });
@@ -37,139 +44,185 @@ const RegisterPage: React.FC = () => {
         detailMsg = d.map((item: any) => item.msg || item.message || JSON.stringify(item)).join(', ');
       }
       setError(detailMsg);
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-white flex">
+    <div className="min-h-screen bg-[#F8FAFC] flex">
       {/* Left panel */}
-      <div className="hidden lg:flex lg:w-[45%] bg-[#111827] flex-col justify-between p-12 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-5">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="absolute border border-white rounded-full"
-              style={{ width: `${(i+1)*120}px`, height: `${(i+1)*120}px`,
-                top: '50%', left: '50%', transform: 'translate(-50%,-50%)' }} />
+      <div className="hidden lg:flex lg:w-[45%] bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 flex-col justify-between p-12 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10 pointer-events-none">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="absolute border border-indigo-300 rounded-full"
+              style={{
+                width: `${(i + 1) * 140}px`,
+                height: `${(i + 1) * 140}px`,
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+              }}
+            />
           ))}
         </div>
+
         <div className="relative z-10">
           <Link to="/" className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-md shrink-0">
-              <Mic size={22} />
+            <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <Mic size={20} />
             </div>
             <div>
-              <span className="text-white font-extrabold text-lg tracking-tight block leading-tight">AI Voice Interview</span>
-              <span className="text-amber-400 font-semibold text-xs tracking-wider uppercase">Adaptive Practice Platform</span>
+              <span className="text-white font-bold text-lg tracking-tight block leading-tight font-display">
+                AI Voice Interview
+              </span>
+              <span className="text-cyan-400 font-semibold text-[11px] tracking-wider uppercase">
+                Adaptive Voice Platform
+              </span>
             </div>
           </Link>
         </div>
+
         <div className="relative z-10 space-y-5">
-          <h1 className="text-4xl font-black text-white leading-tight">
-            Start practicing<br />
-            <span className="text-[#EAB308]">with real AI probing.</span>
+          <h1 className="text-4xl font-bold text-white leading-tight font-display">
+            Start practicing
+            <br />
+            <span className="text-cyan-400">with real AI probing.</span>
           </h1>
           <ul className="space-y-3">
-            {['Adaptive AI voice interviews', 'Real-time coaching & feedback', 'Evidence-grounded scoring', 'Resume claim verification'].map(f => (
-              <li key={f} className="flex items-center gap-2.5 text-gray-400 text-sm">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#EAB308] shrink-0" />
+            {[
+              'Adaptive AI voice interviews',
+              'Structured interview memory',
+              'Evidence-grounded scorecards',
+              'Resume claim verification',
+            ].map((f) => (
+              <li key={f} className="flex items-center gap-2.5 text-slate-300 text-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
                 {f}
               </li>
             ))}
           </ul>
         </div>
+
         <div className="relative z-10 flex items-center gap-3 pt-4 border-t border-white/10">
-          <div className="w-8 h-8 rounded-lg bg-white/10 text-amber-400 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-white/10 text-cyan-400 flex items-center justify-center shrink-0">
             <Mic size={16} />
           </div>
           <div>
-            <p className="text-white text-xs font-bold">AI Voice Interview Platform</p>
-            <p className="text-gray-400 text-[11px]">Personalized technical mock interviews</p>
+            <p className="text-white text-xs font-bold">AI Voice Interview</p>
+            <p className="text-slate-400 text-[11px]">Personalized technical mock interviews</p>
           </div>
         </div>
       </div>
 
       {/* Right panel */}
-      <div className="flex-1 flex flex-col justify-center px-6 sm:px-12 lg:px-16 py-12">
+      <div className="flex-1 flex flex-col justify-center px-6 sm:px-12 lg:px-16 py-12 bg-white">
         <div className="lg:hidden mb-8">
           <Link to="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#DC2626] text-white flex items-center justify-center shadow-xs shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
               <Mic size={18} />
             </div>
             <div>
-              <span className="text-[#111827] font-black text-sm block leading-tight">AI Voice Interview</span>
-              <span className="text-[#DC2626] font-bold text-[10px] tracking-wide uppercase">Practice Portal</span>
+              <span className="text-slate-900 font-bold text-sm block leading-tight font-display">
+                AI Voice Interview
+              </span>
+              <span className="text-indigo-600 font-semibold text-[10px] tracking-wider uppercase">
+                Adaptive Voice Platform
+              </span>
             </div>
           </Link>
         </div>
 
         <div className="max-w-sm w-full mx-auto">
           <div className="mb-8">
-            <h2 className="text-3xl font-black text-[#111827] mb-2">Create account</h2>
-            <p className="text-[#6B7280] text-sm">Start practicing AI voice interviews in seconds</p>
+            <h2 className="text-3xl font-bold text-slate-900 mb-2 font-display">Create account</h2>
+            <p className="text-slate-600 text-sm">Start practicing AI voice interviews in seconds</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-red-50 border border-red-200">
-                <AlertCircle size={16} className="text-[#DC2626] shrink-0" />
-                <p className="text-sm text-[#DC2626]">{error}</p>
+              <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200">
+                <AlertCircle size={16} className="text-rose-600 shrink-0" />
+                <p className="text-sm text-rose-700">{error}</p>
               </div>
             )}
 
-            {/* Name */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-[#111827]">Full name</label>
-              <input type="text" value={name} onChange={e => setName(e.target.value)}
-                placeholder="Prajeeth Kumar" autoComplete="name" required
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-[#111827]
-                  placeholder-gray-400 focus:outline-none focus:border-[#DC2626] focus:ring-2
-                  focus:ring-[#DC2626]/10 transition-all" />
+              <label className="text-sm font-semibold text-slate-900">Full name</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Alex Morgan"
+                autoComplete="name"
+                required
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder-slate-400 bg-slate-50/60 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/15 transition-all"
+              />
             </div>
 
-            {/* Email */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-[#111827]">Email address</label>
-              <input type="text" value={email} onChange={e => setEmail(e.target.value)}
-                placeholder="you@example.com" autoComplete="email" required
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-[#111827]
-                  placeholder-gray-400 focus:outline-none focus:border-[#DC2626] focus:ring-2
-                  focus:ring-[#DC2626]/10 transition-all" />
+              <label className="text-sm font-semibold text-slate-900">Email address</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                autoComplete="email"
+                required
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder-slate-400 bg-slate-50/60 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/15 transition-all"
+              />
             </div>
 
-            {/* Password */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-[#111827]">Password</label>
+              <label className="text-sm font-semibold text-slate-900">Password</label>
               <div className="relative">
-                <input type={showPassword ? 'text' : 'password'} value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="Min. 8 characters" autoComplete="new-password" required
-                  className="w-full px-4 py-3 pr-11 rounded-xl border border-gray-200 text-sm text-[#111827]
-                    placeholder-gray-400 focus:outline-none focus:border-[#DC2626] focus:ring-2
-                    focus:ring-[#DC2626]/10 transition-all" />
-                <button type="button" onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min. 8 characters"
+                  autoComplete="new-password"
+                  required
+                  className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder-slate-400 bg-slate-50/60 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/15 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 cursor-pointer"
+                >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
-            <button type="submit" disabled={loading}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl
-                bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-sm
-                disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-sm
-                hover:shadow-[0_4px_16px_rgba(220,38,38,0.3)]">
-              {loading
-                ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                : <>Create account <ArrowRight size={16} /></>}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-[0_6px_20px_rgba(79,70,229,0.28)] cursor-pointer"
+            >
+              {loading ? (
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>
+                  <span>Create account</span>
+                  <ArrowRight size={16} />
+                </>
+              )}
             </button>
 
-            <p className="text-xs text-gray-400 text-center">
+            <p className="text-xs text-slate-500 text-center">
               By registering, you agree to our terms and privacy policy.
             </p>
           </form>
 
-          <p className="mt-6 text-center text-sm text-[#6B7280]">
+          <p className="mt-6 text-center text-sm text-slate-600">
             Already have an account?{' '}
-            <Link to="/login" className="text-[#DC2626] font-semibold hover:underline">Sign in</Link>
+            <Link to="/login" className="text-indigo-600 font-semibold hover:text-indigo-700 hover:underline">
+              Sign in
+            </Link>
           </p>
         </div>
       </div>

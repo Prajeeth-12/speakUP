@@ -131,7 +131,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
   };
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-gradient-to-b from-white via-white to-[#FEF3C7]/30">
+    <div className="relative w-full h-screen overflow-hidden bg-gradient-to-b from-white via-slate-50/70 to-indigo-50/35">
 
       {/* ── Instructions Modal ── */}
       {phase === 'instructions' && (
@@ -140,22 +140,22 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
 
       {/* ── Countdown Overlay ── */}
       {phase === 'countdown' && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
-          <p className="text-white text-lg font-semibold mb-4 tracking-wide">Starting interview in</p>
-          <div className="w-28 h-28 rounded-full border-4 border-[#DC2626] flex items-center justify-center shadow-[0_0_40px_rgba(220,38,38,0.5)]">
-            <span className="text-6xl font-black text-white">{countdown}</span>
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-sm">
+          <p className="text-white text-lg font-semibold mb-4 tracking-wide font-display">Starting interview in</p>
+          <div className="w-28 h-28 rounded-full border-4 border-indigo-500 flex items-center justify-center shadow-[0_0_40px_rgba(79,70,229,0.5)]">
+            <span className="text-6xl font-black text-white font-display">{countdown}</span>
           </div>
-          <p className="text-white/60 text-sm mt-5">Preparing voice session…</p>
+          <p className="text-slate-300 text-sm mt-5">Preparing voice session…</p>
         </div>
       )}
 
       {/* ── Top Bar ── */}
       {phase === 'live' && (
-        <div className="fixed top-0 left-0 right-0 flex justify-between items-center px-5 sm:px-8 py-3 z-20 bg-white/80 backdrop-blur-lg border-b border-gray-100">
-          <div className={`flex items-center gap-2 px-4 py-1.5 rounded-full border text-[13px] font-bold font-mono transition-colors ${
-            isExpired ? 'border-[#DC2626] text-[#DC2626] bg-red-50' :
-            isLowTime ? 'border-[#DC2626] text-[#DC2626] bg-red-50 animate-pulse' :
-            'border-[#EAB308] text-[#92400E] bg-[#FEF3C7]/50'
+        <div className="fixed top-0 left-0 right-0 flex justify-between items-center px-5 sm:px-8 py-3 z-20 bg-white/85 backdrop-blur-lg border-b border-slate-200/80">
+          <div className={`flex items-center gap-2 px-4 py-1.5 rounded-full border text-[13px] font-bold font-mono tabular-nums transition-colors ${
+            isExpired ? 'border-rose-300 text-rose-700 bg-rose-50' :
+            isLowTime ? 'border-amber-300 text-amber-800 bg-amber-50 animate-pulse' :
+            'border-indigo-200 text-indigo-800 bg-indigo-50/70'
           }`}>
             <Clock size={14} />
             <span>{mm}:{ss}</span>
@@ -164,20 +164,20 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
           {/* Turn indicator */}
           <div className="flex items-center gap-3">
             {turnState === 'ai' && (
-              <span className="text-xs font-bold text-[#DC2626] uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#DC2626] animate-pulse" />
+              <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
                 AI Speaking
               </span>
             )}
             {turnState === 'user' && (
-              <span className="text-xs font-bold text-[#EAB308] uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#EAB308] animate-pulse" />
+              <span className="text-xs font-bold text-cyan-700 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
                 Your Turn
               </span>
             )}
             {turnState === 'idle' && (
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-gray-400 animate-pulse" />
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-slate-400 animate-pulse" />
                 Connecting…
               </span>
             )}
@@ -187,7 +187,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
             variant="outline"
             size="sm"
             onClick={() => setShowEndConfirm(true)}
-            className="border-[#DC2626] text-[#DC2626] hover:bg-[#DC2626] hover:text-white font-semibold text-xs rounded-lg px-4"
+            className="border-rose-300 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 font-semibold text-xs rounded-xl px-4 cursor-pointer"
           >
             End Interview
           </Button>
@@ -237,7 +237,8 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
             <button
               onClick={handleDevSend}
               disabled={!devText.trim() || isLoading}
-              className="w-9 h-9 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors shrink-0"
+              aria-label="Send message"
+              className="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             >
               <Send size={15} className="text-white" />
             </button>
@@ -251,29 +252,30 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
           <button
             onClick={finishAnswer}
             title="Finish your answer (Tab / Space)"
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold shadow-lg transition-all duration-200 ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold shadow-lg transition-all duration-200 cursor-pointer ${
               isUserSpeaking
-                ? 'bg-[#DC2626] text-white ring-2 ring-[#DC2626]/40 animate-pulse shadow-[0_4px_20px_rgba(220,38,38,0.35)]'
-                : 'bg-[#DC2626] text-white hover:bg-red-700 shadow-[0_4px_16px_rgba(220,38,38,0.25)]'
+                ? 'bg-indigo-600 text-white ring-2 ring-cyan-400/50 animate-pulse shadow-[0_6px_22px_rgba(79,70,229,0.35)]'
+                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-[0_4px_16px_rgba(79,70,229,0.28)]'
             }`}
           >
             <CheckCircle size={16} />
             Finish Answer
-            <span className="opacity-50 text-[11px] font-normal ml-0.5">Tab / Space</span>
+            <span className="opacity-70 text-[11px] font-normal ml-0.5">Tab / Space</span>
           </button>
         </div>
       )}
 
       {/* ── Secondary Control Dock ── */}
       {phase === 'live' && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 p-1.5 rounded-2xl bg-white border border-gray-200 shadow-[0_4px_20px_rgba(0,0,0,0.08)]">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 p-1.5 rounded-2xl bg-white border border-slate-200 shadow-[0_4px_20px_rgba(15,23,42,0.08)]">
           <button
             onClick={() => setTranscriptOpen(!transcriptOpen)}
             title="Toggle transcript"
-            className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-200 ${
+            aria-label="Toggle transcript"
+            className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
               transcriptOpen
-                ? 'bg-[#FEF3C7] text-[#92400E] border border-[#EAB308]'
-                : 'bg-gray-50 text-[#6B7280] hover:bg-gray-100 border border-gray-200'
+                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
             <MessageSquare size={18} />
@@ -282,10 +284,11 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
           <button
             onClick={() => setDevInputOpen(!devInputOpen)}
             title="Toggle text input"
-            className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-200 ${
+            aria-label="Toggle text input"
+            className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer ${
               devInputOpen
-                ? 'bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30'
-                : 'bg-gray-50 text-[#6B7280] hover:bg-gray-100 border border-gray-200'
+                ? 'bg-cyan-50 text-cyan-700 border border-cyan-200'
+                : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
             <Keyboard size={18} />
@@ -304,22 +307,22 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
 
       {/* ── End Confirm Modal ── */}
       {showEndConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 max-w-sm w-full shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 backdrop-blur-sm p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-sm w-full shadow-xl space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-red-50 border border-red-200 flex items-center justify-center">
-                <AlertTriangle size={18} className="text-[#DC2626]" />
+              <div className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center">
+                <AlertTriangle size={18} className="text-rose-600" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#111827]">End Interview?</h3>
-                <p className="text-xs text-[#6B7280]">Your session will be evaluated.</p>
+                <h3 className="text-base font-bold text-slate-900 font-display">End Interview?</h3>
+                <p className="text-xs text-slate-500">Your session will be evaluated.</p>
               </div>
             </div>
             <div className="flex gap-2 justify-end pt-2">
               <Button variant="outline" size="sm" onClick={() => setShowEndConfirm(false)} className="text-xs">
                 Cancel
               </Button>
-              <Button size="sm" onClick={() => { setShowEndConfirm(false); onEndInterview(); }} className="bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs">
+              <Button size="sm" onClick={() => { setShowEndConfirm(false); onEndInterview(); }} className="bg-rose-600 hover:bg-rose-700 text-white text-xs">
                 End Session
               </Button>
             </div>

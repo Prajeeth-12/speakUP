@@ -196,21 +196,21 @@ const ProfilePage: React.FC = () => {
   const content = (
     <div className="space-y-6">
       {/* Top Profile Header Banner */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#dc2626] text-white font-extrabold text-lg flex items-center justify-center shadow-xs shrink-0">
+          <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white font-bold text-lg flex items-center justify-center shadow-xs shrink-0">
             {user?.name ? user.name.slice(0, 2).toUpperCase() : 'U'}
           </div>
           <div>
-            <h1 className="text-lg font-bold text-gray-900 leading-tight">
+            <h1 className="text-lg font-bold text-slate-900 leading-tight font-display">
               {user?.name || 'User Profile'}
             </h1>
-            <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5 text-gray-400" />
+            <p className="text-xs text-slate-600 mt-0.5 flex items-center gap-2">
+              <Mail className="w-3.5 h-3.5 text-slate-400" />
               <span>{user?.email || '—'}</span>
             </p>
             <div className="flex items-center gap-2 mt-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <Check className="w-3 h-3" /> Active Account
               </span>
             </div>
@@ -219,23 +219,23 @@ const ProfilePage: React.FC = () => {
 
         <Link
           to="/settings"
-          className="flex items-center gap-2 text-xs font-semibold text-gray-700 hover:text-[#dc2626] bg-gray-50 px-3.5 py-2 rounded-xl border border-gray-200/70 self-stretch sm:self-auto justify-center transition-colors"
+          className="flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-indigo-600 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/80 self-stretch sm:self-auto justify-center transition-colors"
         >
-          <Settings className="w-4 h-4 text-[#dc2626]" />
+          <Settings className="w-4 h-4 text-indigo-600" />
           <span>Interview Defaults</span>
         </Link>
       </div>
 
       {/* Primary Tab Switcher */}
-      <div className="flex items-center gap-2 border-b border-gray-200/80 pb-3">
+      <div className="flex items-center gap-2 border-b border-slate-200/80 pb-3 overflow-x-auto whitespace-nowrap">
         {tabs.map((t) => (
           <button
             key={t.id}
             onClick={() => handleTabChange(t.id)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               tab === t.id
-                ? 'bg-[#dc2626] text-white shadow-xs'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/80'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
             }`}
           >
             {t.icon}
@@ -247,16 +247,16 @@ const ProfilePage: React.FC = () => {
       {/* ================= ACCOUNT TAB ================= */}
       {tab === 'account' && (
         <div className="space-y-6 max-w-3xl">
-          <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-xs">
-            <h2 className="text-sm font-bold text-gray-900 mb-1 flex items-center gap-2">
-              <User className="w-4 h-4 text-[#dc2626]" />
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs">
+            <h2 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2 font-display">
+              <User className="w-4 h-4 text-indigo-600" />
               <span>Account Information</span>
             </h2>
-            <p className="text-xs text-gray-400 mb-5">
+            <p className="text-xs text-slate-500 mb-5">
               Your registered workspace credentials and interview profile.
             </p>
 
-            <div className="divide-y divide-gray-100 text-xs">
+            <div className="divide-y divide-slate-100 text-xs">
               {[
                 { label: 'Full Name', value: user?.name || 'User' },
                 { label: 'Email Address', value: user?.email || '—' },
@@ -264,23 +264,23 @@ const ProfilePage: React.FC = () => {
                 { label: 'Resume Status', value: resumeLoaded ? 'Uploaded & Parsed' : 'Not Uploaded' },
               ].map(({ label, value }) => (
                 <div key={label} className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 gap-1">
-                  <span className="text-gray-500 font-medium">{label}</span>
-                  <span className="font-bold text-gray-900">{value}</span>
+                  <span className="text-slate-500 font-medium">{label}</span>
+                  <span className="font-bold text-slate-900">{value}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-xs flex items-center justify-between">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-xs font-bold text-gray-800">Customize default voice &amp; interview preferences</h3>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <h3 className="text-xs font-bold text-slate-900">Customize default voice &amp; interview preferences</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
                 Configure your preferred AI voice, target role, difficulty, and interview style.
               </p>
             </div>
             <Link
               to="/settings"
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-black text-white transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors self-start sm:self-auto"
             >
               Open Settings
             </Link>
@@ -291,19 +291,18 @@ const ProfilePage: React.FC = () => {
       {/* ================= RESUME TAB ================= */}
       {tab === 'resume' && (
         <div className="space-y-6 max-w-3xl">
-          <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-xs">
-            <h2 className="text-sm font-bold text-gray-900 mb-1 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#dc2626]" />
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs">
+            <h2 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2 font-display">
+              <FileText className="w-4 h-4 text-indigo-600" />
               <span>Resume &amp; Verifiable Claims</span>
             </h2>
-            <p className="text-xs text-gray-500 mb-5 leading-relaxed">
+            <p className="text-xs text-slate-500 mb-5 leading-relaxed">
               Upload your latest resume. The Candidate Intelligence engine extracts skills, projects, and verifiable technical claims for adaptive voice probing.
             </p>
 
             {resumeLoaded ? (
               <div className="space-y-4">
-                {/* Current Active Resume Card */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                       <CheckCircle2 className="w-5 h-5" />
@@ -316,7 +315,7 @@ const ProfilePage: React.FC = () => {
                     </div>
                   </div>
 
-                  <label className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50 cursor-pointer transition-all shadow-xs shrink-0">
+                  <label className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50 cursor-pointer transition-all shadow-2xs shrink-0">
                     <UploadCloud className="w-3.5 h-3.5" />
                     <span>{resumeUploading ? 'Uploading...' : 'Replace Resume'}</span>
                     <input
@@ -329,18 +328,17 @@ const ProfilePage: React.FC = () => {
                   </label>
                 </div>
 
-                {/* Extracted Skills Preview */}
                 {resumeSkills.length > 0 && (
-                  <div className="p-4 rounded-xl bg-gray-50/70 border border-gray-100 space-y-2.5">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-2.5">
+                    <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
                       Extracted Skills ({resumeSkills.length})
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {resumeSkills.map((skill) => (
                         <span
                           key={skill}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-gray-200/80 text-gray-800"
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-800"
                         >
                           {skill}
                         </span>
@@ -349,13 +347,12 @@ const ProfilePage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Extracted Projects & Claims Preview */}
                 {(resumeProjects.length > 0 || resumeClaims.length > 0) && (
-                  <div className="p-4 rounded-xl bg-gray-50/70 border border-gray-100 space-y-2">
-                    <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">
+                  <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-2">
+                    <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">
                       Extracted Claims &amp; Projects ({resumeClaims.length})
                     </span>
-                    <ul className="space-y-1.5 text-xs text-gray-700 list-disc pl-4">
+                    <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
                       {resumeClaims.slice(0, 8).map((claim, idx) => (
                         <li key={idx}>{claim}</li>
                       ))}
@@ -364,17 +361,17 @@ const ProfilePage: React.FC = () => {
                 )}
               </div>
             ) : (
-              <label className="flex flex-col items-center gap-3 border-2 border-dashed border-gray-200 rounded-2xl p-10 cursor-pointer hover:border-[#dc2626]/50 hover:bg-red-50/20 transition-all text-center">
+              <label className="flex flex-col items-center gap-3 border-2 border-dashed border-slate-300 rounded-2xl p-10 cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-all text-center">
                 {resumeUploading ? (
-                  <Loader2 className="w-8 h-8 text-[#dc2626] animate-spin" />
+                  <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
                 ) : (
-                  <UploadCloud size={36} className="text-[#dc2626]" />
+                  <UploadCloud size={36} className="text-indigo-600" />
                 )}
                 <div>
-                  <p className="text-xs font-bold text-gray-800">
-                    {resumeUploading ? 'Analyzing and parsing resume…' : 'Click or drop to upload your resume (PDF / DOCX)'}
+                  <p className="text-xs font-bold text-slate-800">
+                    {resumeUploading ? 'Analyzing and parsing resume…' : 'Click or drop to upload your resume (PDF / DOCX / TXT)'}
                   </p>
-                  <p className="text-[11px] text-gray-400 mt-1">Maximum file size: 5MB</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Maximum file size: 5MB</p>
                 </div>
                 <input
                   type="file"
@@ -395,20 +392,19 @@ const ProfilePage: React.FC = () => {
           {selectedTest ? (
             /* Specific Test Report View */
             <div className="space-y-6">
-              {/* Back to Test History Navigation Header */}
-              <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <button
                   onClick={() => setSelectedTest(null)}
-                  className="flex items-center gap-2 text-xs font-bold text-gray-700 hover:text-[#dc2626] bg-gray-50 hover:bg-red-50 border border-gray-200/80 px-3.5 py-2 rounded-xl transition-all cursor-pointer w-fit"
+                  className="flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 px-3.5 py-2 rounded-xl transition-all cursor-pointer w-fit"
                 >
-                  <ArrowLeft className="w-4 h-4 text-gray-500" />
-                  <span>Back to Test History</span>
+                  <ArrowLeft className="w-4 h-4 text-slate-500" />
+                  <span>Back to History</span>
                 </button>
 
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-gray-400">Viewing Report for:</span>
-                  <span className="text-xs font-bold text-gray-900 bg-gray-50 px-3 py-1 rounded-lg border border-gray-100">
-                    {selectedTest.role || 'Placement Evaluation'}
+                  <span className="text-xs text-slate-500">Viewing Report for:</span>
+                  <span className="text-xs font-bold text-slate-900 bg-slate-50 px-3 py-1 rounded-lg border border-slate-200">
+                    {selectedTest.role || 'Technical Evaluation'}
                   </span>
                 </div>
               </div>
@@ -416,8 +412,8 @@ const ProfilePage: React.FC = () => {
               {/* Render the full scorecard view for this specific test */}
               <Suspense
                 fallback={
-                  <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center text-xs text-gray-400 flex items-center justify-center gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#dc2626]" />
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                    <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
                     <span>Loading assessment scorecard report…</span>
                   </div>
                 }
@@ -433,30 +429,30 @@ const ProfilePage: React.FC = () => {
             <div className="space-y-4 max-w-4xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                    <History className="w-4 h-4 text-[#dc2626]" />
-                    <span>Past Tests & Assessments</span>
+                  <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2 font-display">
+                    <History className="w-4 h-4 text-indigo-600" />
+                    <span>Past Interviews &amp; Scorecards</span>
                   </h2>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Review your performance scorecards and individualized 30-day coaching plans.
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Review your performance scorecards and individualized 4-week study plans.
                   </p>
                 </div>
-                <div className="text-xs font-semibold text-gray-500 bg-white border border-gray-100 px-3 py-1.5 rounded-xl shadow-2xs w-fit">
-                  Total Tests: <span className="font-bold text-gray-900">{historyItems.length}</span>
+                <div className="text-xs font-semibold text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs w-fit">
+                  Total Sessions: <span className="font-bold text-slate-900 font-mono">{historyItems.length}</span>
                 </div>
               </div>
 
               {historyLoading ? (
-                <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center text-xs text-gray-400 flex items-center justify-center gap-2">
-                  <Loader2 className="w-5 h-5 animate-spin text-[#dc2626]" />
-                  <span>Loading past test attempts…</span>
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                  <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+                  <span>Loading past interviews…</span>
                 </div>
               ) : historyItems.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-                  <History className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                  <p className="text-sm font-bold text-gray-800">No past evaluations recorded yet</p>
-                  <p className="text-xs text-gray-400 mt-1 max-w-md mx-auto">
-                    Take your first placement mock test or coding assessment to view detailed scores and telemetry here.
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center">
+                  <History className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                  <p className="text-sm font-bold text-slate-800">No past evaluations recorded yet</p>
+                  <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                    Complete your first live AI voice interview to view scorecards and turn-grounded feedback here.
                   </p>
                 </div>
               ) : (
@@ -475,21 +471,20 @@ const ProfilePage: React.FC = () => {
                     return (
                       <div
                         key={item.session_id || idx}
-                        className="bg-white rounded-2xl border border-gray-100 p-5 shadow-xs hover:border-gray-200 hover:shadow-sm transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs hover:border-indigo-200 hover:shadow-sm transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
                         <div className="flex items-center gap-4">
-                          {/* Score indicator */}
-                          <div className="w-13 h-13 rounded-2xl bg-[#dc2626]/10 text-[#dc2626] border border-red-100 flex flex-col items-center justify-center shrink-0">
-                            <span className="text-base font-black leading-none">{score}%</span>
-                            <span className="text-[9px] font-bold uppercase tracking-tight text-gray-400 mt-0.5">
+                          <div className="w-13 h-13 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-100 flex flex-col items-center justify-center shrink-0">
+                            <span className="text-base font-bold leading-none font-mono">{score}%</span>
+                            <span className="text-[9px] font-bold uppercase tracking-tight text-slate-500 mt-0.5">
                               Score
                             </span>
                           </div>
 
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h3 className="text-xs font-bold text-gray-900">
-                                {item.role || 'Placement Evaluation'}
+                              <h3 className="text-xs font-bold text-slate-900">
+                                {item.role || 'Technical Evaluation'}
                               </h3>
                               <span
                                 className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${band.color}`}
@@ -498,25 +493,24 @@ const ProfilePage: React.FC = () => {
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-3 text-[11px] text-gray-400">
+                            <div className="flex items-center gap-3 text-[11px] text-slate-500">
                               <span className="flex items-center gap-1">
-                                <Calendar className="w-3 h-3 text-gray-400" />
+                                <Calendar className="w-3 h-3 text-slate-400" />
                                 {dateStr}
                               </span>
                               <span>•</span>
                               <span className="flex items-center gap-1">
-                                <Clock className="w-3 h-3 text-gray-400" />
+                                <Clock className="w-3 h-3 text-slate-400" />
                                 Completed
                               </span>
                             </div>
                           </div>
                         </div>
 
-                        {/* View Button */}
                         <div className="flex items-center gap-2 self-end sm:self-auto">
                           <button
                             onClick={() => setSelectedTest(item)}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#111827] text-white hover:bg-[#dc2626] transition-all shadow-xs cursor-pointer shrink-0"
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-indigo-600 transition-colors shadow-2xs cursor-pointer shrink-0"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>View</span>
