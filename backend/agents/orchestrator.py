@@ -398,7 +398,7 @@ class AgentSessionManager:
             if not self.conversation_history:
                 raise ValueError("No conversation history available for final summary generation")
 
-            coaching_summary = self._generate_final_coaching_summary()
+            coaching_summary = await asyncio.to_thread(self._generate_final_coaching_summary)
             generation_time = (datetime.utcnow() - start_time).total_seconds()
 
             if coaching_summary:

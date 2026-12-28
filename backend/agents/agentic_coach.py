@@ -209,32 +209,58 @@ class AgenticCoachAgent(BaseAgent):
                 
                 self.logger.info(f"✅ Final summary completed: {len(summary_keys)} sections, {resource_count} resources")
 
-                # V2: augment with quantitative eval_engine scores
+                # V2: augment with quantitative scores & rubric band
                 try:
-                    from backend.eval_engine import (
-                        calculate_readiness,
-                        generate_prep_list,
-                        level_for_score,
-                    )
-                    # Build a minimal InterviewReport-like object from summary + history
-                    class _FakeReport:
-                        def __init__(self):
-                            self.overall_score = summary.get("overall_score", 5.0)
-                            self.strengths = summary.get("strengths", [])
-                            self.weaknesses = summary.get("areas_for_improvement", [])
-                            self.competency_scores = summary.get("competency_scores", {})
+                    raw_dims = summary.get("dimension_scores") or summary.get("competency_scores") or {}
+                    if not isinstance(raw_dims, dict):
+                        raw_dims = {}
+                    dims: dict[str, float] = {}
+                    for k in ("correctness", "complexity", "systemDesign", "communication", "veracity"):
+                        val = raw_dims.get(k)
+                        if isinstance(val, (int, float)):
+                            dims[k] = round(max(0.0, min(10.0, float(val))), 1)
 
-                    fake_report = _FakeReport()
-                    rubric_band = level_for_score(fake_report.overall_score)
-                    readiness_score = calculate_readiness(
-                        {},  # verdicts empty until V3 evidence tracking
-                        fake_report.competency_scores,
-                    )
-                    prep_items = generate_prep_list(fake_report)
+                    raw_overall = summary.get("overall_score")
+                    if isinstance(raw_overall, (int, float)) and raw_overall > 0:
+                        overall = float(raw_overall)
+                        if overall <= 10.0:
+                            overall = overall * 10.0
+                        overall = round(max(0.0, min(100.0, overall)), 1)
+                    elif dims:
+                        overall = round((sum(dims.values()) / len(dims)) * 10.0, 1)
+                    else:
+                        overall = 0.0
+
+                    if overall >= 85:
+                        rubric_band = "Strong Ready"
+                    elif overall >= 75:
+                        rubric_band = "Ready"
+                    elif overall >= 60:
+                        rubric_band = "Developing"
+                    else:
+                        rubric_band = "Needs Improvement"
+
+                    summary["overall_score"] = overall
+                    summary["dimension_scores"] = dims
+                    summary["readiness_score"] = overall
                     summary["rubric_band"] = rubric_band
-                    summary["readiness_score"] = readiness_score
-                    summary["prep_list"] = [p.dict() for p in prep_items]
-                    self.logger.info(f"✅ Eval engine augmented: rubric={rubric_band}, readiness={readiness_score}")
+
+                    try:
+                        from backend.eval_engine import generate_prep_list
+
+                        class _FakeReport:
+                            def __init__(self):
+                                self.overall_score = overall / 10.0
+                                self.strengths = summary.get("strengths", [])
+                                self.weaknesses = summary.get("weaknesses") or summary.get("areas_for_improvement", [])
+                                self.competency_scores = dims
+
+                        prep_items = generate_prep_list(_FakeReport())
+                        summary["prep_list"] = [p.dict() for p in prep_items]
+                    except Exception:
+                        pass
+
+                    self.logger.info(f"✅ Eval engine augmented: score={overall}, rubric={rubric_band}, dims={dims}")
                 except Exception as _eval_err:
                     self.logger.warning(f"Eval engine augmentation skipped: {type(_eval_err).__name__}")
 

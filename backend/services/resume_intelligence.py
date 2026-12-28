@@ -206,9 +206,18 @@ def _extract_unfamiliar_technologies(raw_text: str, known_lower: set[str]) -> li
     return extras[:15]
 
 
+def _truncate_word_boundary(text: str, max_len: int = 92) -> str:
+    cleaned = " ".join((text or "").split())
+    if len(cleaned) <= max_len:
+        return cleaned
+    cut = cleaned[:max_len].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return f"{cut}…"
+
+
 def _default_verification_questions(claim_text: str, techs: list[str], metrics: list[str]) -> list[str]:
     anchor = ", ".join(techs[:2]) if techs else "your implementation"
-    q1 = f"In '{claim_text[:90]}', how did you structure {anchor} and what key trade-off did you make?"
+    snippet = _truncate_word_boundary(claim_text, 92)
+    q1 = f"In '{snippet}', how did you structure {anchor} and what key trade-off did you make?"
     if metrics:
         q2 = f"How did you benchmark or verify the reported {metrics[0]} improvement?"
         return [q1, q2]

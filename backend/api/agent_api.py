@@ -173,17 +173,35 @@ def create_agent_api(app):
             if not user_id:
                 return
             summary = getattr(session_manager, "final_summary", None) or {}
-            if not summary:
+            if not summary or "error" in summary:
                 return
             from backend.database.scorecard_store import upsert_scorecard
+
+            dims = dict(summary.get("dimension_scores") or {})
+            # Embed concise strengths/weaknesses/summary so ScorecardView renders full details from history
+            if summary.get("patterns_tendencies") and "summary" not in dims:
+                dims["summary"] = str(summary["patterns_tendencies"])[:500]
+            for src_key, dst_key in (("strengths", "strengths"), ("weaknesses", "weaknesses")):
+                val = summary.get(src_key)
+                if isinstance(val, list):
+                    dims[dst_key] = val[:5]
+                elif isinstance(val, str) and val.strip():
+                    dims[dst_key] = [
+                        line.lstrip("-•* ").strip()
+                        for line in val.splitlines()
+                        if line.strip()
+                    ][:5]
+
+            cfg = getattr(session_manager, "session_config", None)
+            role_name = getattr(cfg, "job_role", "") if cfg is not None else ""
             await upsert_scorecard(
                 user_id=user_id,
                 session_id=session_manager.session_id,
-                overall_score=summary.get("overall_score", 0.0),
-                dimension_scores=summary.get("dimension_scores", {}),
-                readiness_score=summary.get("readiness_score", 0.0),
+                overall_score=float(summary.get("overall_score", 0.0) or 0.0),
+                dimension_scores=dims,
+                readiness_score=float(summary.get("readiness_score", summary.get("overall_score", 0.0)) or 0.0),
                 rubric_band=summary.get("rubric_band", "Developing"),
-                role=getattr(session_manager, "session_config", {}).job_role if hasattr(session_manager, "session_config") else "",
+                role=role_name,
             )
 
             from sqlalchemy import text
@@ -396,6 +414,7 @@ def create_agent_api(app):
                             logger.error(f"❌ Failed to save session {session_manager.session_id} after final summary completion")
                     except Exception as save_error:
                         logger.exception(f"Error saving session after final summary: {save_error}")
+                    asyncio.create_task(_update_scorecard_async(session_manager, current_user))
             
                 # Check if final summary is ready (completed or error)
                 if session_manager.final_summary:

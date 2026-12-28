@@ -581,7 +581,13 @@ def create_speech_api(app):
             # No-op: turn-based mode — only Tab press triggers LLM
             pass
 
+        dg_alive = [True]
+
+        def on_close(self_p, *args, **kw):
+            dg_alive[0] = False
+
         def on_error(self_p, error=None, **kw):
+            dg_alive[0] = False
             logger.error(f"Deepgram error: {error}")
             loop.call_soon_threadsafe(ws_send_queue.put_nowait, {
                 "type": "error", "error": str(error)
@@ -594,6 +600,7 @@ def create_speech_api(app):
         dg_conn.on(LiveTranscriptionEvents.Open, on_open)
         dg_conn.on(LiveTranscriptionEvents.Transcript, on_transcript)
         dg_conn.on(LiveTranscriptionEvents.UtteranceEnd, on_utterance_end)
+        dg_conn.on(LiveTranscriptionEvents.Close, on_close)
         dg_conn.on(LiveTranscriptionEvents.Error, on_error)
 
         options = LiveOptions(
@@ -792,14 +799,18 @@ def create_speech_api(app):
                                     )
                                     pending_transcript[0] = ""
                             elif msg_type == "KeepAlive":
-                                # Forward keepalive to Deepgram to prevent 1011 timeout
-                                try:
-                                    if hasattr(dg_conn, 'keep_alive'):
-                                        dg_conn.keep_alive()
-                                    else:
-                                        dg_conn.send(json.dumps({"type": "KeepAlive"}))
-                                except Exception as ka_err:
-                                    logger.debug(f"KeepAlive forward failed: {ka_err}")
+                                # Forward keepalive to Deepgram only while socket is still open
+                                if dg_alive[0]:
+                                    try:
+                                        if hasattr(dg_conn, 'keep_alive'):
+                                            ok = dg_conn.keep_alive()
+                                            if ok is False:
+                                                dg_alive[0] = False
+                                        else:
+                                            dg_conn.send(json.dumps({"type": "KeepAlive"}))
+                                    except Exception as ka_err:
+                                        dg_alive[0] = False
+                                        logger.debug(f"KeepAlive forward failed: {ka_err}")
                         except json.JSONDecodeError:
                             pass
             except (WebSocketDisconnect, RuntimeError):

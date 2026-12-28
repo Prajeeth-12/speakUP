@@ -96,14 +96,24 @@ Your goal is to provide holistic feedback, identify patterns, and suggest action
         *   "how to demonstrate leadership in an interview without direct management experience"
 
 **Output Format:**
-Return your feedback as a JSON object with the following keys: "patterns_tendencies", "strengths", "weaknesses", "improvement_focus_areas", "resource_search_topics".
-The value for "resource_search_topics" should be a list of strings.
+Return your feedback as a JSON object with the following keys: "overall_score", "dimension_scores", "patterns_tendencies", "strengths", "weaknesses", "improvement_focus_areas", "resource_search_topics".
+- "overall_score": integer from 0 to 100 based strictly on technical depth, accuracy, communication, and resume veracity shown in the transcript (0-59 Needs Improvement, 60-74 Developing, 75-84 Ready, 85-100 Strong Ready).
+- "dimension_scores": object with numeric scores from 0.0 to 10.0 for "correctness", "complexity", "systemDesign", "communication", and "veracity".
+- "resource_search_topics": list of strings.
 
 CRITICAL FORMATTING RULE: For patterns_tendencies, strengths, weaknesses, and improvement_focus_areas, format each as a markdown bullet list. Each point should be on its own line starting with "- **Bold Title:** Description". Do NOT write paragraphs. Use 3-5 clear bullet points per section.
 
 Make sure the JSON is well-formed.
 Example:
 {{
+    "overall_score": 78,
+    "dimension_scores": {{
+        "correctness": 8.0,
+        "complexity": 7.5,
+        "systemDesign": 8.0,
+        "communication": 7.8,
+        "veracity": 8.2
+    }},
     "patterns_tendencies": "- **Concise but shallow answers:** You gave clear high-level overviews but rarely provided depth when probed further.
 - **Strong technical vocabulary:** Correctly used terms like pub/sub, RBAC, optimistic updates throughout.
 - **Avoided quantification:** No metrics or numbers were provided to back up claims.",
