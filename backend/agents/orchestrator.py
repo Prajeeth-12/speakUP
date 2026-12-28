@@ -164,7 +164,8 @@ class AgentSessionManager:
                 source='AgentSessionManager',
                 data={"message": msg}
             ))
-            self._generate_coaching_feedback(msg)
+            import threading
+            threading.Thread(target=self._generate_coaching_feedback, args=(msg,), daemon=True).start()
         elif role == "assistant":
             msg = {
                 "role": "assistant",
@@ -250,7 +251,8 @@ class AgentSessionManager:
             )
 
         interviewer.record_turn("user", message)
-        self._generate_coaching_feedback(user_msg)
+        import threading
+        threading.Thread(target=self._generate_coaching_feedback, args=(user_msg,), daemon=True).start()
 
         # Generate real interviewer response via LLM (text-path fallback)
         try:
