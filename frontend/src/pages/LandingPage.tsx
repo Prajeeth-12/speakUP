@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ParticleAgent } from '@/components/ui/particle-agent';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
-import { BorderBeam } from '@/components/ui/border-beam';
 import { AuroraBackground } from '@/components/ui/aurora-background';
 import { BentoCard } from '@/components/ui/bento-grid';
 import WebThreads from '@/components/ui/WebThreads';
@@ -14,7 +13,6 @@ import {
   Layers,
   AudioLines,
   SlidersHorizontal,
-  ChevronDown,
   Plus,
 } from 'lucide-react';
 
@@ -74,54 +72,6 @@ const CAPABILITIES = [
   },
 ];
 
-type ClaimVerdict = 'verified' | 'surface' | 'challenged';
-
-const SAMPLE_CLAIMS: {
-  id: string;
-  verdict: ClaimVerdict;
-  badge: string;
-  badgeClass: string;
-  claim: string;
-  quote: string;
-  turn: string;
-  coaching: string;
-}[] = [
-  {
-    id: 'redis-latency',
-    verdict: 'surface',
-    badge: 'Surface-level',
-    badgeClass: 'bg-[#FEF3C7] text-[#B45309]',
-    claim: '"Cut API latency by 40% with Redis caching"',
-    quote: '"We added Redis in front of the database and it got a lot faster."',
-    turn: 'Turn 6',
-    coaching:
-      'Explain the cache key design, TTL or invalidation strategy, and how you measured the 40% latency drop.',
-  },
-  {
-    id: 'ws-pipeline',
-    verdict: 'verified',
-    badge: 'Verified',
-    badgeClass: 'bg-[#DCFCE7] text-[#15803D]',
-    claim: '"Built WebSocket audio streaming pipeline in FastAPI"',
-    quote:
-      '"We streamed 16kHz PCM chunks over a persistent WebSocket, decoupled STT from LLM generation, and preserved session state across reconnects."',
-    turn: 'Turn 9',
-    coaching:
-      'Clear ownership of framing, concurrency, and reconnect recovery. Ready for senior-level follow-ups.',
-  },
-  {
-    id: 'pg-indexes',
-    verdict: 'challenged',
-    badge: 'Needs depth',
-    badgeClass: 'bg-[#FEE2E2] text-[#B91C1C]',
-    claim: '"Optimized PostgreSQL queries on 1M+ rows"',
-    quote: '"I added an index to every column in the table so queries would stay fast."',
-    turn: 'Turn 12',
-    coaching:
-      'Over-indexing slows writes and wastes memory. Practice explaining composite B-Tree selectivity and EXPLAIN ANALYZE.',
-  },
-];
-
 const FAQS = [
   {
     q: 'What resume formats are supported?',
@@ -143,7 +93,6 @@ const FAQS = [
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const [selectedClaimId, setSelectedClaimId] = useState<string>('redis-latency');
   const [openFaq, setOpenFaq] = useState<number>(0);
 
   return (
@@ -350,97 +299,8 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. Interactive Sample Report (Evidence-grounded claim audit with lavender double-bezel) */}
-      <section
-        id="sample-report"
-        className="scroll-mt-24 bg-gradient-to-b from-[#FAF7FF] to-[#F3EFFE]/65 py-16 sm:py-20 px-6 border-b border-[#947AFC]/20"
-      >
-        <div className="max-w-5xl mx-auto space-y-8">
-          <div className="grid items-end gap-6 lg:grid-cols-2">
-            <div>
-              <span
-                className="inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D28D9] mb-2"
-                style={{ fontFamily: '"Red Hat Mono", monospace' }}
-              >
-                Claim Audit
-              </span>
-              <h2 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.7px] leading-[1.16] text-[#0A0A0A]">
-                A report that shows its work
-              </h2>
-            </div>
-            <p className="text-[15px] sm:text-[16px] leading-[26px] text-[#52525B]">
-              No vague &ldquo;communication: 7/10&rdquo;. Click any claim below to inspect how your spoken answer is
-              quoted, graded, and turned into concrete next-session feedback.
-            </p>
-          </div>
-
-          <div className="rounded-[24px] bg-[#EDE5FF]/80 border border-[#947AFC]/30 p-2 shadow-[0_18px_45px_-20px_rgba(109,40,217,0.28)]">
-            <div className="relative overflow-hidden rounded-[18px] border border-[#947AFC]/20 bg-white divide-y divide-[#EBEBEB]">
-              <BorderBeam duration={8} />
-              {SAMPLE_CLAIMS.map((item) => {
-                const isOpen = selectedClaimId === item.id;
-                return (
-                  <div key={item.id} className="px-6 py-4 transition-colors hover:bg-[#FAF7FF]/60">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedClaimId(isOpen ? '' : item.id)}
-                      className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left cursor-pointer"
-                    >
-                      <span className="text-[15px] font-semibold text-[#0A0A0A]">
-                        {item.claim}
-                      </span>
-                      <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
-                        <span
-                          className="text-[11px] font-medium text-[#6D28D9]"
-                          style={{ fontFamily: '"Red Hat Mono", monospace' }}
-                        >
-                          {item.turn}
-                        </span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${item.badgeClass}`}
-                        >
-                          {item.badge}
-                        </span>
-                        <ChevronDown
-                          size={15}
-                          className={`text-[#71717A] transition-transform duration-200 ${
-                            isOpen ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </div>
-                    </button>
-
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                          className="overflow-hidden"
-                        >
-                          <div className="mt-4 rounded-2xl bg-[#FAF7FF] border border-[#947AFC]/20 p-4 space-y-2.5">
-                            <blockquote className="border-l-2 border-[#6D28D9]/55 pl-4 text-[14px] leading-[22px] text-[#18181B]">
-                              {item.quote}
-                            </blockquote>
-                            <p className="text-[13px] leading-[21px] text-[#52525B]">
-                              <span className="font-semibold text-[#0A0A0A]">Coaching note: </span>
-                              {item.coaching}
-                            </p>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Practical FAQ Accordion */}
-      <section className="bg-white py-16 sm:py-20 px-6 border-b border-[#EBEBEB]">
+      {/* 5. Practical FAQ Accordion */}
+      <section className="bg-gradient-to-b from-[#FAF7FF] to-white py-16 sm:py-20 px-6 border-b border-[#EBEBEB]">
         <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-5 space-y-2">
             <span
@@ -570,11 +430,11 @@ const LandingPage: React.FC = () => {
             <a href="#how-it-works" className="hover:text-white transition-colors">
               How it works
             </a>
-            <a href="#sample-report" className="hover:text-white transition-colors">
-              Sample report
-            </a>
             <Link to="/login" className="hover:text-white transition-colors">
               Sign in
+            </Link>
+            <Link to="/register" className="hover:text-white transition-colors">
+              Sign up
             </Link>
           </nav>
         </div>
