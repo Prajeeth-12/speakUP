@@ -4,6 +4,7 @@ import { ParticleAgent } from '@/components/ui/particle-agent';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { BorderBeam } from '@/components/ui/border-beam';
+import WebThreads from '@/components/ui/WebThreads';
 import { Mic } from 'lucide-react';
 
 const STEPS = [
@@ -192,16 +193,45 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Closing CTA */}
-      <section className="relative overflow-hidden bg-black text-white py-20 sm:py-24 px-6 flex flex-col items-center text-center gap-6">
+      {/* 4. Closing CTA with WebThreads WebGL backdrop */}
+      <section className="relative overflow-hidden bg-black text-white py-24 sm:py-28 px-6 flex flex-col items-center text-center gap-6">
+        <div className="absolute inset-0 opacity-85">
+          <WebThreads
+            colors={['#5227FF', '#FF9FFC']}
+            coreColor="#FFFFFF"
+            threadCount={6}
+            spread={0.18}
+            lightMode={false}
+            speed={0.2}
+            frequency={5}
+            taper={1}
+            position={0.5}
+            pinch={0.5}
+            nodes={1}
+            angle={0}
+            glow={0.02}
+            falloff={0.6}
+            thickness={1.1}
+            brightness={0.6}
+            opacity={1}
+            depth={0}
+            pulses={0}
+            mirror
+            shimmer={false}
+            fade={0}
+            grain={0.05}
+            intro
+            mouseInteraction
+            mouseStrength={0.5}
+            pulseOnClick
+            paused={false}
+          />
+        </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-full h-[640px] w-[1100px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-55 blur-3xl"
-          style={{
-            background: 'radial-gradient(closest-side, rgba(148, 122, 252, 0.55), rgba(148, 122, 252, 0))',
-          }}
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/20 to-black/65"
         />
-        <h2 className="relative text-[28px] sm:text-[42px] font-bold tracking-[-0.8px] leading-tight !text-white">
+        <h2 className="relative z-10 text-[28px] sm:text-[42px] font-bold tracking-[-0.8px] leading-tight !text-white">
           Your next interview is a rehearsal.
         </h2>
         <InteractiveHoverButton
@@ -209,7 +239,7 @@ const LandingPage: React.FC = () => {
           text="Start free"
           variant="light"
           onClick={() => navigate('/register')}
-          className="relative px-7 py-3"
+          className="relative z-10 px-7 py-3"
         />
       </section>
 

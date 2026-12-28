@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { BorderBeam } from '@/components/ui/border-beam';
+import LightPillar from '@/components/ui/LightPillar';
 import { Eye, EyeOff, Mic, ArrowRight, ArrowLeft, AlertCircle } from 'lucide-react';
 
 const RegisterPage: React.FC = () => {
@@ -52,14 +53,35 @@ const RegisterPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white flex">
-      {/* Left panel — matches monochrome black + soft lavender landing aesthetic */}
+      {/* Left panel — pure black with interactive LightPillar WebGL backdrop */}
       <div className="hidden lg:flex lg:w-[45%] bg-black flex-col justify-between p-12 relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 opacity-85">
+          <LightPillar
+            topColor="#5227FF"
+            bottomColor="#FF9FFC"
+            intensity={0.95}
+            glowAmount={0.002}
+            bloom={0.5}
+            pillarWidth={3}
+            pillarHeight={0.4}
+            pillarRotation={-22}
+            rotationSpeed={0.3}
+            interactive
+            clickPulse
+            intro
+            quality="high"
+            mixBlendMode="screen"
+            twist={0.4}
+            detail={4}
+            flow={1}
+            noiseIntensity={0.5}
+            fade={0}
+            lightMode={false}
+          />
+        </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-48 left-1/2 -translate-x-1/2 w-[720px] h-[520px] rounded-full blur-3xl opacity-55"
-          style={{
-            background: 'radial-gradient(closest-side, rgba(140,40,255,.55), rgba(140,40,255,0))',
-          }}
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/45"
         />
 
         <div className="relative z-10">
