@@ -4,8 +4,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { CandidateLayout } from '@/components/CandidateLayout';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
+import { INTERVIEW_PRESETS } from '@/data/interviewPresets';
 import { getScorecardHistory, ScorecardHistoryItem } from '@/services/api';
-import { Mic, FileText, Loader2, Calendar, BarChart3 } from 'lucide-react';
+import { Mic, FileText, Loader2, Calendar, BarChart3, Clock, ArrowRight, Sparkles } from 'lucide-react';
 
 const CandidateHomePage: React.FC = () => {
   const { user } = useAuth();
@@ -55,19 +56,17 @@ const CandidateHomePage: React.FC = () => {
               {greeting}, <span className="text-[#6D28D9]">{firstName}</span>
             </h1>
             <p className="text-sm text-[#52525B] mt-1">
-              Practice live voice interviews grounded in your resume and review past scorecards.
+              Pick a ready-made interview track below or configure a custom voice mock interview.
             </p>
           </div>
 
-          {history.length > 0 && (
-            <InteractiveHoverButton
-              type="button"
-              text="Start interview"
-              variant="violet"
-              onClick={() => navigate('/interview')}
-              className="px-5 py-2.5 text-xs shrink-0"
-            />
-          )}
+          <InteractiveHoverButton
+            type="button"
+            text="Custom interview"
+            variant="violet"
+            onClick={() => navigate('/interview')}
+            className="px-5 py-2.5 text-xs shrink-0"
+          />
         </div>
 
         {/* Compact Summary Strip (only shown once user has completed interviews) */}
@@ -92,8 +91,74 @@ const CandidateHomePage: React.FC = () => {
           </div>
         )}
 
-        {/* Recent Interviews & Scorecards (Full Width) */}
+        {/* Default Ready-Made Interview Tracks (AWS SDE Intern, AI/ML, FDE, Backend) */}
         <section className="space-y-4 mt-8">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#6D28D9]" />
+              <h2 className="text-sm font-semibold text-[#0A0A0A]">Default Interview Tracks</h2>
+              <span className="text-[11px] font-semibold text-[#6D28D9] bg-[#F3EFFE] px-2.5 py-0.5 rounded-full">
+                Pre-calibrated
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {INTERVIEW_PRESETS.map((preset) => (
+              <SpotlightCard key={preset.id} className="p-5 flex flex-col justify-between gap-4">
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-[15px] font-semibold text-[#0A0A0A] leading-tight">
+                        {preset.title}
+                      </h3>
+                      <p className="text-[11px] text-[#71717A] mt-0.5">{preset.company}</p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] text-[11px] font-medium text-[#52525B] font-mono shrink-0">
+                      <Clock className="w-3 h-3 text-[#6D28D9]" />
+                      {preset.duration}m · {preset.difficulty}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-[#52525B] leading-relaxed">{preset.summary}</p>
+
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {preset.focusAreas.map((area) => (
+                      <span
+                        key={area}
+                        className="px-2.5 py-0.5 rounded-full bg-[#FAF7FF] border border-[#947AFC]/25 text-[11px] font-medium text-[#6D28D9]"
+                      >
+                        {area}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-2 border-t border-[#EBEBEB]">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/interview?preset=${preset.id}&autoStart=true`)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6D28D9] hover:bg-black text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <Mic className="w-3.5 h-3.5" />
+                    <span>Start now</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/interview?preset=${preset.id}`)}
+                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-white hover:bg-[#F4F4F5] text-[#0A0A0A] border border-[#EBEBEB] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <span>Customize</span>
+                    <ArrowRight className="w-3 h-3 text-[#71717A]" />
+                  </button>
+                </div>
+              </SpotlightCard>
+            ))}
+          </div>
+        </section>
+
+        {/* Recent Interviews & Scorecards (Full Width) */}
+        <section className="space-y-4 mt-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <BarChart3 className="w-4 h-4 text-[#6D28D9]" />
@@ -120,26 +185,19 @@ const CandidateHomePage: React.FC = () => {
                 <span className="text-xs font-medium">Loading interview history…</span>
               </div>
             ) : history.length === 0 ? (
-              <SpotlightCard className="px-8 py-14 flex flex-col items-center justify-center text-center">
-                <div className="w-12 h-12 rounded-full bg-[#F3EFFE] flex items-center justify-center text-[#6D28D9] mb-4">
-                  <Mic className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-semibold text-[#0A0A0A]">No completed interviews yet</h3>
-                <p className="text-xs text-[#52525B] mt-1.5 max-w-md leading-relaxed">
-                  Upload your resume so the interviewer can probe your real projects, or jump straight into a live voice mock interview.
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <InteractiveHoverButton
-                    type="button"
-                    text="Start first interview"
-                    variant="violet"
-                    onClick={() => navigate('/interview')}
-                    className="px-5 py-2.5 text-xs"
-                  />
+              <SpotlightCard className="px-8 py-12">
+                <div className="flex flex-col items-center justify-center text-center">
+                  <div className="w-11 h-11 rounded-full bg-[#F3EFFE] flex items-center justify-center text-[#6D28D9] mb-3">
+                    <Mic className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-[#0A0A0A]">No completed interviews yet</h3>
+                  <p className="text-xs text-[#52525B] mt-1 max-w-md leading-relaxed">
+                    Launch one of the default tracks above or upload your resume first so the interviewer probes your real projects.
+                  </p>
                   <button
                     type="button"
                     onClick={() => navigate('/profile')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#FAFAFA] text-[#0A0A0A] border border-[#EBEBEB] hover:border-[#947AFC]/50 text-xs font-semibold transition-colors cursor-pointer"
+                    className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#FAFAFA] text-[#0A0A0A] border border-[#EBEBEB] hover:border-[#947AFC]/50 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5 text-[#6D28D9]" />
                     <span>Upload resume</span>
@@ -160,38 +218,40 @@ const CandidateHomePage: React.FC = () => {
                 return (
                   <SpotlightCard
                     key={item.session_id}
-                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="p-5"
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-[#F3EFFE] text-[#6D28D9] flex flex-col items-center justify-center shrink-0">
-                        <span className="text-sm font-bold leading-none font-mono">{score}%</span>
-                        <span className="text-[9px] font-semibold uppercase text-[#52525B] mt-0.5">Score</span>
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <h3 className="text-sm font-semibold text-[#0A0A0A] leading-tight">
-                            {item.role || 'Technical AI Interview'}
-                          </h3>
-                          {item.rubric_band && (
-                            <span className="text-[11px] font-semibold text-[#6D28D9] bg-[#F3EFFE] px-2.5 py-0.5 rounded-full">
-                              {item.rubric_band}
-                            </span>
-                          )}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-2xl bg-[#F3EFFE] text-[#6D28D9] flex flex-col items-center justify-center shrink-0">
+                          <span className="text-sm font-bold leading-none font-mono">{score}%</span>
+                          <span className="text-[9px] font-semibold uppercase text-[#52525B] mt-0.5">Score</span>
                         </div>
-                        <p className="text-xs text-[#52525B] flex items-center gap-1.5">
-                          <Calendar className="w-3 h-3 text-[#71717A]" />
-                          <span>{dateStr}</span>
-                        </p>
+                        <div>
+                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <h3 className="text-sm font-semibold text-[#0A0A0A] leading-tight">
+                              {item.role || 'Technical AI Interview'}
+                            </h3>
+                            {item.rubric_band && (
+                              <span className="text-[11px] font-semibold text-[#6D28D9] bg-[#F3EFFE] px-2.5 py-0.5 rounded-full">
+                                {item.rubric_band}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-[#52525B] flex items-center gap-1.5">
+                            <Calendar className="w-3 h-3 text-[#71717A]" />
+                            <span>{dateStr}</span>
+                          </p>
+                        </div>
                       </div>
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => navigate('/scorecards')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
-                    >
-                      <span>View scorecard</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/scorecards')}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
+                      >
+                        <span>View scorecard</span>
+                      </button>
+                    </div>
                   </SpotlightCard>
                 );
               })

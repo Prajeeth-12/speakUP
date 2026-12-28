@@ -44,7 +44,9 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
           background: `radial-gradient(360px circle at ${pos.x}px ${pos.y}px, ${spotlightColor}, transparent 70%)`,
         }}
       />
-      <div className="relative z-10 h-full">{children}</div>
+      <div className="relative z-10 w-full h-full flex flex-col items-inherit justify-inherit">
+        {children}
+      </div>
     </div>
   );
 };

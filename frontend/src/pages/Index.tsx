@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchUserPreferences } from '@/types/preferences';
+import { INTERVIEW_PRESETS, getInterviewPresetById, type InterviewPreset } from '@/data/interviewPresets';
 import { InterviewStartRequest, api } from '@/services/api';
 import { useToast } from "@/hooks/use-toast";
 
@@ -57,6 +58,7 @@ const Index = () => {
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [interviewDuration, setInterviewDuration] = useState(10);
   const [company, setCompany] = useState('');
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [showRequiredError, setShowRequiredError] = useState(false);
 
@@ -75,8 +77,19 @@ const Index = () => {
     }
   };
 
+  const applyPreset = (preset: InterviewPreset) => {
+    setActivePresetId(preset.id);
+    setJobRole(preset.title);
+    setCompany(preset.company);
+    setStyle(preset.style);
+    setDifficulty(preset.difficulty);
+    setInterviewDuration(preset.duration);
+    setJobDescription(preset.jobDescription);
+  };
+
   useEffect(() => {
     let active = true;
+    if (searchParams.get('preset')) return;
     fetchUserPreferences(getToken()).then((prefs) => {
       if (!active) return;
       if (!searchParams.get('role') && prefs.targetRole) setJobRole((prev) => prev || prefs.targetRole);
@@ -93,12 +106,17 @@ const Index = () => {
   useEffect(() => {
     checkBackendHealth();
 
+    const presetParam = searchParams.get('preset');
+    const matchedPreset = getInterviewPresetById(presetParam);
     const autoStartParam = searchParams.get('autoStart');
     const roleParam = searchParams.get('role');
     const styleParam = searchParams.get('style');
     const durationParam = searchParams.get('duration');
     const companyParam = searchParams.get('company');
 
+    if (matchedPreset) {
+      applyPreset(matchedPreset);
+    }
     if (roleParam) setJobRole(roleParam);
     if (styleParam && ['formal', 'casual', 'aggressive', 'technical'].includes(styleParam)) {
       setStyle(styleParam as any);
@@ -112,16 +130,20 @@ const Index = () => {
     if (autoStartParam === 'true' && !autoStartedRef.current && state === 'configuring') {
       autoStartedRef.current = true;
       setIsAutoStarting(true);
-      const targetRole = roleParam || 'Software Engineer';
-      const targetStyle = (styleParam as any) || 'formal';
-      const targetDuration = durationParam ? parseInt(durationParam, 10) : 15;
+      const targetRole = matchedPreset?.title || roleParam || 'Software Engineer';
+      const targetStyle = matchedPreset?.style || (styleParam as any) || 'formal';
+      const targetDifficulty = matchedPreset?.difficulty || 'medium';
+      const targetDuration =
+        matchedPreset?.duration || (durationParam ? parseInt(durationParam, 10) : 15);
+      const targetCompany = matchedPreset?.company || companyParam || undefined;
 
       const config: InterviewStartRequest = {
         job_role: targetRole,
+        job_description: matchedPreset?.jobDescription,
         style: targetStyle,
-        difficulty: 'medium',
+        difficulty: targetDifficulty,
         interview_duration_minutes: targetDuration,
-        company_name: companyParam || undefined,
+        company_name: targetCompany,
         use_time_based_interview: true,
       };
 
@@ -129,7 +151,7 @@ const Index = () => {
       return;
     }
 
-    if (roleParam || styleParam || durationParam) {
+    if (roleParam || styleParam || durationParam || matchedPreset) {
       setTimeout(() => configSectionRef.current?.scrollIntoView({ behavior: 'smooth' }), 200);
     }
   }, [searchParams, state]);
@@ -231,13 +253,38 @@ const Index = () => {
     <div ref={configSectionRef} id="config-section" className="relative">
       <div className="max-w-5xl mx-auto">
         {/* Clean Page Header */}
-        <div className="pb-6 mb-6 border-b border-[#EBEBEB]">
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#0A0A0A] tracking-[-0.5px]">
-            Configure Your Mock Interview
-          </h1>
-          <p className="text-[#52525B] text-sm mt-1">
-            Pick your target role, style, difficulty, and optionally attach your resume or job description before starting.
-          </p>
+        <div className="pb-6 mb-6 border-b border-[#EBEBEB] space-y-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#0A0A0A] tracking-[-0.5px]">
+              Configure Your Mock Interview
+            </h1>
+            <p className="text-[#52525B] text-sm mt-1">
+              Load a pre-calibrated role preset below or customize your own target role, style, difficulty, and resume.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A] mr-1">
+              Presets:
+            </span>
+            {INTERVIEW_PRESETS.map((preset) => {
+              const selected = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                      : 'bg-white text-[#18181B] border-[#EBEBEB] hover:border-[#947AFC]/60 hover:bg-[#FAF7FF]'
+                  }`}
+                >
+                  {preset.shortLabel}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Bento Grid */}
