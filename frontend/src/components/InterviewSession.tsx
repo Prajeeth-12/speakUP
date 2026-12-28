@@ -2,16 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import CockpitChatStream from './CockpitChatStream';
 import AgentStageBackground, { type AgentMode } from './AgentStageBackground';
 import { TextShimmer } from '@/components/ui/text-shimmer';
-import TranscriptDrawer from './TranscriptDrawer';
 import InterviewInstructionsModal from './InterviewInstructionsModal';
 import { SessionWarningDialog } from './SessionWarningDialog';
 import { useVoiceFirstInterview } from '../hooks/useVoiceFirstInterview';
 import { Message, CoachFeedbackState } from '@/hooks/useInterviewSession';
 import {
-  MessageSquare,
   Clock,
-  Keyboard,
-  Send,
   AlertTriangle,
   CheckCircle,
   Mic,
@@ -51,10 +47,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
   const [selectedVoice, setSelectedVoice] = useState<string | null>(null);
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
   const [currentTime, setCurrentTime] = useState(Date.now());
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
-  const [devInputOpen, setDevInputOpen] = useState(false);
-  const [devText, setDevText] = useState('');
   const autoEndedRef = useRef(false);
 
   const {
@@ -129,14 +122,6 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
         setCountdown(t);
       }
     }, 1000);
-  };
-
-  const handleDevSend = () => {
-    const trimmed = devText.trim();
-    if (trimmed && !isLoading) {
-      onSendMessage(trimmed);
-      setDevText('');
-    }
   };
 
   const liveAgentMode: AgentMode = isExpired
@@ -228,10 +213,25 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
         </header>
       )}
 
-      {/* ── Main Split Body: Compact Agent Stage (left) + Full-Height Chat Transcript (right) ── */}
+      {/* ── Main Split Body: Full-Height Chat Transcript (left) + Compact Agent Stage (right) ── */}
       {phase === 'live' && (
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 gap-5">
-          {/* Left: Clean ParticleAgent Stage Card */}
+          {/* Left: Full-Height Clean Conversation Stream */}
+          <section className="flex-1 min-h-0 flex flex-col bg-white rounded-2xl border border-[#EBEBEB] overflow-hidden">
+            <CockpitChatStream
+              messages={messages}
+              turnState={turnState}
+              isListening={isListening}
+              isProcessing={isProcessing}
+              accumulatedTranscript={accumulatedTranscript}
+              interimTranscript={interimTranscript}
+              aiTextRef={aiTextRef}
+              isUserSpeaking={isUserSpeaking}
+              audioPlaying={audioPlaying}
+            />
+          </section>
+
+          {/* Right: Clean ParticleAgent Stage Card */}
           <aside className="hidden lg:flex lg:w-72 xl:w-80 shrink-0 flex-col gap-3">
             <div className="relative flex-1 max-h-[360px] rounded-2xl bg-black border border-[#1F1F1F] overflow-hidden shadow-[0_16px_40px_-16px_rgba(10,10,10,0.28)]">
               <AgentStageBackground
@@ -259,133 +259,51 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
               </p>
             </div>
           </aside>
-
-          {/* Right: Full-Height Clean Conversation Stream */}
-          <section className="flex-1 min-h-0 flex flex-col bg-white rounded-2xl border border-[#EBEBEB] overflow-hidden">
-            <CockpitChatStream
-              messages={messages}
-              turnState={turnState}
-              isListening={isListening}
-              isProcessing={isProcessing}
-              accumulatedTranscript={accumulatedTranscript}
-              interimTranscript={interimTranscript}
-              aiTextRef={aiTextRef}
-              isUserSpeaking={isUserSpeaking}
-              audioPlaying={audioPlaying}
-            />
-          </section>
         </div>
       )}
 
-      {/* ── Single Compact Bottom Control Bar (replaces both stacked floating bars) ── */}
+      {/* ── Mic-Only Bottom Control Bar ── */}
       {phase === 'live' && (
         <footer className="shrink-0 bg-white border-t border-[#EBEBEB] px-4 sm:px-6 py-3 z-20">
-          <div className="max-w-4xl mx-auto flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setTranscriptOpen(!transcriptOpen)}
-              title="Open full transcript & coach notes"
-              aria-label="Toggle transcript drawer"
-              className={`h-10 px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
-                transcriptOpen
-                  ? 'bg-[#F3EFFE] text-[#6D28D9] border-[#947AFC]/40'
-                  : 'bg-[#FAFAFA] text-[#52525B] hover:text-[#0A0A0A] border-[#EBEBEB]'
-              }`}
-            >
-              <MessageSquare size={15} />
-              <span className="hidden sm:inline">Transcript</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDevInputOpen(!devInputOpen)}
-              title={devInputOpen ? 'Switch to voice controls' : 'Type your answer instead'}
-              aria-label="Toggle text input"
-              className={`h-10 px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
-                devInputOpen
-                  ? 'bg-[#F3EFFE] text-[#6D28D9] border-[#947AFC]/40'
-                  : 'bg-[#FAFAFA] text-[#52525B] hover:text-[#0A0A0A] border-[#EBEBEB]'
-              }`}
-            >
-              <Keyboard size={15} />
-              <span className="hidden sm:inline">{devInputOpen ? 'Voice' : 'Type'}</span>
-            </button>
-
-            {/* Center: inline text input OR clean voice prompt */}
-            <div className="flex-1 min-w-0">
-              {devInputOpen ? (
-                <input
-                  type="text"
-                  value={devText}
-                  onChange={(e) => setDevText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleDevSend();
-                  }}
-                  placeholder="Type your response and press Enter…"
-                  autoFocus
-                  disabled={isLoading}
-                  className="w-full h-10 px-4 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] text-sm text-[#0A0A0A] placeholder-[#71717A] focus:bg-white focus:outline-none focus:border-[#947AFC]"
-                />
-              ) : (
-                <div className="h-10 px-4 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] flex items-center gap-2 text-xs text-[#52525B] truncate">
-                  <Mic
-                    size={14}
-                    className={
-                      turnState === 'user' && isListening
-                        ? 'text-[#6D28D9] shrink-0'
-                        : 'text-[#71717A] shrink-0'
-                    }
-                  />
-                  <span className="truncate">
-                    {turnState === 'ai' ? (
-                      audioPlaying ? (
-                        'Interviewer is speaking…'
-                      ) : (
-                        <TextShimmer className="font-medium">
-                          Interviewer is preparing a follow-up…
-                        </TextShimmer>
-                      )
-                    ) : isListening ? (
-                      'Mic active — speak clearly, your words stream live above'
-                    ) : (
-                      <TextShimmer className="font-medium">Connecting microphone…</TextShimmer>
-                    )}
-                  </span>
-                </div>
-              )}
+          <div className="max-w-3xl mx-auto flex items-center gap-3">
+            <div className="flex-1 min-w-0 h-10 px-4 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] flex items-center gap-2 text-xs text-[#52525B] truncate">
+              <Mic
+                size={14}
+                className={
+                  turnState === 'user' && isListening
+                    ? 'text-[#6D28D9] shrink-0'
+                    : 'text-[#71717A] shrink-0'
+                }
+              />
+              <span className="truncate">
+                {turnState === 'ai' ? (
+                  audioPlaying ? (
+                    'Interviewer is speaking…'
+                  ) : (
+                    <TextShimmer className="font-medium">
+                      Interviewer is preparing a follow-up…
+                    </TextShimmer>
+                  )
+                ) : isListening ? (
+                  'Mic active — speak clearly, your words stream live above'
+                ) : (
+                  <TextShimmer className="font-medium">Connecting microphone…</TextShimmer>
+                )}
+              </span>
             </div>
 
-            {/* Primary action: Send (when typing) or Finish turn (when speaking) */}
             <button
               type="button"
-              onClick={devInputOpen ? handleDevSend : finishAnswer}
-              disabled={devInputOpen ? !devText.trim() || isLoading : turnState !== 'user'}
+              onClick={finishAnswer}
+              disabled={turnState !== 'user'}
               className="h-10 px-5 rounded-full bg-[#6D28D9] hover:bg-black disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
-              {devInputOpen ? (
-                <>
-                  <Send size={13} />
-                  <span>Send</span>
-                </>
-              ) : (
-                <>
-                  <CheckCircle size={14} />
-                  <span>Finish turn</span>
-                </>
-              )}
+              <CheckCircle size={14} />
+              <span>Finish turn</span>
             </button>
           </div>
         </footer>
       )}
-
-      {/* ── Transcript Drawer ── */}
-      <TranscriptDrawer
-        isOpen={transcriptOpen}
-        messages={messages}
-        onClose={() => setTranscriptOpen(false)}
-        onSendTextFromTranscript={onSendMessage}
-        coachFeedbackStates={coachFeedbackStates}
-      />
 
       {/* ── End Confirm Modal ── */}
       {showEndConfirm && (
