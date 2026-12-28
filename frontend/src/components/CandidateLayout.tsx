@@ -80,16 +80,17 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
   const isHome = location.pathname === '/home' || location.pathname === '/';
   const isInterview = location.pathname.startsWith('/interview');
   const isProfile = location.pathname.startsWith('/profile');
+  const isScorecardsRoute = location.pathname.startsWith('/scorecards');
   const isSettings = location.pathname.startsWith('/settings');
   const searchParams = new URLSearchParams(location.search);
   const currentTab = searchParams.get('tab');
-  const isReport = isProfile && (currentTab === 'scorecard' || currentTab === 'history');
+  const isReport = isScorecardsRoute || (isProfile && (currentTab === 'scorecard' || currentTab === 'history'));
 
   const navLinks = [
     { to: '/home', label: 'Home', icon: <Home className="w-4 h-4" />, active: isHome },
     { to: '/interview', label: 'AI Interview', icon: <Mic className="w-4 h-4" />, active: isInterview },
-    { to: '/profile', label: 'Profile & Resume', icon: <User className="w-4 h-4" />, active: isProfile && !isReport },
-    { to: '/profile?tab=history', label: 'Scorecards', icon: <FileText className="w-4 h-4" />, active: isReport },
+    { to: '/profile', label: 'Resume', icon: <User className="w-4 h-4" />, active: isProfile && !isReport },
+    { to: '/scorecards', label: 'Scorecards', icon: <FileText className="w-4 h-4" />, active: isReport },
     { to: '/settings', label: 'Settings', icon: <Settings className="w-4 h-4" />, active: isSettings },
   ];
 
@@ -177,20 +178,12 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
                     <p className="text-[11px] text-[#52525B] truncate">{user?.email}</p>
                   </div>
                   <Link
-                    to="/profile?tab=account"
-                    onClick={() => setUserDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#18181B] hover:bg-[#F3EFFE] hover:text-[#6D28D9] transition-colors"
-                  >
-                    <User className="w-3.5 h-3.5" />
-                    <span>My Account</span>
-                  </Link>
-                  <Link
                     to="/settings"
                     onClick={() => setUserDropdownOpen(false)}
                     className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#18181B] hover:bg-[#F3EFFE] hover:text-[#6D28D9] transition-colors"
                   >
                     <Settings className="w-3.5 h-3.5" />
-                    <span>Settings</span>
+                    <span>Account &amp; Settings</span>
                   </Link>
                   <div className="my-1 border-t border-[#EBEBEB]" />
                   <button

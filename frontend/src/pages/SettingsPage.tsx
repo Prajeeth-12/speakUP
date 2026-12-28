@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CandidateLayout } from '@/components/CandidateLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { Mic, MessageSquare, User, Save, Loader2, LogOut } from 'lucide-react';
+import { Mic, User, ShieldCheck, Save, Loader2, LogOut, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DEFAULT_INTERVIEW_PREFERENCES,
@@ -19,19 +19,6 @@ const VOICES = [
   { id: 'aura-2-arcas-en', label: 'Arcas (Male, Calm)' },
   { id: 'aura-2-luna-en', label: 'Luna (Female, Warm)' },
   { id: 'aura-2-zeus-en', label: 'Zeus (Male, Confident)' },
-];
-
-const STYLES: { value: InterviewPreferences['interviewStyle']; label: string }[] = [
-  { value: 'formal', label: 'Professional' },
-  { value: 'casual', label: 'Conversational' },
-  { value: 'technical', label: 'Technical Deep-dive' },
-  { value: 'aggressive', label: 'Challenging' },
-];
-
-const DIFFICULTIES: { value: InterviewPreferences['difficulty']; label: string }[] = [
-  { value: 'easy', label: 'Beginner' },
-  { value: 'medium', label: 'Intermediate' },
-  { value: 'hard', label: 'Advanced' },
 ];
 
 const SettingsPage: React.FC = () => {
@@ -56,8 +43,8 @@ const SettingsPage: React.FC = () => {
     };
   }, [getToken]);
 
-  const updatePref = <K extends keyof InterviewPreferences>(key: K, value: InterviewPreferences[K]) => {
-    setPrefs((prev) => ({ ...prev, [key]: value }));
+  const handleVoiceChange = (voice: string) => {
+    setPrefs((prev) => ({ ...prev, voice }));
     setDirty(true);
   };
 
@@ -67,7 +54,7 @@ const SettingsPage: React.FC = () => {
       const saved = await saveUserPreferences(prefs, getToken());
       setPrefs(saved);
       setDirty(false);
-      toast({ title: 'Preferences saved' });
+      toast({ title: 'Settings saved' });
     } finally {
       setSaving(false);
     }
@@ -102,7 +89,7 @@ const SettingsPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-6 border-b border-[#EBEBEB]">
           <div>
             <h1 className="text-2xl font-bold text-[#0A0A0A] tracking-[-0.4px]">Settings</h1>
-            <p className="text-sm text-[#52525B] mt-1">Manage your default voice and interview preferences</p>
+            <p className="text-sm text-[#52525B] mt-1">Manage your account details, voice preference, and user data</p>
           </div>
           {dirty && (
             <button
@@ -118,11 +105,36 @@ const SettingsPage: React.FC = () => {
         </div>
 
         <div className="space-y-5">
-          <Section title="Voice Settings" icon={<Mic size={16} />}>
-            <Field label="AI Voice">
+          {/* Account & User Data */}
+          <Section title="Account Details" icon={<User size={16} />}>
+            <Field label="Full name">
+              <span className="text-sm font-semibold text-[#0A0A0A]">{user?.name || '—'}</span>
+            </Field>
+            <Field label="Email address">
+              <span className="text-sm font-medium text-[#0A0A0A]">{user?.email || '—'}</span>
+            </Field>
+            <Field label="Account status">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#DCFCE7] text-[#15803D] w-fit">
+                Active
+              </span>
+            </Field>
+            <Field label="Saved resume">
+              <Link
+                to="/profile"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6D28D9] hover:underline"
+              >
+                <FileText size={13} />
+                <span>Manage resume &amp; parsed claims</span>
+              </Link>
+            </Field>
+          </Section>
+
+          {/* Audio / Voice */}
+          <Section title="Audio &amp; Voice" icon={<Mic size={16} />}>
+            <Field label="Preferred AI voice">
               <select
                 value={prefs.voice}
-                onChange={(e) => updatePref('voice', e.target.value)}
+                onChange={(e) => handleVoiceChange(e.target.value)}
                 className="text-sm font-medium text-[#0A0A0A] bg-[#FAFAFA] border border-[#EBEBEB] rounded-xl px-3.5 py-2 focus:bg-white focus:outline-none focus:border-[#947AFC]"
               >
                 {VOICES.map((v) => (
@@ -134,100 +146,27 @@ const SettingsPage: React.FC = () => {
             </Field>
           </Section>
 
-          <Section title="Interview Defaults" icon={<MessageSquare size={16} />}>
-            <Field label="Default target role">
-              <input
-                type="text"
-                value={prefs.targetRole}
-                onChange={(e) => updatePref('targetRole', e.target.value)}
-                placeholder="Software Engineer"
-                className="text-sm font-medium text-[#0A0A0A] bg-[#FAFAFA] border border-[#EBEBEB] rounded-xl px-3.5 py-2 w-full sm:w-64 text-left focus:bg-white focus:outline-none focus:border-[#947AFC]"
-              />
+          {/* Session & Privacy */}
+          <Section title="Session &amp; Data" icon={<ShieldCheck size={16} />}>
+            <Field label="Interview data">
+              <span className="text-xs text-[#52525B] sm:text-right max-w-sm">
+                Transcripts, resumes, and scorecards are private to your account.
+              </span>
             </Field>
-            <Field label="Target company (optional)">
-              <input
-                type="text"
-                value={prefs.company}
-                onChange={(e) => updatePref('company', e.target.value)}
-                placeholder="e.g. Stripe, Google"
-                className="text-sm font-medium text-[#0A0A0A] bg-[#FAFAFA] border border-[#EBEBEB] rounded-xl px-3.5 py-2 w-full sm:w-64 text-left focus:bg-white focus:outline-none focus:border-[#947AFC]"
-              />
-            </Field>
-            <Field label="Default style">
-              <div className="flex gap-1.5 flex-wrap sm:justify-end">
-                {STYLES.map((s) => (
-                  <button
-                    key={s.value}
-                    type="button"
-                    onClick={() => updatePref('interviewStyle', s.value)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                      prefs.interviewStyle === s.value
-                        ? 'bg-[#6D28D9] text-white'
-                        : 'bg-[#F4F4F5] text-[#52525B] hover:bg-[#EBEBEB] hover:text-[#0A0A0A]'
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <Field label="Default difficulty">
-              <div className="flex gap-1.5 flex-wrap">
-                {DIFFICULTIES.map((d) => (
-                  <button
-                    key={d.value}
-                    type="button"
-                    onClick={() => updatePref('difficulty', d.value)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                      prefs.difficulty === d.value
-                        ? 'bg-[#6D28D9] text-white'
-                        : 'bg-[#F4F4F5] text-[#52525B] hover:bg-[#EBEBEB] hover:text-[#0A0A0A]'
-                    }`}
-                  >
-                    {d.label}
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <Field label={`Default duration: ${prefs.duration} min`}>
-              <input
-                type="range"
-                min={5}
-                max={30}
-                value={prefs.duration}
-                onChange={(e) => updatePref('duration', Number(e.target.value))}
-                className="w-40 accent-[#6D28D9] cursor-pointer"
-              />
-            </Field>
-          </Section>
-
-          <Section title="Account" icon={<User size={16} />}>
-            <Field label="Name">
-              <span className="text-sm font-medium text-[#0A0A0A]">{user?.name || '—'}</span>
-            </Field>
-            <Field label="Email">
-              <span className="text-sm font-medium text-[#0A0A0A]">{user?.email || '—'}</span>
-            </Field>
-            <Field label="Session">
+            <Field label="Current session">
               <button
                 type="button"
                 onClick={() => {
                   logout();
                   navigate('/login');
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#FEE2E2] bg-[#FEE2E2]/40 hover:bg-[#FEE2E2] text-[#B91C1C] text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#FEE2E2] bg-[#FEE2E2]/40 hover:bg-[#FEE2E2] text-[#B91C1C] text-xs font-semibold transition-colors cursor-pointer w-fit"
               >
                 <LogOut size={13} />
                 <span>Sign out</span>
               </button>
             </Field>
           </Section>
-
-          {!dirty && (
-            <p className="text-xs text-[#71717A]">
-              Preferences sync to your account and apply automatically when configuring a new interview.
-            </p>
-          )}
         </div>
       </div>
     </CandidateLayout>
