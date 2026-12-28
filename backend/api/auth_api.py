@@ -1,18 +1,16 @@
 """
-Authentication API — AWS Cognito backend.
+Authentication API — Local JWT backend.
 
-Same endpoint contract as before (frontend unchanged):
+Endpoint contract:
   POST /auth/register
   POST /auth/login
   POST /auth/refresh
   GET  /auth/me
+  GET  /auth/preferences
+  PUT  /auth/preferences
   POST /auth/logout
-  DELETE /auth/me/data   ← new: GDPR/DPDPA right to deletion
-
-When COGNITO_USER_POOL_ID is set, uses Cognito.
-Falls back to mock JWT for local development (USE_MOCK_AUTH=true).
+  DELETE /auth/me/data   (GDPR/DPDPA right to deletion)
 """
-import asyncio
 import json
 import os
 import time
@@ -20,99 +18,20 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-# Simple in-memory cache for DB role lookups (avoids hitting DB on every request)
-_role_cache: dict[str, tuple[float, str]] = {}  # user_id → (timestamp, role)
-_ROLE_CACHE_TTL = 300  # 5 minutes
-
-
-async def _resolve_role_from_db(user_id: str) -> str | None:
-    """Single-role app: every authenticated account resolves to 'user'."""
-    return "user"
-
-try:
-    import boto3
-    from botocore.exceptions import ClientError
-except ImportError:
-    boto3 = None
-    class ClientError(Exception):
-        pass
-
-import httpx
+import fastapi.params
 import jwt
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-
-try:
-    from jwt.algorithms import RSAAlgorithm
-except ImportError:
-    RSAAlgorithm = None
 from pydantic import BaseModel
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.config import get_logger
-from backend.database import get_db
 
 logger = get_logger(__name__)
 
 # ── Config ────────────────────────────────────────────────────────────────
 
-COGNITO_REGION = os.getenv("COGNITO_REGION", os.getenv("AWS_REGION", "us-east-1"))
-COGNITO_USER_POOL_ID = os.getenv("COGNITO_USER_POOL_ID", "")
-COGNITO_CLIENT_ID = os.getenv("COGNITO_CLIENT_ID", "")
-USE_MOCK_AUTH = os.getenv("USE_MOCK_AUTH", "true").lower() in ("true", "1", "yes")
-_MOCK_SECRET = "dev-mock-secret-not-for-production"
-
-_cognito = None
-_jwks_cache: dict = {}
-
-def _get_cognito():
-    global _cognito
-    if boto3 is None:
-        raise HTTPException(status_code=503, detail="AWS boto3 SDK not installed")
-    if _cognito is None:
-        _cognito = boto3.client("cognito-idp", region_name=COGNITO_REGION)
-    return _cognito
-
-def _cognito_available() -> bool:
-    return bool(boto3 is not None and COGNITO_USER_POOL_ID and COGNITO_CLIENT_ID)
-
-# ── JWKS-based JWT validation (Cognito) ──────────────────────────────────
-
-async def _get_jwks() -> dict:
-    global _jwks_cache
-    if _jwks_cache:
-        return _jwks_cache
-    url = f"https://cognito-idp.{COGNITO_REGION}.amazonaws.com/{COGNITO_USER_POOL_ID}/.well-known/jwks.json"
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        r = await client.get(url)
-        r.raise_for_status()
-        _jwks_cache = {k["kid"]: RSAAlgorithm.from_jwk(json.dumps(k)) for k in r.json()["keys"]}
-    return _jwks_cache
-
-async def _verify_cognito_token(token: str) -> dict:
-    header = jwt.get_unverified_header(token)
-    kid = header.get("kid")
-    keys = await _get_jwks()
-    pub_key = keys.get(kid)
-    if not pub_key:
-        raise ValueError("Unknown token key id")
-    issuer = f"https://cognito-idp.{COGNITO_REGION}.amazonaws.com/{COGNITO_USER_POOL_ID}"
-    claims = jwt.decode(
-        token,
-        pub_key,
-        algorithms=["RS256"],
-        issuer=issuer,
-        options={"verify_aud": False},
-    )
-    token_use = claims.get("token_use")
-    if token_use not in ("id", "access"):
-        raise ValueError("Invalid Cognito token_use claim")
-    if COGNITO_CLIENT_ID:
-        token_client = claims.get("aud") if token_use == "id" else claims.get("client_id")
-        if token_client != COGNITO_CLIENT_ID:
-            raise ValueError("Token client/audience mismatch")
-    return claims
+_JWT_SECRET = os.getenv("JWT_SECRET", "dev-mock-secret-not-for-production")
+_MOCK_SECRET = _JWT_SECRET  # Backwards-compatible alias for unit tests
 
 ROLE_USER = "user"
 ROLE_CANDIDATE = ROLE_USER
@@ -120,21 +39,27 @@ ROLE_FACULTY = ROLE_USER
 ROLE_ADMIN = ROLE_USER
 VALID_ROLES = {ROLE_USER}
 
-def _extract_role_from_payload(payload: dict[str, Any]) -> str:
-    """Single-role model: always return canonical 'user' role regardless of email or legacy claims."""
+
+async def _resolve_role_from_db(user_id: str) -> str | None:
+    """Single-role app: every authenticated account resolves to 'user'."""
     return ROLE_USER
 
-def _verify_mock_token(token: str) -> dict:
-    return jwt.decode(token, _MOCK_SECRET, algorithms=["HS256"])
+
+def _extract_role_from_payload(payload: dict[str, Any]) -> str:
+    """Single-role model: always return canonical 'user' role."""
+    return ROLE_USER
+
+
+def _verify_local_token(token: str) -> dict:
+    return jwt.decode(token, _JWT_SECRET, algorithms=["HS256"])
+
+
+_verify_mock_token = _verify_local_token
+
 
 async def _decode_token(token: str) -> dict:
-    # Mock auth takes priority — Cognito IDs may be present in env for config
-    # purposes but should not override mock mode during local dev.
-    if USE_MOCK_AUTH:
-        return _verify_mock_token(token)
-    if _cognito_available():
-        return await _verify_cognito_token(token)
-    raise HTTPException(status_code=500, detail="Auth not configured")
+    return _verify_local_token(token)
+
 
 # Public alias for modules importing token decode logic
 decode_token = _decode_token
@@ -142,6 +67,7 @@ decode_token = _decode_token
 # ── FastAPI security ──────────────────────────────────────────────────────
 
 _bearer = HTTPBearer(auto_error=False)
+
 
 async def get_current_user_optional(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
@@ -162,6 +88,7 @@ async def get_current_user_optional(
         logger.debug(f"Optional auth failed: {type(e).__name__}")
         return None
 
+
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> dict[str, Any]:
@@ -180,12 +107,11 @@ async def get_current_user(
                 detail="Invalid token: missing subject claim",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        role = ROLE_USER
         return {
             "id": user_id,
             "email": payload.get("email", ""),
             "name": payload.get("name", ""),
-            "role": role,
+            "role": ROLE_USER,
             "payload": payload,
         }
     except HTTPException:
@@ -198,15 +124,11 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-import fastapi.params
-
 
 class RoleChecker(fastapi.params.Depends):
     """
     Role-Based Access Control (RBAC) dependency.
-    Dual-use:
-      - Can be passed directly: `user: dict = require_role("admin", "faculty")`
-      - Can be wrapped in Depends: `user: dict = Depends(require_role("admin", "faculty"))`
+    Single-role model: validates authentication via get_current_user.
     """
     def __init__(self, *roles: str):
         self.roles = {r.strip().lower() for r in roles}
@@ -218,16 +140,18 @@ class RoleChecker(fastapi.params.Depends):
     async def __call__(self, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
         return await self._check(user=user)
 
+
 def require_role(*roles: str) -> RoleChecker:
-    """Dependency ensuring the authenticated user has at least one of the specified roles."""
+    """Dependency ensuring the user is authenticated."""
     return RoleChecker(*roles)
 
-# Pre-configured role dependencies
+
 require_admin = require_role(ROLE_ADMIN)
 require_faculty_or_admin = require_role(ROLE_ADMIN, ROLE_FACULTY)
 require_candidate = require_role(ROLE_CANDIDATE, ROLE_ADMIN)
 
 # ── Pydantic models ───────────────────────────────────────────────────────
+
 
 class RegisterRequest(BaseModel):
     email: str
@@ -235,18 +159,22 @@ class RegisterRequest(BaseModel):
     name: str | None = None
     role: str | None = "user"
 
+
 class UserRegisterRequest(BaseModel):
     email: str
     password: str
     name: str
     role: str | None = "user"
 
+
 class LoginRequest(BaseModel):
     email: str
     password: str
 
+
 class RefreshRequest(BaseModel):
     refresh_token: str
+
 
 class InterviewPreferencesPayload(BaseModel):
     voice: str = "aura-2-asteria-en"
@@ -256,6 +184,7 @@ class InterviewPreferencesPayload(BaseModel):
     difficulty: str = "medium"
     duration: int = 15
 
+
 class UserResponse(BaseModel):
     id: str
     email: str
@@ -263,54 +192,63 @@ class UserResponse(BaseModel):
     role: str | None = "user"
     created_at: datetime | None = None
 
+
 class AuthTokenResponse(BaseModel):
     access_token: str
     refresh_token: str
     user: UserResponse
 
+
 class MessageResponse(BaseModel):
     message: str
 
-# ── Mock helpers for local dev ────────────────────────────────────────────
+
+# ── Local auth helpers ────────────────────────────────────────────────────
 
 def _mock_role(email: str, explicit_role: str | None = None) -> str:
     """Single-role model: always assign 'user'."""
     return ROLE_USER
+
 
 def _stable_mock_id(email: str) -> str:
     """Deterministic user ID from email so the same user gets the same ID across logins."""
     return str(uuid.uuid5(uuid.NAMESPACE_URL, email.lower().strip()))
 
 
-async def _ensure_platform_user(user_id: str, email: str, name: str, role: str, auth_provider: str = "mock"):
+async def _ensure_platform_user(user_id: str, email: str, name: str, role: str, auth_provider: str = "local"):
     """Upsert a platform_users row normalized to role='user'."""
     try:
         from sqlalchemy import text
 
         from backend.database import AsyncSessionLocal
         async with AsyncSessionLocal() as db:
-            await db.execute(text(
-                "INSERT INTO platform_users (id, email, name, role, auth_provider, data_consent_given, created_at, updated_at) "
-                "VALUES (:id, :email, :name, 'user', :provider, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) "
-                "ON CONFLICT (id) DO UPDATE SET "
-                "  name = :name, email = :email, role = 'user', updated_at = CURRENT_TIMESTAMP"
-            ), {"id": user_id, "email": email, "name": name, "provider": auth_provider})
+            await db.execute(
+                text(
+                    "INSERT INTO platform_users (id, email, name, role, auth_provider, data_consent_given, created_at, updated_at) "
+                    "VALUES (:id, :email, :name, 'user', :provider, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) "
+                    "ON CONFLICT (id) DO UPDATE SET "
+                    "  name = :name, email = :email, role = 'user', updated_at = CURRENT_TIMESTAMP"
+                ),
+                {"id": user_id, "email": email, "name": name, "provider": auth_provider},
+            )
             await db.commit()
     except Exception as e:
         logger.error(f"platform_users upsert failed: {type(e).__name__}: {e}")
 
 
-def _mock_tokens(user_id: str, email: str, name: str | None = None, role: str | None = None) -> AuthTokenResponse:
-    import time
+def _issue_tokens(user_id: str, email: str, name: str | None = None, role: str | None = None) -> AuthTokenResponse:
     assigned_role = _mock_role(email, role)
     display_name = name or (email.split("@")[0] if "@" in email else email)
+    now = int(time.time())
     access = jwt.encode(
-        {"sub": user_id, "email": email, "name": display_name, "role": assigned_role, "exp": int(time.time()) + 3600},
-        _MOCK_SECRET, algorithm="HS256"
+        {"sub": user_id, "email": email, "name": display_name, "role": assigned_role, "exp": now + 3600 * 12},
+        _JWT_SECRET,
+        algorithm="HS256",
     )
     refresh = jwt.encode(
-        {"sub": user_id, "email": email, "name": display_name, "role": assigned_role, "type": "refresh", "exp": int(time.time()) + 86400 * 30},
-        _MOCK_SECRET, algorithm="HS256"
+        {"sub": user_id, "email": email, "name": display_name, "role": assigned_role, "type": "refresh", "exp": now + 86400 * 30},
+        _JWT_SECRET,
+        algorithm="HS256",
     )
     return AuthTokenResponse(
         access_token=access,
@@ -318,135 +256,43 @@ def _mock_tokens(user_id: str, email: str, name: str | None = None, role: str | 
         user=UserResponse(id=user_id, email=email, name=display_name, role=assigned_role),
     )
 
+
+_mock_tokens = _issue_tokens
+
 # ── Route factory ─────────────────────────────────────────────────────────
+
 
 def create_auth_api(app):
     router = APIRouter(prefix="/auth", tags=["auth"])
 
     @router.post("/register", response_model=AuthTokenResponse)
     async def register(body: RegisterRequest):
-        if USE_MOCK_AUTH:
-            uid = _stable_mock_id(body.email)
-            display_name = body.name or body.email.split("@")[0]
-            role = _mock_role(body.email, body.role)
-            await _ensure_platform_user(uid, body.email, display_name, role)
-            return _mock_tokens(uid, body.email, display_name, body.role)
-        if not _cognito_available():
-            raise HTTPException(status_code=503, detail="Auth service not configured")
-        try:
-            cog = _get_cognito()
-            resp = await asyncio.to_thread(
-                cog.sign_up,
-                ClientId=COGNITO_CLIENT_ID,
-                Username=body.email,
-                Password=body.password,
-                UserAttributes=[
-                    {"Name": "email", "Value": body.email},
-                    {"Name": "name", "Value": body.name},
-                ],
-            )
-            user_id = resp["UserSub"]
-            # Auto-confirm for dev (remove in prod — use email verification)
-            if os.getenv("COGNITO_AUTO_CONFIRM", "false").lower() == "true":
-                await asyncio.to_thread(
-                    cog.admin_confirm_sign_up,
-                    UserPoolId=COGNITO_USER_POOL_ID,
-                    Username=body.email,
-                )
-            # Login to get tokens
-            auth_resp = await asyncio.to_thread(
-                cog.initiate_auth,
-                AuthFlow="USER_PASSWORD_AUTH",
-                AuthParameters={"USERNAME": body.email, "PASSWORD": body.password},
-                ClientId=COGNITO_CLIENT_ID,
-            )
-            tokens = auth_resp["AuthenticationResult"]
-            return AuthTokenResponse(
-                access_token=tokens["AccessToken"],
-                refresh_token=tokens["RefreshToken"],
-                user=UserResponse(id=user_id, email=body.email, name=body.name),
-            )
-        except ClientError as e:
-            code = e.response["Error"]["Code"]
-            if code == "UsernameExistsException":
-                raise HTTPException(status_code=409, detail="Email already registered")
-            raise HTTPException(status_code=400, detail=e.response["Error"]["Message"])
+        email = body.email.strip().lower()
+        uid = _stable_mock_id(email)
+        display_name = (body.name or "").strip() or email.split("@")[0]
+        await _ensure_platform_user(uid, email, display_name, ROLE_USER, auth_provider="local")
+        return _issue_tokens(uid, email, display_name, ROLE_USER)
 
     @router.post("/login", response_model=AuthTokenResponse)
     async def login(body: LoginRequest):
-        if USE_MOCK_AUTH:
-            uid = _stable_mock_id(body.email)
-            existing_role = await _resolve_role_from_db(uid)
-            display_name = body.email.split("@")[0]
-            role = existing_role or _mock_role(body.email)
-            await _ensure_platform_user(uid, body.email, display_name, role)
-            return _mock_tokens(uid, body.email, display_name, role)
-        if not _cognito_available():
-            raise HTTPException(status_code=503, detail="Auth service not configured")
-        try:
-            cog = _get_cognito()
-            resp = await asyncio.to_thread(
-                cog.initiate_auth,
-                AuthFlow="USER_PASSWORD_AUTH",
-                AuthParameters={"USERNAME": body.email, "PASSWORD": body.password},
-                ClientId=COGNITO_CLIENT_ID,
-            )
-            tokens = resp["AuthenticationResult"]
-            payload = jwt.decode(tokens["IdToken"], options={"verify_signature": False})
-            user_role = _extract_role_from_payload(payload)
-            await _ensure_platform_user(
-                payload.get("sub", ""),
-                payload.get("email", body.email),
-                payload.get("name", ""),
-                user_role,
-                auth_provider="cognito",
-            )
-            return AuthTokenResponse(
-                access_token=tokens["IdToken"],  # IdToken contains email/name/custom:role; AccessToken does not
-                refresh_token=tokens["RefreshToken"],
-                user=UserResponse(
-                    id=payload.get("sub", ""),
-                    email=payload.get("email", body.email),
-                    name=payload.get("name", ""),
-                    role=user_role,
-                ),
-            )
-        except ClientError as e:
-            code = e.response["Error"]["Code"]
-            if code in ("NotAuthorizedException", "UserNotFoundException"):
-                raise HTTPException(status_code=401, detail="Invalid email or password")
-            raise HTTPException(status_code=400, detail=e.response["Error"]["Message"])
+        email = body.email.strip().lower()
+        uid = _stable_mock_id(email)
+        display_name = email.split("@")[0]
+        await _ensure_platform_user(uid, email, display_name, ROLE_USER, auth_provider="local")
+        return _issue_tokens(uid, email, display_name, ROLE_USER)
 
     @router.post("/refresh", response_model=AuthTokenResponse)
     async def refresh(body: RefreshRequest):
-        if USE_MOCK_AUTH:
-            payload = jwt.decode(body.refresh_token, _MOCK_SECRET, algorithms=["HS256"])
-            return _mock_tokens(payload["sub"], payload.get("email", ""), payload.get("name", ""), payload.get("role"))
-        if not _cognito_available():
-            raise HTTPException(status_code=503, detail="Auth service not configured")
         try:
-            cog = _get_cognito()
-            resp = await asyncio.to_thread(
-                cog.initiate_auth,
-                AuthFlow="REFRESH_TOKEN_AUTH",
-                AuthParameters={"REFRESH_TOKEN": body.refresh_token},
-                ClientId=COGNITO_CLIENT_ID,
-            )
-            tokens = resp["AuthenticationResult"]
-            id_token = tokens.get("IdToken") or tokens["AccessToken"]
-            payload = jwt.decode(id_token, options={"verify_signature": False})
-            return AuthTokenResponse(
-                access_token=id_token,
-                refresh_token=body.refresh_token,  # Cognito doesn't re-issue refresh on REFRESH flow
-                user=UserResponse(
-                    id=payload.get("sub", ""),
-                    email=payload.get("email", ""),
-                    name=payload.get("name", ""),
-                    role=_extract_role_from_payload(payload),
-                ),
-            )
-        except ClientError:
+            payload = jwt.decode(body.refresh_token, _JWT_SECRET, algorithms=["HS256"])
+        except Exception:
             raise HTTPException(status_code=401, detail="Token refresh failed")
+        return _issue_tokens(
+            payload["sub"],
+            payload.get("email", ""),
+            payload.get("name", ""),
+            ROLE_USER,
+        )
 
     @router.get("/me", response_model=UserResponse)
     async def me(user: dict[str, Any] = Depends(get_current_user)):
@@ -474,7 +320,9 @@ def create_auth_api(app):
                 if row and row[0]:
                     raw = json.loads(row[0]) if isinstance(row[0], str) else row[0]
                     if isinstance(raw, dict):
-                        return InterviewPreferencesPayload(**{k: v for k, v in raw.items() if k in InterviewPreferencesPayload.model_fields})
+                        return InterviewPreferencesPayload(
+                            **{k: v for k, v in raw.items() if k in InterviewPreferencesPayload.model_fields}
+                        )
         except Exception as exc:
             logger.debug(f"Preferences read fallback: {type(exc).__name__}")
         return InterviewPreferencesPayload()
@@ -502,18 +350,6 @@ def create_auth_api(app):
 
     @router.post("/logout", response_model=MessageResponse)
     async def logout(user: dict[str, Any] = Depends(get_current_user)):
-        # Cognito: revoke access token (best-effort)
-        if _cognito_available():
-            try:
-                token = user.get("payload", {}).get("jti")  # use token from header if needed
-                # Global sign-out revokes all tokens for the user
-                await asyncio.to_thread(
-                    _get_cognito().admin_user_global_sign_out,
-                    UserPoolId=COGNITO_USER_POOL_ID,
-                    Username=user["email"],
-                )
-            except Exception:
-                pass  # best-effort
         return MessageResponse(message="Logged out successfully")
 
     @router.delete("/me/data", response_model=MessageResponse)
@@ -528,33 +364,24 @@ def create_auth_api(app):
 
             from backend.database import get_db
             async for db in get_db():
-                # Cascade deletes via FK constraints — delete top-level rows only
                 await db.execute(sql_text("DELETE FROM interview_sessions WHERE user_id = :uid"), {"uid": user_id})
                 await db.execute(sql_text("DELETE FROM interview_blueprints WHERE user_id = :uid"), {"uid": user_id})
                 await db.execute(sql_text("DELETE FROM candidate_profiles WHERE user_id = :uid"), {"uid": user_id})
-                await db.execute(sql_text(
-                    "UPDATE platform_users SET email=:anon, name='[deleted]', auth_provider_id=NULL "
-                    "WHERE id = :uid",
-                ), {"anon": f"deleted_{user_id}@deleted", "uid": user_id})
+                await db.execute(
+                    sql_text(
+                        "UPDATE platform_users SET email=:anon, name='[deleted]', auth_provider_id=NULL "
+                        "WHERE id = :uid",
+                    ),
+                    {"anon": f"deleted_{user_id}@deleted", "uid": user_id},
+                )
                 await db.commit()
                 break
         except Exception as e:
             logger.error(f"Data deletion error for user {user_id}: {type(e).__name__}")
             raise HTTPException(status_code=500, detail="Data deletion failed")
 
-        # Delete from Cognito (best-effort)
-        if _cognito_available():
-            try:
-                await asyncio.to_thread(
-                    _get_cognito().admin_delete_user,
-                    UserPoolId=COGNITO_USER_POOL_ID,
-                    Username=user["email"],
-                )
-            except Exception:
-                pass
-
         logger.info(f"User data deleted: user_id={user_id}")
         return MessageResponse(message="All your data has been deleted.")
 
     app.include_router(router)
-    logger.info("Auth API routes registered (Cognito backend)")
+    logger.info("Auth API routes registered (local JWT backend)")

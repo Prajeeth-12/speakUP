@@ -192,7 +192,7 @@ const RegisterPage: React.FC = () => {
             </button>
 
             <p className="text-xs text-black/45 text-center">
-              You'll confirm your email address before signing in.
+              Sign up and start practicing right away.
             </p>
           </form>
 

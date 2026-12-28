@@ -102,7 +102,7 @@ class PlatformUser(Base):
     org_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="SET NULL"), index=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     name: Mapped[str | None] = mapped_column(String(255))
-    auth_provider: Mapped[str] = mapped_column(String(50), default="cognito")
+    auth_provider: Mapped[str] = mapped_column(String(50), default="local")
     auth_provider_id: Mapped[str | None] = mapped_column(String(255), index=True)
     role: Mapped[str] = mapped_column(String(50), default="user")
     preferences: Mapped[dict | None] = mapped_column(JSONB)
