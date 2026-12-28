@@ -451,26 +451,18 @@ const Index = () => {
   const renderConfigurationForm = () => (
     <div ref={configSectionRef} id="config-section" className="relative">
       <div className="max-w-5xl mx-auto">
-        <div className="mb-4">
-          <button
-            type="button"
-            onClick={() => {
-              if (activePreset && showCustomForm) {
-                setShowCustomForm(false);
-              } else {
-                navigate('/home');
-              }
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 rounded-full text-xs font-semibold text-[#52525B] hover:text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>
-              {activePreset && showCustomForm
-                ? `Back to ${activePreset.company} briefing`
-                : 'Back to Home'}
-            </span>
-          </button>
-        </div>
+        {activePreset && showCustomForm && (
+          <div className="mb-4">
+            <button
+              type="button"
+              onClick={() => setShowCustomForm(false)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 rounded-full text-xs font-semibold text-[#52525B] hover:text-[#0A0A0A] hover:bg-[#F4F4F5] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to {activePreset.company} briefing</span>
+            </button>
+          </div>
+        )}
 
         {/* Clean Page Header */}
         <div className="pb-6 mb-6 border-b border-[#EBEBEB] space-y-4">

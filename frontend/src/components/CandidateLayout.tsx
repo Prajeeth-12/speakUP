@@ -92,12 +92,6 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
       icon: FileText,
       active: isScorecards,
     },
-    {
-      label: 'Settings',
-      to: '/settings',
-      icon: Settings,
-      active: location.pathname === '/settings',
-    },
   ];
 
   return (
@@ -185,12 +179,12 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
                 <p className="text-[11px] text-[#52525B] truncate">{user?.email}</p>
               </div>
               <Link
-                to="/profile"
+                to="/settings"
                 onClick={() => setUserDropdownOpen(false)}
                 className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#18181B] hover:bg-[#F4F4F5] transition-colors"
               >
-                <User className="w-3.5 h-3.5 text-[#52525B]" />
-                <span>Resume &amp; Claims</span>
+                <Settings className="w-3.5 h-3.5 text-[#52525B]" />
+                <span>Settings</span>
               </Link>
               <button
                 type="button"
