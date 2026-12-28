@@ -107,13 +107,12 @@ const LandingPage: React.FC = () => {
       >
         {/* Minimal Landing Header Row (no floating navbar) */}
         <div className="max-w-6xl mx-auto pt-6 pb-10 sm:pb-14 flex items-center justify-between gap-4">
-          <Link to="/" className="inline-flex items-center gap-2.5 shrink-0">
-            <span className="w-8 h-8 rounded-full bg-[#161618] text-[#947AFC] inline-flex items-center justify-center">
-              <Mic size={15} />
-            </span>
-            <span className="text-[15px] font-semibold tracking-[-0.1px] text-[#0A0A0A]">
-              AI Voice Interview
-            </span>
+          <Link to="/" className="inline-flex items-center shrink-0" aria-label="SpeakUp">
+            <img
+              src="/speakup-logo.png"
+              alt="SpeakUp"
+              className="h-7 sm:h-8 w-auto object-contain select-none"
+            />
           </Link>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -419,11 +418,14 @@ const LandingPage: React.FC = () => {
       {/* 8. Minimal Footer */}
       <footer className="bg-black border-t border-[#1F1F1F] px-6 py-8 text-[13px] text-[#A1A1AA]">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 text-white">
-            <span className="w-7 h-7 rounded-full bg-[#1C1C1F] border border-[#1F1F1F] text-[#947AFC] inline-flex items-center justify-center">
-              <Mic size={13} />
+          <div className="flex items-center gap-3 text-white">
+            <span className="inline-flex items-center rounded-full bg-white/95 px-3 py-1">
+              <img
+                src="/speakup-logo.png"
+                alt="SpeakUp"
+                className="h-4.5 w-auto object-contain select-none"
+              />
             </span>
-            <span className="font-semibold">AI Voice Interview</span>
             <span className="text-[#71717A]">© 2026</span>
           </div>
           <nav className="flex items-center gap-6">

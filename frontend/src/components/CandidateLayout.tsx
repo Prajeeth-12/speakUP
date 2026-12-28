@@ -23,22 +23,27 @@ const SidebarBrand: React.FC<{ forceExpanded?: boolean; onNavigate?: () => void 
   const showLabel = forceExpanded || !animate || open;
 
   return (
-    <div className="h-16 px-4 flex items-center border-b border-[#EBEBEB] overflow-hidden">
+    <div className="h-16 px-3.5 flex items-center border-b border-[#EBEBEB] overflow-hidden">
       <Link
         to="/home"
         onClick={onNavigate}
-        className="flex items-center gap-2.5 min-w-0 whitespace-nowrap"
+        className="flex items-center gap-2 min-w-0 whitespace-nowrap"
+        aria-label="SpeakUp Home"
       >
-        <span className="w-8 h-8 rounded-full bg-[#161618] text-[#947AFC] flex items-center justify-center shrink-0">
-          <Mic className="w-4 h-4" />
-        </span>
-        <motion.span
-          animate={{ opacity: showLabel ? 1 : 0, width: showLabel ? 'auto' : 0 }}
-          transition={{ duration: 0.16 }}
-          className="text-[15px] font-semibold text-[#0A0A0A] tracking-[-0.1px] overflow-hidden"
-        >
-          AI Voice Interview
-        </motion.span>
+        {showLabel ? (
+          <motion.img
+            src="/speakup-logo.png"
+            alt="SpeakUp"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.16 }}
+            className="h-7 w-auto object-contain select-none"
+          />
+        ) : (
+          <span className="w-8 h-8 rounded-lg bg-[#F3EFFE] border border-[#947AFC]/30 text-[#6D28D9] font-extrabold text-xs tracking-tight flex items-center justify-center shrink-0">
+            SU
+          </span>
+        )}
       </Link>
     </div>
   );

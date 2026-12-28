@@ -84,11 +84,16 @@ const LoginPage: React.FC = () => {
         />
 
         <div className="relative z-10">
-          <Link to="/" className="inline-flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity">
-            <span className="w-9 h-9 rounded-lg bg-[#947AFC] text-white flex items-center justify-center shrink-0">
-              <Mic size={17} />
-            </span>
-            <span className="font-semibold text-base tracking-tight">AI Voice Interview</span>
+          <Link
+            to="/"
+            className="inline-flex items-center rounded-full bg-white/95 px-3.5 py-1.5 hover:bg-white transition-colors"
+            aria-label="SpeakUp"
+          >
+            <img
+              src="/speakup-logo.png"
+              alt="SpeakUp"
+              className="h-6 w-auto object-contain select-none"
+            />
           </Link>
         </div>
 
@@ -104,18 +109,19 @@ const LoginPage: React.FC = () => {
         </div>
 
         <p className="relative z-10 text-xs text-white/40 pt-4 border-t border-white/10">
-          AI Voice Interview · © 2026
+          SpeakUp · © 2026
         </p>
       </div>
 
       {/* Right panel — form */}
       <div className="flex-1 flex flex-col justify-center px-6 sm:px-12 lg:px-16 py-10 bg-white">
         <div className="lg:hidden mb-8 flex items-center justify-between">
-          <Link to="/" className="inline-flex items-center gap-2 text-black">
-            <span className="w-8 h-8 rounded-lg bg-[#947AFC] text-white flex items-center justify-center shrink-0">
-              <Mic size={15} />
-            </span>
-            <span className="font-semibold text-sm">AI Voice Interview</span>
+          <Link to="/" className="inline-flex items-center" aria-label="SpeakUp">
+            <img
+              src="/speakup-logo.png"
+              alt="SpeakUp"
+              className="h-6 w-auto object-contain select-none"
+            />
           </Link>
           <Link
             to="/"
