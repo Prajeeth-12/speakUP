@@ -264,26 +264,11 @@ const ProfilePage: React.FC = () => {
                 { label: 'Resume Status', value: resumeLoaded ? 'Uploaded & Parsed' : 'Not Uploaded' },
               ].map(({ label, value }) => (
                 <div key={label} className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 gap-1">
-                  <span className="text-slate-500 font-medium">{label}</span>
-                  <span className="font-bold text-slate-900">{value}</span>
+                  <span className="text-[#52525B] font-medium">{label}</span>
+                  <span className="font-semibold text-[#0A0A0A]">{value}</span>
                 </div>
               ))}
             </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="text-xs font-bold text-slate-900">Customize default voice &amp; interview preferences</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Configure your preferred AI voice, target role, difficulty, and interview style.
-              </p>
-            </div>
-            <Link
-              to="/settings"
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors self-start sm:self-auto"
-            >
-              Open Settings
-            </Link>
           </div>
         </div>
       )}
@@ -291,32 +276,32 @@ const ProfilePage: React.FC = () => {
       {/* ================= RESUME TAB ================= */}
       {tab === 'resume' && (
         <div className="space-y-6 max-w-3xl">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs">
-            <h2 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2 font-display">
-              <FileText className="w-4 h-4 text-indigo-600" />
+          <div className="bg-white rounded-2xl border border-[#EBEBEB] p-6">
+            <h2 className="text-sm font-semibold text-[#0A0A0A] mb-1 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#6D28D9]" />
               <span>Resume &amp; Verifiable Claims</span>
             </h2>
-            <p className="text-xs text-slate-500 mb-5 leading-relaxed">
+            <p className="text-xs text-[#52525B] mb-5 leading-relaxed">
               Upload your latest resume. The Candidate Intelligence engine extracts skills, projects, and verifiable technical claims for adaptive voice probing.
             </p>
 
             {resumeLoaded ? (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#DCFCE7]/50 border border-[#15803D]/25">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-[#15803D] text-white flex items-center justify-center shrink-0">
                       <CheckCircle2 className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-emerald-950">{resumeFileName}</h4>
-                      <p className="text-[11px] text-emerald-700 mt-0.5">
+                      <h4 className="text-xs font-semibold text-[#0A0A0A]">{resumeFileName}</h4>
+                      <p className="text-[11px] text-[#15803D] mt-0.5">
                         Parsed &amp; Indexed • Ready for Claim-Grounded Voice Interviews
                       </p>
                     </div>
                   </div>
 
-                  <label className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50 cursor-pointer transition-all shadow-2xs shrink-0">
-                    <UploadCloud className="w-3.5 h-3.5" />
+                  <label className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-[#0A0A0A] border border-[#EBEBEB] hover:border-[#947AFC]/50 cursor-pointer transition-colors shrink-0">
+                    <UploadCloud className="w-3.5 h-3.5 text-[#6D28D9]" />
                     <span>{resumeUploading ? 'Uploading...' : 'Replace Resume'}</span>
                     <input
                       type="file"
@@ -329,16 +314,16 @@ const ProfilePage: React.FC = () => {
                 </div>
 
                 {resumeSkills.length > 0 && (
-                  <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-2.5">
-                    <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
+                  <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-[#EBEBEB] space-y-2.5">
+                    <span className="text-[11px] font-semibold text-[#52525B] uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#6D28D9]" />
                       Extracted Skills ({resumeSkills.length})
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {resumeSkills.map((skill) => (
                         <span
                           key={skill}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-800"
+                          className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-[#EBEBEB] text-[#18181B]"
                         >
                           {skill}
                         </span>
@@ -348,11 +333,11 @@ const ProfilePage: React.FC = () => {
                 )}
 
                 {(resumeProjects.length > 0 || resumeClaims.length > 0) && (
-                  <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-2">
-                    <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">
+                  <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-[#EBEBEB] space-y-2">
+                    <span className="text-[11px] font-semibold text-[#52525B] uppercase tracking-wider block">
                       Extracted Claims &amp; Projects ({resumeClaims.length})
                     </span>
-                    <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+                    <ul className="space-y-1.5 text-xs text-[#18181B] list-disc pl-4">
                       {resumeClaims.slice(0, 8).map((claim, idx) => (
                         <li key={idx}>{claim}</li>
                       ))}
@@ -361,17 +346,17 @@ const ProfilePage: React.FC = () => {
                 )}
               </div>
             ) : (
-              <label className="flex flex-col items-center gap-3 border-2 border-dashed border-slate-300 rounded-2xl p-10 cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-all text-center">
+              <label className="flex flex-col items-center gap-3 border-2 border-dashed border-[#EBEBEB] rounded-2xl p-10 cursor-pointer hover:border-[#947AFC]/60 hover:bg-[#F3EFFE]/30 transition-all text-center">
                 {resumeUploading ? (
-                  <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
+                  <Loader2 className="w-8 h-8 text-[#6D28D9] animate-spin" />
                 ) : (
-                  <UploadCloud size={36} className="text-indigo-600" />
+                  <UploadCloud size={36} className="text-[#6D28D9]" />
                 )}
                 <div>
-                  <p className="text-xs font-bold text-slate-800">
+                  <p className="text-xs font-semibold text-[#0A0A0A]">
                     {resumeUploading ? 'Analyzing and parsing resume…' : 'Click or drop to upload your resume (PDF / DOCX / TXT)'}
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-1">Maximum file size: 5MB</p>
+                  <p className="text-[11px] text-[#52525B] mt-1">Maximum file size: 5MB</p>
                 </div>
                 <input
                   type="file"
@@ -392,18 +377,18 @@ const ProfilePage: React.FC = () => {
           {selectedTest ? (
             /* Specific Test Report View */
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-white rounded-2xl border border-[#EBEBEB] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <button
                   onClick={() => setSelectedTest(null)}
-                  className="flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 border border-slate-200/80 px-3.5 py-2 rounded-xl transition-all cursor-pointer w-fit"
+                  className="flex items-center gap-2 text-xs font-semibold text-[#0A0A0A] hover:text-[#6D28D9] bg-[#FAFAFA] hover:bg-[#F3EFFE] border border-[#EBEBEB] px-4 py-2 rounded-full transition-colors cursor-pointer w-fit"
                 >
-                  <ArrowLeft className="w-4 h-4 text-slate-500" />
+                  <ArrowLeft className="w-4 h-4 text-[#52525B]" />
                   <span>Back to History</span>
                 </button>
 
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-slate-500">Viewing Report for:</span>
-                  <span className="text-xs font-bold text-slate-900 bg-slate-50 px-3 py-1 rounded-lg border border-slate-200">
+                  <span className="text-xs text-[#52525B]">Viewing Report for:</span>
+                  <span className="text-xs font-semibold text-[#0A0A0A] bg-[#FAFAFA] px-3 py-1 rounded-full border border-[#EBEBEB]">
                     {selectedTest.role || 'Technical Evaluation'}
                   </span>
                 </div>
@@ -412,8 +397,8 @@ const ProfilePage: React.FC = () => {
               {/* Render the full scorecard view for this specific test */}
               <Suspense
                 fallback={
-                  <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+                  <div className="bg-white rounded-2xl border border-[#EBEBEB] p-12 text-center text-xs text-[#52525B] flex items-center justify-center gap-2">
+                    <Loader2 className="w-5 h-5 animate-spin text-[#6D28D9]" />
                     <span>Loading assessment scorecard report…</span>
                   </div>
                 }
@@ -429,29 +414,29 @@ const ProfilePage: React.FC = () => {
             <div className="space-y-4 max-w-4xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2 font-display">
-                    <History className="w-4 h-4 text-indigo-600" />
+                  <h2 className="text-sm font-semibold text-[#0A0A0A] flex items-center gap-2">
+                    <History className="w-4 h-4 text-[#6D28D9]" />
                     <span>Past Interviews &amp; Scorecards</span>
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-[#52525B] mt-0.5">
                     Review your performance scorecards and individualized 4-week study plans.
                   </p>
                 </div>
-                <div className="text-xs font-semibold text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs w-fit">
-                  Total Sessions: <span className="font-bold text-slate-900 font-mono">{historyItems.length}</span>
+                <div className="text-xs font-semibold text-[#52525B] bg-white border border-[#EBEBEB] px-3.5 py-1.5 rounded-full w-fit">
+                  Total Sessions: <span className="font-bold text-[#0A0A0A] font-mono">{historyItems.length}</span>
                 </div>
               </div>
 
               {historyLoading ? (
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-                  <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+                <div className="bg-white rounded-2xl border border-[#EBEBEB] p-12 text-center text-xs text-[#52525B] flex items-center justify-center gap-2">
+                  <Loader2 className="w-5 h-5 animate-spin text-[#6D28D9]" />
                   <span>Loading past interviews…</span>
                 </div>
               ) : historyItems.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center">
-                  <History className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                  <p className="text-sm font-bold text-slate-800">No past evaluations recorded yet</p>
-                  <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                <div className="bg-white rounded-2xl border border-[#EBEBEB] p-12 text-center">
+                  <History className="w-10 h-10 text-[#EBEBEB] mx-auto mb-3" />
+                  <p className="text-sm font-semibold text-[#0A0A0A]">No past evaluations recorded yet</p>
+                  <p className="text-xs text-[#52525B] mt-1 max-w-md mx-auto">
                     Complete your first live AI voice interview to view scorecards and turn-grounded feedback here.
                   </p>
                 </div>
@@ -471,36 +456,36 @@ const ProfilePage: React.FC = () => {
                     return (
                       <div
                         key={item.session_id || idx}
-                        className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs hover:border-indigo-200 hover:shadow-sm transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        className="bg-white rounded-2xl border border-[#EBEBEB] p-5 hover:border-[#947AFC]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
                         <div className="flex items-center gap-4">
-                          <div className="w-13 h-13 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-100 flex flex-col items-center justify-center shrink-0">
+                          <div className="w-13 h-13 rounded-2xl bg-[#F3EFFE] text-[#6D28D9] flex flex-col items-center justify-center shrink-0">
                             <span className="text-base font-bold leading-none font-mono">{score}%</span>
-                            <span className="text-[9px] font-bold uppercase tracking-tight text-slate-500 mt-0.5">
+                            <span className="text-[9px] font-semibold uppercase tracking-tight text-[#52525B] mt-0.5">
                               Score
                             </span>
                           </div>
 
                           <div className="space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h3 className="text-xs font-bold text-slate-900">
+                              <h3 className="text-xs font-semibold text-[#0A0A0A]">
                                 {item.role || 'Technical Evaluation'}
                               </h3>
                               <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${band.color}`}
+                                className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${band.color}`}
                               >
                                 {band.label}
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-3 text-[11px] text-slate-500">
+                            <div className="flex items-center gap-3 text-[11px] text-[#52525B]">
                               <span className="flex items-center gap-1">
-                                <Calendar className="w-3 h-3 text-slate-400" />
+                                <Calendar className="w-3 h-3 text-[#71717A]" />
                                 {dateStr}
                               </span>
                               <span>•</span>
                               <span className="flex items-center gap-1">
-                                <Clock className="w-3 h-3 text-slate-400" />
+                                <Clock className="w-3 h-3 text-[#71717A]" />
                                 Completed
                               </span>
                             </div>
@@ -510,7 +495,7 @@ const ProfilePage: React.FC = () => {
                         <div className="flex items-center gap-2 self-end sm:self-auto">
                           <button
                             onClick={() => setSelectedTest(item)}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-indigo-600 transition-colors shadow-2xs cursor-pointer shrink-0"
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-black text-white hover:bg-[#6D28D9] transition-colors cursor-pointer shrink-0"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>View</span>

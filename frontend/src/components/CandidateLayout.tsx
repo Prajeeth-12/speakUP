@@ -122,20 +122,6 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
             <span>Settings</span>
           </Link>
         </nav>
-
-        <div className="p-4 border-t border-[#EBEBEB]">
-          <button
-            type="button"
-            onClick={() => {
-              setMobileSidebarOpen(false);
-              navigate('/interview');
-            }}
-            className="w-full py-2.5 px-4 rounded-full bg-[#6D28D9] hover:bg-black text-white text-[13px] font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Mic className="w-3.5 h-3.5" />
-            <span>New interview</span>
-          </button>
-        </div>
       </aside>
 
       {/* Main Container */}

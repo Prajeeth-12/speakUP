@@ -216,7 +216,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
           {showReset && (
             <button
               onClick={onReset}
-              className="hidden sm:flex text-xs font-semibold text-slate-600 hover:text-indigo-600 border border-slate-200 hover:border-indigo-300 px-3 py-1.5 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden sm:flex text-xs font-semibold text-[#52525B] hover:text-[#6D28D9] border border-[#EBEBEB] hover:border-[#947AFC]/50 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap"
             >
               New Interview
             </button>
@@ -226,51 +226,51 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-slate-100/70 transition-colors cursor-pointer"
+                className="flex items-center gap-2 px-2 py-1.5 rounded-full hover:bg-[#F4F4F5] transition-colors cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-full bg-[#161618] text-[#947AFC] text-xs font-semibold flex items-center justify-center shrink-0">
                   {getInitials()}
                 </div>
                 {!isMobile && (
                   <div className="text-left">
-                    <div className="text-xs font-semibold text-slate-900 leading-tight">
+                    <div className="text-xs font-semibold text-[#0A0A0A] leading-tight">
                       {user.name?.split(' ')[0] || 'User'}
                     </div>
-                    <div className="text-[10px] text-slate-500 leading-tight truncate max-w-[130px]">
+                    <div className="text-[10px] text-[#52525B] leading-tight truncate max-w-[130px]">
                       {user.email}
                     </div>
                   </div>
                 )}
                 <ChevronDown
                   size={13}
-                  className={`text-slate-500 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}
+                  className={`text-[#52525B] transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}
                 />
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-2xl border border-slate-200 shadow-lg py-1.5 z-50">
-                  <div className="px-3.5 py-2 border-b border-slate-100">
-                    <div className="text-xs font-bold text-slate-900 truncate">{user.name || user.email}</div>
-                    <div className="text-[11px] text-slate-500 truncate">{user.email}</div>
+                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-2xl border border-[#EBEBEB] shadow-lg py-1.5 z-50">
+                  <div className="px-3.5 py-2 border-b border-[#EBEBEB]">
+                    <div className="text-xs font-semibold text-[#0A0A0A] truncate">{user.name || user.email}</div>
+                    <div className="text-[11px] text-[#52525B] truncate">{user.email}</div>
                   </div>
                   <button
                     onClick={() => { setUserMenuOpen(false); navigate('/profile'); }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#18181B] hover:bg-[#F3EFFE] hover:text-[#6D28D9] transition-colors cursor-pointer"
                   >
                     <User size={13} />
                     Profile
                   </button>
                   <button
                     onClick={() => { setUserMenuOpen(false); navigate('/settings'); }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#18181B] hover:bg-[#F3EFFE] hover:text-[#6D28D9] transition-colors cursor-pointer"
                   >
                     <Settings size={13} />
                     Settings
                   </button>
-                  <div className="border-t border-slate-100 my-1" />
+                  <div className="border-t border-[#EBEBEB] my-1" />
                   <button
                     onClick={() => { setUserMenuOpen(false); logout(); navigate('/login'); }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2]/50 transition-colors cursor-pointer"
                   >
                     <LogOut size={13} />
                     Sign out
@@ -282,13 +282,13 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
             <div className="hidden sm:flex items-center gap-2">
               <Link
                 to="/login"
-                className="text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-xl whitespace-nowrap transition-colors"
+                className="text-sm font-semibold text-[#52525B] hover:text-[#0A0A0A] px-3.5 py-2 rounded-full whitespace-nowrap transition-colors"
               >
                 Sign In
               </Link>
               <Link
                 to="/register"
-                className="text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-xl shadow-xs whitespace-nowrap transition-colors"
+                className="text-sm font-semibold text-white bg-[#6D28D9] hover:bg-black px-4 py-2 rounded-full whitespace-nowrap transition-colors"
               >
                 Sign Up
               </Link>
@@ -299,7 +299,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle navigation menu"
-              className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              className="p-2.5 rounded-full bg-[#F4F4F5] hover:bg-[#EBEBEB] text-[#0A0A0A] cursor-pointer"
             >
               {mobileOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -308,7 +308,7 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
       </div>
 
       {isMobile && mobileOpen && (
-        <div className="bg-white border-t border-slate-200 px-4 py-3 space-y-2 shadow-lg">
+        <div className="bg-white border-t border-[#EBEBEB] px-4 py-3 space-y-2 shadow-lg">
           <div className="flex justify-center">
             <LiquidNavbar
               tone="light"
@@ -319,24 +319,24 @@ const Header: React.FC<HeaderProps> = ({ onReset, showReset = false, variant = '
             />
           </div>
           {isAuthenticated && (
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#EBEBEB]">
               <button
                 onClick={() => { setMobileOpen(false); navigate('/profile'); }}
-                className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-50 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold text-[#18181B] bg-[#FAFAFA] border border-[#EBEBEB] cursor-pointer"
               >
                 <LayoutDashboard size={13} />
                 Profile
               </button>
               <button
                 onClick={() => { setMobileOpen(false); navigate('/settings'); }}
-                className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-50 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold text-[#18181B] bg-[#FAFAFA] border border-[#EBEBEB] cursor-pointer"
               >
                 <Settings size={13} />
                 Settings
               </button>
               <button
                 onClick={() => { setMobileOpen(false); logout(); navigate('/login'); }}
-                className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold text-[#B91C1C] bg-[#FEE2E2]/50 cursor-pointer"
               >
                 <LogOut size={13} />
                 Sign out

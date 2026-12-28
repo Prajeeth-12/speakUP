@@ -215,6 +215,25 @@ def _stable_mock_id(email: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, email.lower().strip()))
 
 
+async def _get_platform_user_name(user_id: str) -> str | None:
+    """Look up an existing user's stored display name from platform_users."""
+    try:
+        from sqlalchemy import text
+
+        from backend.database import AsyncSessionLocal
+        async with AsyncSessionLocal() as db:
+            res = await db.execute(
+                text("SELECT name FROM platform_users WHERE id = :id"),
+                {"id": user_id},
+            )
+            row = res.first()
+            if row and row[0] and str(row[0]).strip():
+                return str(row[0]).strip()
+    except Exception as e:
+        logger.debug(f"platform_users name lookup failed: {type(e).__name__}: {e}")
+    return None
+
+
 async def _ensure_platform_user(user_id: str, email: str, name: str, role: str, auth_provider: str = "local"):
     """Upsert a platform_users row normalized to role='user'."""
     try:
@@ -277,7 +296,8 @@ def create_auth_api(app):
     async def login(body: LoginRequest):
         email = body.email.strip().lower()
         uid = _stable_mock_id(email)
-        display_name = email.split("@")[0]
+        stored_name = await _get_platform_user_name(uid)
+        display_name = stored_name or email.split("@")[0]
         await _ensure_platform_user(uid, email, display_name, ROLE_USER, auth_provider="local")
         return _issue_tokens(uid, email, display_name, ROLE_USER)
 
