@@ -33,13 +33,13 @@ const LandingPage: React.FC = () => {
       className="min-h-screen bg-white text-[#0A0A0A] flex flex-col antialiased"
       style={{ fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif' }}
     >
-      {/* 1. Split Editorial Hero — clean top row (app name left, Sign in / Sign up right), no top navbar */}
+      {/* 1. Split Editorial Hero — richer lavender atmosphere, clean top row, no top navbar */}
       <section
         id="hero-section"
-        className="relative pb-16 sm:pb-20 px-6 border-b border-[#947AFC]/25 bg-white overflow-hidden"
+        className="relative pb-16 sm:pb-24 px-6 border-b border-[#947AFC]/30 bg-[#FAF7FF] overflow-hidden"
         style={{
           backgroundImage:
-            'radial-gradient(85% 65% at 24% 12%, rgba(243, 239, 254, 0.95) 0%, rgba(148, 122, 252, 0.22) 42%, rgba(255, 255, 255, 0.96) 78%), radial-gradient(60% 60% at 80% 88%, rgba(148, 122, 252, 0.26) 0%, rgba(255, 255, 255, 0) 70%)',
+            'radial-gradient(90% 75% at 18% 10%, rgba(148, 122, 252, 0.36) 0%, rgba(243, 239, 254, 0.92) 38%, rgba(255, 255, 255, 0.92) 76%), radial-gradient(70% 70% at 86% 82%, rgba(109, 40, 217, 0.24) 0%, rgba(148, 122, 252, 0.28) 38%, rgba(255, 255, 255, 0) 72%)',
         }}
       >
         {/* Minimal Landing Header Row */}
@@ -72,8 +72,11 @@ const LandingPage: React.FC = () => {
         <div className="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Copy & Pill CTAs */}
           <div className="lg:col-span-6 flex flex-col items-start text-left gap-6">
-            <h1 className="text-[36px] sm:text-[56px] font-bold leading-[1.1] tracking-[-1.4px] text-[#0A0A0A] text-balance">
-              Practice the interview before it counts.
+            <h1 className="text-[36px] sm:text-[56px] font-bold leading-[1.08] tracking-[-1.4px] text-[#0A0A0A] text-balance">
+              Practice the interview{' '}
+              <span className="bg-gradient-to-r from-[#6D28D9] via-[#7C3AED] to-[#947AFC] bg-clip-text text-transparent">
+                before it counts.
+              </span>
             </h1>
 
             <p className="text-[16px] leading-[26px] text-[#18181B] max-w-xl text-pretty">
@@ -99,9 +102,13 @@ const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Dedicated Pure-Black Right-Side Stage (#000000) for Moving ParticleAgent Bust */}
-          <div className="lg:col-span-6">
-            <div className="bg-black rounded-[24px] border border-[#947AFC]/30 overflow-hidden shadow-[0_24px_60px_rgba(10,10,10,0.16)]">
+          {/* Dedicated Pure-Black Right-Side Stage (#000000) with ambient lavender halo */}
+          <div className="lg:col-span-6 relative">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-4 rounded-[36px] bg-gradient-to-tr from-[#6D28D9]/25 via-[#947AFC]/25 to-[#FF9FFC]/20 blur-2xl"
+            />
+            <div className="relative bg-black rounded-[24px] border border-[#947AFC]/45 ring-1 ring-[#6D28D9]/25 overflow-hidden shadow-[0_28px_75px_-12px_rgba(109,40,217,0.34)]">
               <ParticleAgent
                 state="idle"
                 className="relative h-[400px] sm:h-[520px] w-full"
@@ -111,22 +118,33 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. How It Works (Clean Editorial 3-Column on Soft Lavender Surface) */}
+      {/* 2. How It Works (Clean Editorial 3-Column on Rich Soft Lavender Surface) */}
       <section
         id="how-it-works"
-        className="scroll-mt-24 bg-[#F3EFFE]/45 py-16 sm:py-20 px-6 border-b border-[#947AFC]/20"
+        className="scroll-mt-24 bg-gradient-to-b from-[#EFE7FF] via-[#F5F0FF] to-[#FAF7FF] py-16 sm:py-20 px-6 border-b border-[#947AFC]/25"
       >
         <div className="max-w-5xl mx-auto flex flex-col gap-8">
-          <h2 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.7px] leading-[1.16] text-[#0A0A0A]">
-            How it works
-          </h2>
+          <div className="space-y-2">
+            <span
+              className="inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D28D9]"
+              style={{ fontFamily: '"Red Hat Mono", monospace' }}
+            >
+              Workflow
+            </span>
+            <h2 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.7px] leading-[1.16] text-[#0A0A0A]">
+              How it works
+            </h2>
+          </div>
 
-          <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <ol className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {STEPS.map((s) => (
               <li key={s.n}>
-                <SpotlightCard className="h-full p-6 flex flex-col gap-2 border-[#947AFC]/20">
+                <SpotlightCard
+                  spotlightColor="rgba(109, 40, 217, 0.14)"
+                  className="h-full p-6 flex flex-col gap-2.5 border-[#947AFC]/30 shadow-[0_8px_28px_-14px_rgba(109,40,217,0.18)]"
+                >
                   <span
-                    className="text-[12px] font-medium text-[#6D28D9] tabular-nums"
+                    className="inline-flex w-fit px-2.5 py-0.5 rounded-full bg-[#F3EFFE] border border-[#947AFC]/25 text-[12px] font-semibold text-[#6D28D9] tabular-nums"
                     style={{ fontFamily: '"Red Hat Mono", monospace' }}
                   >
                     {s.n}
@@ -144,52 +162,60 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. Sample Report (Evidence-grounded scorecard preview) */}
+      {/* 3. Sample Report (Evidence-grounded scorecard preview with lavender double-bezel) */}
       <section
         id="sample-report"
-        className="scroll-mt-24 bg-[#FAFAFA] py-16 sm:py-20 px-6 border-b border-[#EBEBEB]"
+        className="scroll-mt-24 bg-gradient-to-b from-[#FAF7FF] to-[#F3EFFE]/55 py-16 sm:py-20 px-6 border-b border-[#947AFC]/20"
       >
         <div className="max-w-5xl mx-auto grid items-center gap-10 lg:grid-cols-2">
           <div>
+            <span
+              className="inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D28D9] mb-2"
+              style={{ fontFamily: '"Red Hat Mono", monospace' }}
+            >
+              Claim Audit
+            </span>
             <h2 className="text-[28px] sm:text-[36px] font-bold tracking-[-0.7px] leading-[1.16] text-[#0A0A0A]">
               A report that shows its work
             </h2>
             <p className="mt-4 max-w-md text-[16px] leading-[26px] text-[#52525B]">
-              No vague "communication: 7/10". Each finding links back to the turn where it happened, so you know
+              No vague &ldquo;communication: 7/10&rdquo;. Each finding links back to the turn where it happened, so you know
               exactly which answer to fix.
             </p>
           </div>
 
-          <figure className="relative overflow-hidden rounded-[16px] border border-[#EBEBEB] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
-            <BorderBeam duration={8} />
-            <div className="flex items-center justify-between">
-              <span
-                className="text-[12px] font-medium tracking-[0.6px] uppercase text-[#71717A]"
-                style={{ fontFamily: '"Red Hat Mono", monospace' }}
-              >
-                Example
-              </span>
-              <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[12px] font-semibold text-[#B45309]">
-                Surface-level
-              </span>
-            </div>
-            <p className="mt-5 text-[13px] text-[#71717A]">Resume claim</p>
-            <p className="mt-1 text-[16px] font-semibold text-[#0A0A0A]">
-              "Cut API latency by 40% with Redis caching"
-            </p>
-            <blockquote className="mt-4 border-l-2 border-[#947AFC]/40 pl-4 text-[14px] leading-[22px] text-[#18181B]">
-              "We added Redis in front of the database and it got a lot faster."
-              <footer
-                className="mt-2 text-[12px] text-[#71717A]"
-                style={{ fontFamily: '"Red Hat Mono", monospace' }}
-              >
-                Turn 6
-              </footer>
-            </blockquote>
-            <p className="mt-4 text-[14px] leading-[22px] text-[#52525B]">
-              Next time, say what you cached, how you handled invalidation, and how you measured the 40%.
-            </p>
-          </figure>
+          <div className="rounded-[24px] bg-[#EDE5FF]/80 border border-[#947AFC]/30 p-2 shadow-[0_18px_45px_-20px_rgba(109,40,217,0.28)]">
+            <figure className="relative overflow-hidden rounded-[18px] border border-[#947AFC]/20 bg-white p-6">
+              <BorderBeam duration={8} />
+              <div className="flex items-center justify-between">
+                <span
+                  className="text-[12px] font-semibold tracking-[0.6px] uppercase text-[#6D28D9]"
+                  style={{ fontFamily: '"Red Hat Mono", monospace' }}
+                >
+                  Example
+                </span>
+                <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[12px] font-semibold text-[#B45309]">
+                  Surface-level
+                </span>
+              </div>
+              <p className="mt-5 text-[13px] text-[#71717A]">Resume claim</p>
+              <p className="mt-1 text-[16px] font-semibold text-[#0A0A0A]">
+                &ldquo;Cut API latency by 40% with Redis caching&rdquo;
+              </p>
+              <blockquote className="mt-4 border-l-2 border-[#6D28D9]/55 pl-4 text-[14px] leading-[22px] text-[#18181B]">
+                &ldquo;We added Redis in front of the database and it got a lot faster.&rdquo;
+                <footer
+                  className="mt-2 text-[12px] font-medium text-[#6D28D9]"
+                  style={{ fontFamily: '"Red Hat Mono", monospace' }}
+                >
+                  Turn 6
+                </footer>
+              </blockquote>
+              <p className="mt-4 text-[14px] leading-[22px] text-[#52525B]">
+                Next time, say what you cached, how you handled invalidation, and how you measured the 40%.
+              </p>
+            </figure>
+          </div>
         </div>
       </section>
 
