@@ -4,7 +4,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { CandidateLayout } from '@/components/CandidateLayout';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
-import GradientWaves from '@/components/ui/GradientWaves';
 import { getScorecardHistory, ScorecardHistoryItem } from '@/services/api';
 import { Mic, FileText, Loader2, Calendar, BarChart3 } from 'lucide-react';
 
@@ -121,69 +120,32 @@ const CandidateHomePage: React.FC = () => {
                 <span className="text-xs font-medium">Loading interview history…</span>
               </div>
             ) : history.length === 0 ? (
-              <div className="relative overflow-hidden rounded-2xl border border-[#1F1F1F] bg-[#0A0A0C] px-8 py-16 flex flex-col items-center justify-center text-center shadow-[0_20px_50px_-24px_rgba(82,39,255,0.35)]">
-                <div className="absolute inset-0 opacity-80">
-                  <GradientWaves
-                    horizonColor="#5227FF"
-                    waveColor="#FF9FFC"
-                    crestColor="#FFFFFF"
-                    speed={0.4}
-                    amplitude={2.5}
-                    relief={1}
-                    lightAngle={120}
-                    mouseInteraction
-                    swellOnClick
-                    lightMode={false}
-                    waveScale={0.6}
-                    waveRatio={0.9}
-                    swell={35}
-                    turbulence={20}
-                    tilt={64}
-                    zoom={1}
-                    height={5.5}
-                    fogDepth={15}
-                    sheen={0}
-                    brightness={0.95}
-                    opacity={1}
-                    grain={0.2}
-                    quality="medium"
-                    intro
-                    parallaxStrength={0.5}
-                    mouseStrength={0.6}
-                    paused={false}
+              <SpotlightCard className="px-8 py-14 flex flex-col items-center justify-center text-center">
+                <div className="w-12 h-12 rounded-full bg-[#F3EFFE] flex items-center justify-center text-[#6D28D9] mb-4">
+                  <Mic className="w-5 h-5" />
+                </div>
+                <h3 className="text-base font-semibold text-[#0A0A0A]">No completed interviews yet</h3>
+                <p className="text-xs text-[#52525B] mt-1.5 max-w-md leading-relaxed">
+                  Upload your resume so the interviewer can probe your real projects, or jump straight into a live voice mock interview.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <InteractiveHoverButton
+                    type="button"
+                    text="Start first interview"
+                    variant="violet"
+                    onClick={() => navigate('/interview')}
+                    className="px-5 py-2.5 text-xs"
                   />
+                  <button
+                    type="button"
+                    onClick={() => navigate('/profile?tab=resume')}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#FAFAFA] text-[#0A0A0A] border border-[#EBEBEB] hover:border-[#947AFC]/50 text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-[#6D28D9]" />
+                    <span>Upload resume</span>
+                  </button>
                 </div>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/70"
-                />
-                <div className="relative z-10 flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-center text-white mb-4">
-                    <Mic className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-semibold !text-white">No completed interviews yet</h3>
-                  <p className="text-xs text-white/75 mt-1.5 max-w-md leading-relaxed">
-                    Upload your resume so the interviewer can probe your real projects, or jump straight into a live voice mock interview.
-                  </p>
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                    <InteractiveHoverButton
-                      type="button"
-                      text="Start first interview"
-                      variant="light"
-                      onClick={() => navigate('/interview')}
-                      className="px-5 py-2.5 text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => navigate('/profile?tab=resume')}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20 text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      <FileText className="w-3.5 h-3.5 text-[#FF9FFC]" />
-                      <span>Upload resume</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
+              </SpotlightCard>
             ) : (
               history.map((item) => {
                 const score = Math.round(item.overall_score ?? 0);
