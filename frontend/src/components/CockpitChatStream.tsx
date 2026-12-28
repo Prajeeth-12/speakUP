@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Message } from '@/hooks/useInterviewSession';
 import { LoadingState } from '@/components/ui/loading-state';
+import type { AgentMode } from './AgentStageBackground';
 import {
   AgentChatTranscript,
   AgentChatIndicator,
@@ -13,6 +14,7 @@ interface CockpitChatStreamProps {
   turnState: 'user' | 'ai' | 'idle';
   isListening: boolean;
   isProcessing: boolean;
+  agentMode?: AgentMode;
   accumulatedTranscript?: string;
   interimTranscript?: string;
   streamingAiText?: string;
@@ -26,6 +28,7 @@ const CockpitChatStream: React.FC<CockpitChatStreamProps> = ({
   turnState,
   isListening,
   isProcessing,
+  agentMode,
   accumulatedTranscript,
   interimTranscript,
   aiTextRef,
@@ -87,7 +90,11 @@ const CockpitChatStream: React.FC<CockpitChatStreamProps> = ({
               </span>
             </>
           ) : (
-            <LoadingState label="Thinking" showTimer compact />
+            <LoadingState
+              label={agentMode === 'analyse' ? 'Analysing' : 'Thinking'}
+              showTimer
+              compact
+            />
           )}
         </div>
 

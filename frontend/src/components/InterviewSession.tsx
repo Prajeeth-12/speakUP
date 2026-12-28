@@ -48,6 +48,8 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
   const [currentTime, setCurrentTime] = useState(Date.now());
   const [showEndConfirm, setShowEndConfirm] = useState(false);
+  const [processingPhase, setProcessingPhase] = useState<'analyse' | 'thinking'>('analyse');
+  const [speakingLevel, setSpeakingLevel] = useState(0);
   const autoEndedRef = useRef(false);
 
   const {
@@ -124,10 +126,39 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
     }, 1000);
   };
 
+  const isAiWaiting = isLoading || isProcessing || (turnState === 'ai' && !audioPlaying);
+
+  // Transition avatar cleanly from Analysing (evaluating the candidate's answer) -> Thinking (formulating follow-up)
+  useEffect(() => {
+    if (!isAiWaiting) {
+      setProcessingPhase('analyse');
+      return;
+    }
+    setProcessingPhase('analyse');
+    const timer = window.setTimeout(() => setProcessingPhase('thinking'), 950);
+    return () => window.clearTimeout(timer);
+  }, [isAiWaiting]);
+
+  // Give ParticleAgent a smooth live cadence while AI audio is speaking
+  useEffect(() => {
+    if (!audioPlaying) {
+      setSpeakingLevel(0);
+      return;
+    }
+    let raf = 0;
+    const tick = (t: number) => {
+      const wave = 0.45 + 0.3 * Math.sin(t / 130) + 0.15 * Math.sin(t / 71);
+      setSpeakingLevel(Math.max(0.2, Math.min(0.95, wave)));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [audioPlaying]);
+
   const liveAgentMode: AgentMode = isExpired
     ? 'analyse'
-    : isLoading || isProcessing || (turnState === 'ai' && !audioPlaying)
-    ? 'thinking'
+    : isAiWaiting
+    ? processingPhase
     : audioPlaying
     ? 'speaking'
     : isListening && isUserSpeaking
@@ -136,15 +167,23 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
     ? 'listening'
     : 'idle';
 
+  const avatarEnergyLevel = audioPlaying
+    ? speakingLevel
+    : Math.min(1, voiceActivityLevel * 3);
+
   const statusText =
-    turnState === 'ai'
-      ? audioPlaying
-        ? 'AI Speaking'
-        : 'AI Thinking'
-      : turnState === 'user'
-      ? isUserSpeaking
-        ? 'Listening to you'
-        : 'Your Turn'
+    liveAgentMode === 'analyse'
+      ? isExpired
+        ? 'Analysing Interview'
+        : 'Analysing Answer'
+      : liveAgentMode === 'thinking'
+      ? 'AI Thinking'
+      : liveAgentMode === 'speaking'
+      ? 'AI Speaking'
+      : liveAgentMode === 'voice'
+      ? 'Listening to you'
+      : liveAgentMode === 'listening'
+      ? 'Your Turn'
       : 'Connecting…';
 
   return (
@@ -223,6 +262,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
               turnState={turnState}
               isListening={isListening}
               isProcessing={isProcessing}
+              agentMode={liveAgentMode}
               accumulatedTranscript={accumulatedTranscript}
               interimTranscript={interimTranscript}
               aiTextRef={aiTextRef}
@@ -236,7 +276,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
             <div className="relative flex-1 max-h-[360px] rounded-2xl bg-black border border-[#1F1F1F] overflow-hidden shadow-[0_16px_40px_-16px_rgba(10,10,10,0.28)]">
               <AgentStageBackground
                 mode={liveAgentMode}
-                level={Math.min(1, voiceActivityLevel * 3)}
+                level={avatarEnergyLevel}
                 followCursor={liveAgentMode === 'idle'}
                 showBadge
                 className="w-full h-full rounded-2xl"
@@ -251,7 +291,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
               <div className="h-1.5 w-full rounded-full bg-[#F4F4F5] overflow-hidden">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-[#6D28D9] to-[#947AFC] transition-all duration-150"
-                  style={{ width: `${Math.min(100, Math.max(8, Math.round(voiceActivityLevel * 280)))}%` }}
+                  style={{ width: `${Math.min(100, Math.max(8, Math.round(avatarEnergyLevel * 100)))}%` }}
                 />
               </div>
               <p className="text-[11px] text-[#52525B] leading-relaxed">
@@ -276,14 +316,16 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
                 }
               />
               <span className="truncate">
-                {turnState === 'ai' ? (
-                  audioPlaying ? (
-                    'Interviewer is speaking…'
-                  ) : (
-                    <TextShimmer className="font-medium">
-                      Interviewer is preparing a follow-up…
-                    </TextShimmer>
-                  )
+                {liveAgentMode === 'analyse' ? (
+                  <TextShimmer className="font-medium">
+                    Analysing your answer…
+                  </TextShimmer>
+                ) : liveAgentMode === 'thinking' ? (
+                  <TextShimmer className="font-medium">
+                    Thinking of a follow-up…
+                  </TextShimmer>
+                ) : liveAgentMode === 'speaking' ? (
+                  'Interviewer is speaking…'
                 ) : isListening ? (
                   'Mic active — speak clearly, your words stream live above'
                 ) : (
