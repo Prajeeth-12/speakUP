@@ -200,6 +200,11 @@ def create_agent_api(app):
                         if line.strip()
                     ][:5]
 
+            if isinstance(summary.get("qa_evaluations"), list):
+                dims["qa_evaluations"] = summary["qa_evaluations"][:15]
+            if isinstance(summary.get("claim_audit"), list):
+                dims["claim_audit"] = summary["claim_audit"][:10]
+
             cfg = getattr(session_manager, "session_config", None)
             role_name = getattr(cfg, "job_role", "") if cfg is not None else ""
             await upsert_scorecard(

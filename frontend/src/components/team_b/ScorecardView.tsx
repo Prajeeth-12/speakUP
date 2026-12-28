@@ -8,6 +8,15 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
+export interface QAEvaluationItem {
+  question: string;
+  user_answer: string;
+  category?: string;
+  verdict: "correct" | "partially_correct" | "incorrect" | "skipped" | string;
+  score?: number;
+  explanation: string;
+}
+
 export interface EvaluationData {
   overallScore: number;
   correctness: number;
@@ -19,6 +28,7 @@ export interface EvaluationData {
   strengths: string[];
   weaknesses: string[];
   roadmap: Array<{ week: number; focus: string; tasks: string[] }>;
+  qaEvaluations?: QAEvaluationItem[];
   sessionDate?: string;
   role?: string;
 }
@@ -112,6 +122,7 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
               strengths: Array.isArray(dims.strengths) && dims.strengths.length > 0 ? dims.strengths : defaultData.strengths,
               weaknesses: Array.isArray(dims.weaknesses) && dims.weaknesses.length > 0 ? dims.weaknesses : defaultData.weaknesses,
               roadmap: Array.isArray(dims.roadmap) && dims.roadmap.length > 0 ? dims.roadmap : defaultData.roadmap,
+              qaEvaluations: Array.isArray(dims.qa_evaluations) ? dims.qa_evaluations : [],
               sessionDate: latest.date ? new Date(latest.date).toLocaleDateString() : undefined,
               role: latest.role,
             });
@@ -309,6 +320,86 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
             </ul>
           </div>
         </div>
+
+        {/* Answer-by-Answer Accuracy Breakdown (All Questions — DSA, Core CS, Systems, Behavioral & Resume) */}
+        {activeData.qaEvaluations && activeData.qaEvaluations.length > 0 && (() => {
+          const items = activeData.qaEvaluations!;
+          const correctCount = items.filter((q) => q.verdict === "correct").length;
+          const partialCount = items.filter((q) => q.verdict === "partially_correct").length;
+          const wrongCount = items.filter((q) => q.verdict === "incorrect" || q.verdict === "skipped").length;
+          const verdictBadge = (v: string) => {
+            if (v === "correct") return { label: "Correct", cls: "bg-[#DCFCE7] text-[#15803D] border-[#15803D]/25" };
+            if (v === "partially_correct") return { label: "Partially Correct", cls: "bg-[#FEF3C7] text-[#B45309] border-[#B45309]/25" };
+            if (v === "incorrect") return { label: "Incorrect", cls: "bg-[#FEE2E2] text-[#B91C1C] border-[#B91C1C]/25" };
+            return { label: "Skipped", cls: "bg-[#F4F4F5] text-[#52525B] border-[#EBEBEB]" };
+          };
+          return (
+            <div className="p-6 border-b border-[#EBEBEB] space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Target size={16} className="text-[#6D28D9]" />
+                  <h3 className="text-sm font-semibold text-[#0A0A0A]">
+                    Answer-by-Answer Accuracy ({items.length})
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D]">
+                    {correctCount} Correct
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309]">
+                    {partialCount} Partial
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#B91C1C]">
+                    {wrongCount} Incorrect / Skipped
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {items.map((qa, idx) => {
+                  const badge = verdictBadge(qa.verdict);
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-2xl border border-[#EBEBEB] bg-[#FAFAFA] p-4 space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {qa.category && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#F3EFFE] text-[#6D28D9] text-[10px] font-semibold">
+                                {qa.category}
+                              </span>
+                            )}
+                            <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold ${badge.cls}`}>
+                              {badge.label}
+                            </span>
+                            {typeof qa.score === "number" && (
+                              <span className="text-[11px] font-mono font-semibold text-[#52525B]">
+                                {qa.score}/10
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-semibold text-[#0A0A0A] leading-snug">
+                            Q{idx + 1}: {qa.question}
+                          </p>
+                        </div>
+                      </div>
+                      {qa.user_answer && (
+                        <p className="text-xs text-[#52525B]">
+                          <span className="font-semibold text-[#18181B]">Your answer:</span> {qa.user_answer}
+                        </p>
+                      )}
+                      <p className="text-xs text-[#18181B] bg-white rounded-xl border border-[#EBEBEB] px-3 py-2 leading-relaxed">
+                        <span className="font-semibold text-[#6D28D9]">Verdict:</span> {qa.explanation}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 30-Day Personalized Roadmap (Scroll-Linked Timeline) */}
         <div className="p-6 bg-[#FAFAFA]">

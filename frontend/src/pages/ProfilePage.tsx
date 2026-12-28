@@ -58,6 +58,7 @@ function mapHistoryItemToEvaluationData(item: ScorecardHistoryItem): EvaluationD
         ? ['Did not meet evaluation criteria.']
         : [],
     roadmap: Array.isArray(dims.roadmap) && dims.roadmap.length > 0 ? dims.roadmap : [],
+    qaEvaluations: Array.isArray(dims.qa_evaluations) ? dims.qa_evaluations : [],
     sessionDate: item.date ? new Date(item.date).toLocaleDateString() : undefined,
     role: item.role || 'Technical Assessment',
   };

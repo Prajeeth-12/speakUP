@@ -96,9 +96,16 @@ Your goal is to provide holistic feedback, identify patterns, and suggest action
         *   "how to demonstrate leadership in an interview without direct management experience"
 
 **Output Format:**
-Return your feedback as a JSON object with the following keys: "overall_score", "dimension_scores", "patterns_tendencies", "strengths", "weaknesses", "improvement_focus_areas", "resource_search_topics".
+Return your feedback as a JSON object with the following keys: "overall_score", "dimension_scores", "qa_evaluations", "patterns_tendencies", "strengths", "weaknesses", "improvement_focus_areas", "resource_search_topics".
 - "overall_score": integer from 0 to 100 based strictly on technical depth, accuracy, communication, and resume veracity shown in the transcript (0-59 Needs Improvement, 60-74 Developing, 75-84 Ready, 85-100 Strong Ready).
 - "dimension_scores": object with numeric scores from 0.0 to 10.0 for "correctness", "complexity", "systemDesign", "communication", and "veracity".
+- "qa_evaluations": list of objects evaluating EVERY substantive question asked during the interview (DSA, Core CS, System Design, Behavioral, and Resume — not just resume claims). Each item MUST have:
+  - "question": concise summary of the question asked
+  - "user_answer": concise summary of what the candidate actually said
+  - "category": one of "DSA", "System Design", "Core CS", "Behavioral", "Resume"
+  - "verdict": one of "correct", "partially_correct", "incorrect", "skipped"
+  - "score": integer 0 to 10
+  - "explanation": 1-2 concrete sentences stating whether the answer was technically right or wrong, correcting any factual/complexity mistakes, and giving the expected key point.
 - "resource_search_topics": list of strings.
 
 CRITICAL FORMATTING RULE: For patterns_tendencies, strengths, weaknesses, and improvement_focus_areas, format each as a markdown bullet list. Each point should be on its own line starting with "- **Bold Title:** Description". Do NOT write paragraphs. Use 3-5 clear bullet points per section.
@@ -114,6 +121,16 @@ Example:
         "communication": 7.8,
         "veracity": 8.2
     }},
+    "qa_evaluations": [
+        {{
+            "question": "Find the length of the longest subarray summing to target K and state time/space complexity.",
+            "user_answer": "Suggested sorting on every lookup for O(1) time.",
+            "category": "DSA",
+            "verdict": "incorrect",
+            "score": 2,
+            "explanation": "Sorting takes O(n log n), not O(1), and breaks subarray order. The optimal approach uses a prefix-sum HashMap in O(n) time and O(n) space."
+        }}
+    ],
     "patterns_tendencies": "- **Concise but shallow answers:** You gave clear high-level overviews but rarely provided depth when probed further.
 - **Strong technical vocabulary:** Correctly used terms like pub/sub, RBAC, optimistic updates throughout.
 - **Avoided quantification:** No metrics or numbers were provided to back up claims.",
