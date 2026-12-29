@@ -20,8 +20,10 @@
       "environment": [
         { "name": "ENVIRONMENT", "value": "production" },
         { "name": "PORT", "value": "8000" },
-        { "name": "OPENAI_API_BASE", "value": "https://api.groq.com/openai/v1" },
-        { "name": "LLM_MODEL", "value": "openai/gpt-oss-120b" }
+        { "name": "COACH_LLM_PROVIDER", "value": "groq" },
+        { "name": "GROQ_BASE_URL", "value": "https://api.groq.com/openai/v1" },
+        { "name": "GROQ_MODEL", "value": "openai/gpt-oss-120b" },
+        { "name": "DEEPGRAM_VOICE", "value": "aura-2-asteria-en" }
       ],
       "secrets": [
         {
@@ -33,12 +35,24 @@
           "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<AWS_ACCOUNT_ID>:secret:speakup/prod:JWT_SECRET::"
         },
         {
+          "name": "SECRET_KEY",
+          "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<AWS_ACCOUNT_ID>:secret:speakup/prod:JWT_SECRET::"
+        },
+        {
           "name": "DEEPGRAM_API_KEY",
           "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<AWS_ACCOUNT_ID>:secret:speakup/prod:DEEPGRAM_API_KEY::"
         },
         {
-          "name": "OPENAI_API_KEY",
-          "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<AWS_ACCOUNT_ID>:secret:speakup/prod:OPENAI_API_KEY::"
+          "name": "GROQ_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<AWS_ACCOUNT_ID>:secret:speakup/prod:GROQ_API_KEY::"
+        },
+        {
+          "name": "GROQ_API_KEY_2",
+          "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<AWS_ACCOUNT_ID>:secret:speakup/prod:GROQ_API_KEY_2::"
+        },
+        {
+          "name": "SERPER_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<AWS_ACCOUNT_ID>:secret:speakup/prod:SERPER_API_KEY::"
         },
         {
           "name": "CORS_ALLOWED_ORIGINS",
