@@ -3,9 +3,9 @@ Provides a centralized service for accessing the Large Language Model.
 Supports Gemini (default) and Groq (OpenAI-compatible) as coach LLM providers.
 """
 
-from collections.abc import Iterator
 import json
 import os
+from collections.abc import Iterator
 from typing import Any
 
 from dotenv import load_dotenv

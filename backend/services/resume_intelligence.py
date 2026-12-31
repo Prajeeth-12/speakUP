@@ -2,20 +2,23 @@
 
 from __future__ import annotations
 
-from collections import OrderedDict
-from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
 import os
 import re
+from collections import OrderedDict
+from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 from backend.config import get_logger
 from backend.rag.pre_validator import PROMPT_INJECTION_PATTERNS
-from backend.services.evaluation.claim_auditor import KNOWN_TECH_SKILLS, extract_structured_claims
+from backend.services.evaluation.claim_auditor import (
+    KNOWN_TECH_SKILLS,
+    extract_structured_claims,
+)
 
 logger = get_logger(__name__)
 

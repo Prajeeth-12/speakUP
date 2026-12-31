@@ -25,15 +25,15 @@ from backend.agents.templates.interviewer_templates import (
     INTERVIEWER_SYSTEM_PROMPT,
     INTRODUCTION_TEMPLATES,
 )
-from backend.utils.common import safe_get_or_default
-from backend.utils.event_bus import Event, EventBus, EventType
-from backend.utils.time_manager import InterviewTimeManager, TimeContext, TimePhase
 from backend.services.interview.claim_tracker import ClaimTracker
 from backend.services.resume_intelligence import (
     build_candidate_jd_brief,
     extract_candidate_intelligence,
     wrap_untrusted_text,
 )
+from backend.utils.common import safe_get_or_default
+from backend.utils.event_bus import Event, EventBus, EventType
+from backend.utils.time_manager import InterviewTimeManager, TimeContext, TimePhase
 
 
 class InterviewerAgent:

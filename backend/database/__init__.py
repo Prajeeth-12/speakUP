@@ -121,8 +121,6 @@ async def _apply_schema(conn) -> None:
             async with conn.begin_nested():
                 await conn.execute(text(ddl))
         except Exception:
-            pass
-        except Exception:
             pass  # Column already exists
 
 

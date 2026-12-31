@@ -1,29 +1,28 @@
-name: Deploy to AWS
+name: CI/CD — SpeakUP AWS Deploy
+
 on:
   push:
     branches:
       - main
-      - integration/full-merge
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
   AWS_REGION: ap-south-1
-  ECR_REGISTRY: 975903044204.dkr.ecr.ap-south-1.amazonaws.com
-  ECR_REPO: project08-backend
-  ECS_CLUSTER: project08
-  ECS_SERVICE: backend
-  ECS_TASK_FAMILY: project08-backend
-  S3_BUCKET: project08-frontend-975903044204
+  AWS_ACCOUNT_ID: "582433957876"
+  ECR_REGISTRY: 582433957876.dkr.ecr.ap-south-1.amazonaws.com
+  ECR_REPO: speakup-backend
+  EC2_INSTANCE_ID: i-02e3f969dd266bfaa
+  S3_BUCKET: speakup-frontend-582433957876
+  CLOUDFRONT_DISTRIBUTION_ID: E3CS50MTTACR5O
 
 jobs:
-  # ── Job 1: Backend checks ──────────────────────────────────────────────────
-  # Runs BEFORE any Docker build or AWS call.
-  # If this fails, deploy job never starts — production is never touched.
+  # ── Job 1: Backend lint & smoke tests ──────────────────────────────────────
   backend-checks:
     runs-on: ubuntu-latest
     steps:
@@ -34,27 +33,20 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install dependencies
+      - name: Install backend dependencies
         run: pip install -r backend/requirements.txt
 
       - name: Ruff lint
-        # Catches syntax errors, unused imports, undefined variables.
-        # Prevents deploying code that would crash on import.
         run: pip install ruff==0.16.10 && ruff check backend/
 
       - name: Pytest smoke tests
-        # exit 5 = no tests collected (empty suite) — treat as pass.
-        # Any other nonzero exit (failures, import errors) blocks deploy.
         run: |
           cd backend
           USE_MOCK_AUTH=true USE_MOCK_DB=true \
           pytest tests/ -x -q --ignore=tests/agents --ignore=tests/api \
             -k "not integration" --tb=short; code=$?; [ $code -eq 5 ] && exit 0 || exit $code
 
-  # ── Job 2: Frontend checks ─────────────────────────────────────────────────
-  # TypeScript compiler check — no runtime needed.
-  # Catches type errors, missing props, broken imports.
-  # Prevents deploying a frontend that would show a blank white screen.
+  # ── Job 2: Frontend typecheck, build & prod bundle guardrail ───────────────
   frontend-checks:
     runs-on: ubuntu-latest
     steps:
@@ -66,15 +58,16 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install dependencies
+      - name: Install frontend dependencies
         run: cd frontend && npm ci
 
       - name: TypeScript check
-        # tsc --noEmit: compiles but writes no files — pure type check.
-        # If any .tsx/.ts file has a type error, this fails and deploy stops.
         run: cd frontend && npx tsc --noEmit
 
-  # ── Job 3: Deploy frontend (independent — runs even if backend deploy fails) ──
+      - name: Build production SPA + verify zero localhost leaks
+        run: cd frontend && npm run build
+
+  # ── Job 3: Deploy frontend to S3 + CloudFront (same-origin) ────────────────
   deploy-frontend:
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -88,18 +81,31 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Build and deploy frontend to Cloudflare Pages
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+
+      - name: Build same-origin frontend SPA
         run: |
           cd frontend
           npm ci
-          VITE_API_BASE_URL="https://api.prajeeth.tech" \
-          VITE_API_WS_URL="wss://api.prajeeth.tech" \
-          npm run build
-          npx wrangler pages deploy dist --project-name ai-interview --commit-dirty=true
+          VITE_API_BASE_URL="" VITE_API_WS_URL="" npm run build
 
-  # ── Job 4: Deploy backend (ECS) ────────────────────────────────────────────
+      - name: Sync to S3 and invalidate CloudFront
+        run: |
+          aws s3 sync frontend/dist "s3://$S3_BUCKET" --delete \
+            --cache-control "public,max-age=31536000,immutable" \
+            --exclude "index.html"
+          aws s3 cp frontend/dist/index.html "s3://$S3_BUCKET/index.html" \
+            --cache-control "no-cache,no-store,must-revalidate"
+          aws cloudfront create-invalidation \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+            --paths "/*"
+
+  # ── Job 4: Build & push backend image to ECR + roll EC2 container via SSM ──
   deploy-backend:
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -107,54 +113,45 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure AWS
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ap-south-1
 
-      - name: ECR Login
+      - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push backend image
+      - name: Build & push backend Docker image
         run: |
-          IMAGE="$ECR_REGISTRY/$ECR_REPO:${{ github.sha }}"
-          docker build -f Dockerfile.backend -t $IMAGE .
-          docker push $IMAGE
-          echo "IMAGE=$IMAGE" >> $GITHUB_ENV
+          IMAGE_SHA="$ECR_REGISTRY/$ECR_REPO:${{ github.sha }}"
+          IMAGE_LATEST="$ECR_REGISTRY/$ECR_REPO:latest"
+          docker build -f Dockerfile.backend -t "$IMAGE_SHA" -t "$IMAGE_LATEST" .
+          docker push "$IMAGE_SHA"
+          docker push "$IMAGE_LATEST"
 
-      - name: Update ECS task definition with new image and CORS
+      - name: Roll speakup-backend container on EC2 via SSM
         run: |
-          TASK_DEF=$(aws ecs describe-task-definition --task-definition $ECS_TASK_FAMILY --query "taskDefinition" --output json)
-          NEW_DEF=$(echo $TASK_DEF | jq --arg IMAGE "$IMAGE" \
-            --arg CORS "http://p08-alb-1459152437.ap-south-1.elb.amazonaws.com,http://localhost:3000,http://localhost:8000,https://ai-interview-7r1.pages.dev,https://api.prajeeth.tech,https://speakup.prajeeth.tech" '
-            .containerDefinitions[0].image = $IMAGE |
-            .containerDefinitions[0].environment = (
-              [.containerDefinitions[0].environment[] | select(.name != "CORS_ALLOWED_ORIGINS" and .name != "USE_MOCK_AUTH")] +
-              [
-                {"name": "CORS_ALLOWED_ORIGINS", "value": $CORS},
-                {"name": "USE_MOCK_AUTH",         "value": "false"}
-              ]
-            ) |
-            del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
-          ')
-          echo "$NEW_DEF" > /tmp/new-task-def.json
-          aws ecs register-task-definition --cli-input-json file:///tmp/new-task-def.json
-
-      - name: Deploy ECS service
-        run: |
-          aws ecs update-service \
-            --cluster $ECS_CLUSTER \
-            --service $ECS_SERVICE \
-            --task-definition $ECS_TASK_FAMILY \
-            --force-new-deployment
-          aws ecs wait services-stable --cluster $ECS_CLUSTER --services $ECS_SERVICE
-
-      - name: Also sync frontend to S3 (backup)
-        run: |
-          cd frontend && npm ci
-          VITE_API_BASE_URL="https://api.prajeeth.tech" \
-          VITE_API_WS_URL="wss://api.prajeeth.tech" \
-          npm run build
-          aws s3 sync dist/ "s3://$S3_BUCKET/" --delete
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --parameters 'commands=[
+              "set -e",
+              "aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 582433957876.dkr.ecr.ap-south-1.amazonaws.com",
+              "docker pull 582433957876.dkr.ecr.ap-south-1.amazonaws.com/speakup-backend:latest",
+              "docker inspect speakup-backend --format \"{{range .Config.Env}}{{println .}}{{end}}\" > /tmp/speakup.env",
+              "docker cp speakup-backend:/app/backend/.env /tmp/speakup_backend.env 2>/dev/null || touch /tmp/speakup_backend.env",
+              "docker stop speakup-backend && docker rm speakup-backend",
+              "docker run -d --name speakup-backend --restart unless-stopped -p 8001:8000 --env-file /tmp/speakup.env 582433957876.dkr.ecr.ap-south-1.amazonaws.com/speakup-backend:latest",
+              "docker cp /tmp/speakup_backend.env speakup-backend:/app/backend/.env || true",
+              "rm -f /tmp/speakup.env /tmp/speakup_backend.env",
+              "docker restart speakup-backend",
+              "sleep 8",
+              "curl -fsS http://127.0.0.1:8001/health | head -c 200"
+            ]' \
+            --query "Command.CommandId" --output text)
+          echo "SSM Command ID: $CMD_ID"
+          aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID"
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$EC2_INSTANCE_ID" \
+            --query "{Status:Status,Out:StandardOutputContent,Err:StandardErrorContent}" --output json

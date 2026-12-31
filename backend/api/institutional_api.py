@@ -735,6 +735,7 @@ async def list_rubrics(org_id: str, user: dict = require_role("admin", "faculty"
     """List rubric templates configured for an organization."""
     org_id = _normalize_org_id(org_id)
     from sqlalchemy import select
+
     from backend.models.institutional import RubricTemplate
     async with _db() as db:
         res = await db.execute(

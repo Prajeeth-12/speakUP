@@ -12,7 +12,10 @@ from backend.models.core import PlatformUser
 from backend.models.institutional import Cohort, Organization
 from backend.repositories import DriveRepository, ResumeRepository, SessionRepository
 from backend.services.analytics_service import AnalyticsService
-from backend.services.evaluation import audit_claims_against_turns, extract_structured_claims
+from backend.services.evaluation import (
+    audit_claims_against_turns,
+    extract_structured_claims,
+)
 from backend.services.interview import AdaptiveDepthEngine
 
 

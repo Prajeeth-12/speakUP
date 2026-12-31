@@ -10,7 +10,10 @@ from backend.database import get_db
 from backend.models.core import ResumeClaimItem
 from backend.models.resume_claim import ResumeClaim
 from backend.repositories import ResumeRepository
-from backend.services.evaluation import audit_claims_against_turns, extract_structured_claims
+from backend.services.evaluation import (
+    audit_claims_against_turns,
+    extract_structured_claims,
+)
 from backend.services.resume_intelligence import extract_candidate_intelligence
 
 router = APIRouter(prefix="/resumes", tags=["Resume Parsing & Claim Verification"])

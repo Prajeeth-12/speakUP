@@ -12,7 +12,11 @@ from backend.agents.templates.interviewer_templates import INTERVIEWER_SYSTEM_PR
 from backend.api.auth_api import get_current_user
 from backend.api.file_processing_api import create_file_processing_api
 from backend.services.evaluation.claim_auditor import audit_claims_against_turns
-from backend.services.interview import AdaptiveDepthEngine, ClaimTracker, build_bounded_context
+from backend.services.interview import (
+    AdaptiveDepthEngine,
+    ClaimTracker,
+    build_bounded_context,
+)
 from backend.services.resume_intelligence import (
     build_candidate_jd_brief,
     clear_resume_cache,

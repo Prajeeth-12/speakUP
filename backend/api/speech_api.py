@@ -498,8 +498,12 @@ def create_speech_api(app):
         Supports reconnect delta sync via last_turn_index and logs per-turn latency.
         """
         import time as _time
+
         from backend.infrastructure.cache import get_session_store
-        from backend.services.interview import AdaptiveDepthEngine, split_sentences_for_tts
+        from backend.services.interview import (
+            AdaptiveDepthEngine,
+            split_sentences_for_tts,
+        )
 
         await websocket.accept()
         if not token:
@@ -716,14 +720,18 @@ def create_speech_api(app):
                     sentence_queue: asyncio.Queue[str | None] = asyncio.Queue()
                     stream_error: list[Exception] = []
 
-                    def _run_llm_stream():
+                    def _run_llm_stream(
+                        _transcript: str = transcript,
+                        _queue: asyncio.Queue[str | None] = sentence_queue,
+                        _errors: list[Exception] = stream_error,
+                    ):
                         try:
-                            for sent in session_manager.stream_voice_reply(transcript, evaluate_depth=False):
-                                loop.call_soon_threadsafe(sentence_queue.put_nowait, sent)
+                            for sent in session_manager.stream_voice_reply(_transcript, evaluate_depth=False):
+                                loop.call_soon_threadsafe(_queue.put_nowait, sent)
                         except Exception as exc:
-                            stream_error.append(exc)
+                            _errors.append(exc)
                         finally:
-                            loop.call_soon_threadsafe(sentence_queue.put_nowait, None)
+                            loop.call_soon_threadsafe(_queue.put_nowait, None)
 
                     stream_task = asyncio.create_task(asyncio.to_thread(_run_llm_stream))
                     collected_sentences: list[str] = []

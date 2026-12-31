@@ -66,7 +66,6 @@ from backend.services import get_rate_limiter, get_session_registry, initialize_
 try:
     from backend.api.evaluations import router as evaluations_router
     from backend.api.resumes import router as resumes_router
-
     from backend.database import init_db
     _TEAM_B_ROUTES_AVAILABLE = True
 except Exception as _e:

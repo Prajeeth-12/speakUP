@@ -257,6 +257,7 @@ class AgentSessionManager:
         # Generate real interviewer response via LLM (text-path fallback)
         try:
             from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+
             from backend.services.interview import build_bounded_context
 
             llm = self.llm_service.get_interviewer_llm()
@@ -361,7 +362,9 @@ class AgentSessionManager:
         """
         import re
         import threading
+
         from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+
         from backend.services.interview import build_bounded_context
 
         start_time = datetime.utcnow()
@@ -590,7 +593,9 @@ class AgentSessionManager:
             if isinstance(summary_result, dict) and self.session_config.resume_content:
                 try:
                     from backend.services.evaluation import audit_claims_against_turns
-                    from backend.services.resume_intelligence import extract_candidate_intelligence
+                    from backend.services.resume_intelligence import (
+                        extract_candidate_intelligence,
+                    )
                     interviewer = self._get_interviewer()
                     if interviewer.claim_tracker.claims:
                         claims = [

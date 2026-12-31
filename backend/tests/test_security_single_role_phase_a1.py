@@ -1,9 +1,10 @@
 """Phase A.1 verification tests: single-role auth normalization, ownership IDOR protection, and preferences."""
 
 import pytest
+from fastapi import WebSocketDisconnect
 from fastapi.testclient import TestClient
 
-import backend.api.auth_api as auth_api
+from backend.api import auth_api
 from backend.domain import UserRole
 
 
@@ -79,7 +80,7 @@ async def test_session_ownership_isolation_idor_blocked(monkeypatch):
             err_msg = ws.receive_json()
             assert err_msg["type"] == "error"
             assert "token" in err_msg["error"].lower()
-            with pytest.raises(Exception):
+            with pytest.raises((WebSocketDisconnect, RuntimeError)):
                 ws.receive_json()
 
         # User B attempting WS connect to User A's session receives 403 error and closes (4003)

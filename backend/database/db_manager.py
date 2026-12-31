@@ -203,7 +203,11 @@ class DatabaseManager:
         if not _is_valid_uuid(session_id):
             return False
         try:
-            from backend.models.core import CandidateAnswer, InterviewQuestion, TurnFeedback
+            from backend.models.core import (
+                CandidateAnswer,
+                InterviewQuestion,
+                TurnFeedback,
+            )
             sid = uuid.UUID(session_id)
             now = datetime.utcnow()
             async with _get_session() as s:
