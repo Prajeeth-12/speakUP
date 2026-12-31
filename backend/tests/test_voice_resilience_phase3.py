@@ -73,5 +73,5 @@ def test_adaptive_depth_engine_escalates_and_scaffolds():
 
 
 def test_interviewer_probing_prompt_untouched():
-    assert "Briefly acknowledge what the candidate just said" in INTERVIEWER_SYSTEM_PROMPT
+    assert "Evaluate the technical accuracy of what the candidate just said" in INTERVIEWER_SYSTEM_PROMPT
     assert "Ask ONE follow-up or new question" in INTERVIEWER_SYSTEM_PROMPT
