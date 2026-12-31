@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
 import { DotPattern } from '@/components/ui/motion/DotPattern';
+import { CommandPalette } from '@/components/ui/motion/CommandPalette';
 import {
   Home,
   Mic,
@@ -13,6 +14,7 @@ import {
   FileText,
   Menu,
   X,
+  Search,
 } from 'lucide-react';
 
 interface CandidateLayoutProps {
@@ -25,6 +27,7 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
   const navigate = useNavigate();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -157,8 +160,22 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
           })}
         </nav>
 
-        {/* Right: User Menu */}
-        <div className="relative shrink-0" ref={dropdownRef}>
+        {/* Right: Command Palette Trigger + User Menu */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setCmdOpen(true)}
+            aria-label="Open command palette"
+            className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FAFAFA] hover:bg-[#F4F4F5] border border-[#EBEBEB] hover:border-[#947AFC]/50 text-xs text-[#71717A] transition-colors cursor-pointer"
+          >
+            <Search className="w-3.5 h-3.5 text-[#71717A]" />
+            <span>Quick jump…</span>
+            <kbd className="text-[10px] font-mono bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] text-[#52525B]">
+              ⌘K
+            </kbd>
+          </button>
+
+          <div className="relative" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setUserDropdownOpen(!userDropdownOpen)}
@@ -207,7 +224,10 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
             </div>
           )}
         </div>
+        </div>
       </header>
+
+      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} onLogout={handleLogout} />
 
       {/* Mobile Nav Dropdown */}
       {mobileMenuOpen && (

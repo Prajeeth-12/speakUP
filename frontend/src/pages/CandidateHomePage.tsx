@@ -5,6 +5,7 @@ import { CandidateLayout } from '@/components/CandidateLayout';
 import { NumberTicker } from '@/components/ui/motion/NumberTicker';
 import { BlurFade } from '@/components/ui/motion/BlurFade';
 import { BorderBeam } from '@/components/ui/motion/BorderBeam';
+import { ScoreTrendChart } from '@/components/ui/motion/ScoreTrendChart';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { INTERVIEW_PRESETS } from '@/data/interviewPresets';
@@ -97,6 +98,7 @@ const CandidateHomePage: React.FC = () => {
                 </p>
               </div>
             </div>
+            <ScoreTrendChart items={history} />
           </BlurFade>
         )}
 

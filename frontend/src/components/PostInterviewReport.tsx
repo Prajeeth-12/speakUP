@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import ScoreHero from '@/components/ScoreHero';
 import AgentStageBackground from '@/components/AgentStageBackground';
 import { ProgressiveFluxLoader } from '@/components/ui/progressive-flux-loader';
+import { GradingStatusStepper } from '@/components/ui/motion/GradingStatusStepper';
 import CompetencyGrid from '@/components/CompetencyGrid';
 import PrepListDisplay from '@/components/PrepListDisplay';
 import CoachingCardsDisplay from '@/components/CoachingCardsDisplay';
@@ -459,13 +460,8 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
             </div>
           </div>
 
-          {/* Current step without time/progress */}
-          <div className="text-center space-y-4">
-            <div className="inline-flex items-center space-x-3 px-6 py-3 bg-black/40 rounded-2xl border border-[#947AFC]/20">
-              <Activity className="w-5 h-5 text-[#6D28D9] animate-spin" />
-              <span className="text-[#6D28D9] font-medium">{analysisProgress.currentStep}</span>
-            </div>
-          </div>
+          {/* Multi-step animated evaluation checklist */}
+          <GradingStatusStepper />
 
           {/* Analysis modules - simplified without progress indicators */}
           <div className="grid grid-cols-2 gap-4">

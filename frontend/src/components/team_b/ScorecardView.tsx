@@ -8,10 +8,13 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { API_BASE_URL } from "@/config/api";
+import { motion } from "framer-motion";
 import { ScrollProgressBar } from "@/components/ui/motion/ScrollProgressBar";
 import { BorderBeam } from "@/components/ui/motion/BorderBeam";
 import { NumberTicker } from "@/components/ui/motion/NumberTicker";
 import { TracingBeam } from "@/components/ui/motion/TracingBeam";
+import { ProgressRing } from "@/components/ui/motion/ProgressRing";
+import { SkillRadarChart } from "@/components/ui/motion/SkillRadarChart";
 
 export interface QAEvaluationItem {
   question: string;
@@ -111,6 +114,7 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
   const [history, setHistory] = useState<any[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(sessionId || null);
+  const [verdictFilter, setVerdictFilter] = useState<"all" | "correct" | "partially_correct" | "incorrect">("all");
 
   useEffect(() => {
     if (data) {
@@ -162,6 +166,7 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
 
   const selectHistoryItem = (item: any) => {
     setSelectedSessionId(item.session_id);
+    setVerdictFilter("all");
     const dims = item.dimension_scores || {};
     setActiveData({
       overallScore: item.overall_score || defaultData.overallScore,
@@ -174,6 +179,7 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
       strengths: Array.isArray(dims.strengths) && dims.strengths.length > 0 ? dims.strengths : defaultData.strengths,
       weaknesses: Array.isArray(dims.weaknesses) && dims.weaknesses.length > 0 ? dims.weaknesses : defaultData.weaknesses,
       roadmap: Array.isArray(dims.roadmap) && dims.roadmap.length > 0 ? dims.roadmap : defaultData.roadmap,
+      qaEvaluations: Array.isArray(dims.qa_evaluations) ? dims.qa_evaluations : [],
       sessionDate: item.date ? new Date(item.date).toLocaleDateString() : undefined,
       role: item.role,
     });
@@ -239,59 +245,76 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
             </p>
           </div>
 
-          <div className="flex items-center gap-4 bg-white p-3.5 rounded-2xl border border-[#EBEBEB] self-start md:self-auto">
-            <div className="w-12 h-12 rounded-xl bg-[#F3EFFE] text-[#6D28D9] flex items-center justify-center font-bold">
-              <Award size={24} />
-            </div>
+          <div className="flex items-center gap-4 bg-white px-4 py-3 rounded-2xl border border-[#EBEBEB] self-start md:self-auto">
+            <ProgressRing value={activeData.overallScore} />
             <div>
               <span className="text-[10px] uppercase font-semibold text-[#71717A] block tracking-wider">
                 Overall Index
               </span>
-              <div className="flex items-baseline gap-1">
-                <span className="text-3xl font-bold text-[#0A0A0A] font-mono tracking-tight">
-                  <NumberTicker value={activeData.overallScore} />
-                </span>
-                <span className="text-xs font-semibold text-[#71717A]">/ 100</span>
-              </div>
+              <p className="text-xs font-semibold text-[#0A0A0A] mt-0.5">{band.label}</p>
+              <p className="text-[11px] text-[#71717A]">
+                <NumberTicker value={activeData.overallScore} /> / 100 pts
+              </p>
             </div>
           </div>
         </div>
 
-        {/* 5-Dimensional Metric Grid */}
+        {/* 5-Dimensional Metric Grid + Radar Chart */}
         <div className="p-6 border-b border-[#EBEBEB] bg-white">
           <h2 className="text-xs font-semibold text-[#52525B] uppercase tracking-wider mb-4 flex items-center gap-1.5">
             <Target size={13} className="text-[#6D28D9]" /> 5-Core Competency Rubric
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-            {[
-              { label: "Correctness", score: activeData.correctness, desc: "Algorithmic accuracy & code behavior", color: "from-[#15803D] to-[#22C55E]", bg: "bg-[#DCFCE7] text-[#15803D]" },
-              { label: "Complexity", score: activeData.complexity, desc: "Optimal Time & Space complexity", color: "from-[#B45309] to-[#F59E0B]", bg: "bg-[#FEF3C7] text-[#B45309]" },
-              { label: "System Design", score: activeData.systemDesign, desc: "Scalability, caching & trade-offs", color: "from-[#6D28D9] to-[#947AFC]", bg: "bg-[#F3EFFE] text-[#6D28D9]" },
-              { label: "Communication", score: activeData.communication, desc: "Clarity, pacing & technical vocabulary", color: "from-[#7C3AED] to-[#A78BFA]", bg: "bg-[#F3EFFE] text-[#6D28D9]" },
-              { label: "Veracity", score: activeData.veracity, desc: "Resume validation & project depth", color: "from-[#18181B] to-[#52525B]", bg: "bg-[#F4F4F5] text-[#0A0A0A]" },
-            ].map((metric) => (
-              <div 
-                key={metric.label}
-                className="p-4 rounded-2xl border border-[#EBEBEB] bg-[#FAFAFA] hover:bg-white hover:border-[#947AFC]/40 transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold text-[#0A0A0A]">{metric.label}</span>
-                    <span className={`text-[11px] font-bold font-mono px-2 py-0.5 rounded-full ${metric.bg}`}>
-                      {metric.score.toFixed(1)}/10
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-[#52525B] leading-tight mb-3">{metric.desc}</p>
-                </div>
-                {/* Progress bar */}
-                <div className="w-full bg-[#EBEBEB] h-1.5 rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full bg-gradient-to-r ${metric.color} rounded-full transition-all duration-500`}
-                    style={{ width: `${Math.min(100, (metric.score / 10) * 100)}%` }}
-                  />
-                </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div className="lg:col-span-4 rounded-2xl border border-[#EBEBEB] bg-[#FAFAFA] p-3">
+              <SkillRadarChart
+                correctness={activeData.correctness}
+                complexity={activeData.complexity}
+                systemDesign={activeData.systemDesign}
+                communication={activeData.communication}
+                veracity={activeData.veracity}
+              />
+              <div className="flex items-center justify-center gap-4 text-[10px] font-medium text-[#52525B] pb-1">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#6D28D9]/70" />
+                  Your Score
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-0.5 bg-[#A1A1AA] border-t border-dashed border-[#A1A1AA]" />
+                  Target (8.0)
+                </span>
               </div>
-            ))}
+            </div>
+            <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+              {[
+                { label: "Correctness", score: activeData.correctness, desc: "Algorithmic accuracy & code behavior", color: "from-[#15803D] to-[#22C55E]", bg: "bg-[#DCFCE7] text-[#15803D]" },
+                { label: "Complexity", score: activeData.complexity, desc: "Optimal Time & Space complexity", color: "from-[#B45309] to-[#F59E0B]", bg: "bg-[#FEF3C7] text-[#B45309]" },
+                { label: "System Design", score: activeData.systemDesign, desc: "Scalability, caching & trade-offs", color: "from-[#6D28D9] to-[#947AFC]", bg: "bg-[#F3EFFE] text-[#6D28D9]" },
+                { label: "Communication", score: activeData.communication, desc: "Clarity, pacing & technical vocabulary", color: "from-[#7C3AED] to-[#A78BFA]", bg: "bg-[#F3EFFE] text-[#6D28D9]" },
+                { label: "Veracity", score: activeData.veracity, desc: "Resume validation & project depth", color: "from-[#18181B] to-[#52525B]", bg: "bg-[#F4F4F5] text-[#0A0A0A]" },
+              ].map((metric) => (
+                <div 
+                  key={metric.label}
+                  className="p-4 rounded-2xl border border-[#EBEBEB] bg-[#FAFAFA] hover:bg-white hover:border-[#947AFC]/40 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-semibold text-[#0A0A0A]">{metric.label}</span>
+                      <span className={`text-[11px] font-bold font-mono px-2 py-0.5 rounded-full ${metric.bg}`}>
+                        {metric.score.toFixed(1)}/10
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-[#52525B] leading-tight mb-3">{metric.desc}</p>
+                  </div>
+                  {/* Progress bar */}
+                  <div className="w-full bg-[#EBEBEB] h-1.5 rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full bg-gradient-to-r ${metric.color} rounded-full transition-all duration-500`}
+                      style={{ width: `${Math.min(100, (metric.score / 10) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -377,6 +400,18 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
             if (v === "incorrect") return { label: "Incorrect", cls: "bg-[#FEE2E2] text-[#B91C1C] border-[#B91C1C]/25" };
             return { label: "Skipped", cls: "bg-[#F4F4F5] text-[#52525B] border-[#EBEBEB]" };
           };
+          const filteredItems =
+            verdictFilter === "all"
+              ? items
+              : verdictFilter === "incorrect"
+              ? items.filter((q) => q.verdict === "incorrect" || q.verdict === "skipped")
+              : items.filter((q) => q.verdict === verdictFilter);
+          const filterTabs = [
+            { id: "all" as const, label: `All (${items.length})`, activeCls: "text-[#0A0A0A]", pillCls: "bg-white shadow-sm border border-[#EBEBEB]" },
+            { id: "correct" as const, label: `${correctCount} Correct`, activeCls: "text-[#15803D]", pillCls: "bg-[#DCFCE7] border border-[#15803D]/25" },
+            { id: "partially_correct" as const, label: `${partialCount} Partial`, activeCls: "text-[#B45309]", pillCls: "bg-[#FEF3C7] border border-[#B45309]/25" },
+            { id: "incorrect" as const, label: `${wrongCount} Incorrect / Skipped`, activeCls: "text-[#B91C1C]", pillCls: "bg-[#FEE2E2] border border-[#B91C1C]/25" },
+          ];
           return (
             <div className="p-6 border-b border-[#EBEBEB] space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -386,61 +421,86 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
                     Answer-by-Answer Accuracy ({items.length})
                   </h3>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D]">
-                    {correctCount} Correct
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309]">
-                    {partialCount} Partial
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#B91C1C]">
-                    {wrongCount} Incorrect / Skipped
-                  </span>
+                <div
+                  role="tablist"
+                  aria-label="Filter answers by verdict"
+                  className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#F4F4F5] border border-[#EBEBEB] text-[11px] font-semibold"
+                >
+                  {filterTabs.map((tab) => {
+                    const isActive = verdictFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setVerdictFilter(tab.id)}
+                        className={`relative px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                          isActive ? tab.activeCls : "text-[#52525B] hover:text-[#0A0A0A]"
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="verdictFilterPill"
+                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                            className={`absolute inset-0 rounded-full ${tab.pillCls}`}
+                          />
+                        )}
+                        <span className="relative z-10">{tab.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <TracingBeam>
                 <div className="space-y-3">
-                  {items.map((qa, idx) => {
-                  const badge = verdictBadge(qa.verdict);
-                  return (
-                    <div
-                      key={idx}
-                      className="rounded-2xl border border-[#EBEBEB] bg-[#FAFAFA] p-4 space-y-2"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {qa.category && (
-                              <span className="px-2 py-0.5 rounded-full bg-[#F3EFFE] text-[#6D28D9] text-[10px] font-semibold">
-                                {qa.category}
-                              </span>
-                            )}
-                            <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold ${badge.cls}`}>
-                              {badge.label}
-                            </span>
-                            {typeof qa.score === "number" && (
-                              <span className="text-[11px] font-mono font-semibold text-[#52525B]">
-                                {qa.score}/10
-                              </span>
-                            )}
+                  {filteredItems.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] py-6 text-center text-xs text-[#71717A]">
+                      No questions match this verdict filter.
+                    </div>
+                  ) : (
+                    filteredItems.map((qa, idx) => {
+                      const badge = verdictBadge(qa.verdict);
+                      return (
+                        <div
+                          key={idx}
+                          className="rounded-2xl border border-[#EBEBEB] bg-[#FAFAFA] p-4 space-y-2"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {qa.category && (
+                                  <span className="px-2 py-0.5 rounded-full bg-[#F3EFFE] text-[#6D28D9] text-[10px] font-semibold">
+                                    {qa.category}
+                                  </span>
+                                )}
+                                <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold ${badge.cls}`}>
+                                  {badge.label}
+                                </span>
+                                {typeof qa.score === "number" && (
+                                  <span className="text-[11px] font-mono font-semibold text-[#52525B]">
+                                    {qa.score}/10
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs font-semibold text-[#0A0A0A] leading-snug">
+                                Q{idx + 1}: {qa.question}
+                              </p>
+                            </div>
                           </div>
-                          <p className="text-xs font-semibold text-[#0A0A0A] leading-snug">
-                            Q{idx + 1}: {qa.question}
+                          {qa.user_answer && (
+                            <p className="text-xs text-[#52525B]">
+                              <span className="font-semibold text-[#18181B]">Your answer:</span> {qa.user_answer}
+                            </p>
+                          )}
+                          <p className="text-xs text-[#18181B] bg-white rounded-xl border border-[#EBEBEB] px-3 py-2 leading-relaxed">
+                            <span className="font-semibold text-[#6D28D9]">Verdict:</span> {qa.explanation}
                           </p>
                         </div>
-                      </div>
-                      {qa.user_answer && (
-                        <p className="text-xs text-[#52525B]">
-                          <span className="font-semibold text-[#18181B]">Your answer:</span> {qa.user_answer}
-                        </p>
-                      )}
-                      <p className="text-xs text-[#18181B] bg-white rounded-xl border border-[#EBEBEB] px-3 py-2 leading-relaxed">
-                        <span className="font-semibold text-[#6D28D9]">Verdict:</span> {qa.explanation}
-                      </p>
-                    </div>
-                  );
-                })}
+                      );
+                    })
+                  )}
                 </div>
               </TracingBeam>
             </div>

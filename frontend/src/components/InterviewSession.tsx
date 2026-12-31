@@ -4,6 +4,7 @@ import AgentStageBackground, { type AgentMode } from './AgentStageBackground';
 import { TextShimmer } from '@/components/ui/text-shimmer';
 import InterviewInstructionsModal from './InterviewInstructionsModal';
 import { WarpCountdownBackdrop } from '@/components/ui/motion/WarpCountdownBackdrop';
+import { LiveAudioBars } from '@/components/ui/motion/LiveAudioBars';
 import { SessionWarningDialog } from './SessionWarningDialog';
 import { useVoiceFirstInterview } from '../hooks/useVoiceFirstInterview';
 import { Message, CoachFeedbackState } from '@/hooks/useInterviewSession';
@@ -317,14 +318,10 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
         <footer className="shrink-0 bg-white border-t border-[#EBEBEB] px-4 sm:px-6 py-3 z-20">
           <div className="max-w-3xl mx-auto space-y-2.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex-1 min-w-0 h-10 px-4 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] flex items-center gap-2 text-xs text-[#52525B] truncate">
-                <Mic
-                  size={14}
-                  className={
-                    turnState === 'user' && isListening
-                      ? 'text-[#6D28D9] shrink-0'
-                      : 'text-[#71717A] shrink-0'
-                  }
+              <div className="flex-1 min-w-0 h-10 px-4 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] flex items-center gap-2.5 text-xs text-[#52525B] truncate">
+                <LiveAudioBars
+                  active={turnState === 'user' && isListening}
+                  energy={avatarEnergyLevel}
                 />
                 <span className="truncate">
                   {liveAgentMode === 'analyse' ? (
