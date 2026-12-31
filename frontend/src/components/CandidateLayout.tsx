@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { motion } from 'framer-motion';
+import { DotPattern } from '@/components/ui/motion/DotPattern';
 import {
   Home,
   Mic,
@@ -96,9 +98,10 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
 
   return (
     <div
-      className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] flex flex-col antialiased"
+      className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] flex flex-col antialiased relative"
       style={{ fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif' }}
     >
+      <DotPattern />
       {/* Top Navigation Bar (LevelUP-style: Logo left, centered pill nav, user right) */}
       <header className="h-16 px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-4 bg-white/95 backdrop-blur-md border-b border-[#EBEBEB] sticky top-0 z-30">
         {/* Left: SpeakUp Logo */}
@@ -132,16 +135,23 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
                 key={item.to}
                 to={item.to}
                 aria-current={item.active ? 'page' : undefined}
-                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[13px] font-medium transition-all ${
+                className={`relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
                   item.active
-                    ? 'bg-white text-[#0A0A0A] font-semibold shadow-[0_1px_3px_rgba(10,10,10,0.08)]'
+                    ? 'text-[#0A0A0A] font-semibold'
                     : 'text-[#52525B] hover:text-[#0A0A0A]'
                 }`}
               >
+                {item.active && (
+                  <motion.span
+                    layoutId="activeNavPill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(10,10,10,0.08)]"
+                  />
+                )}
                 <Icon
-                  className={`w-3.5 h-3.5 ${item.active ? 'text-[#6D28D9]' : 'text-[#71717A]'}`}
+                  className={`relative z-10 w-3.5 h-3.5 ${item.active ? 'text-[#6D28D9]' : 'text-[#71717A]'}`}
                 />
-                <span>{item.label}</span>
+                <span className="relative z-10">{item.label}</span>
               </Link>
             );
           })}

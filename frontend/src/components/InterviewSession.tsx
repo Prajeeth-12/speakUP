@@ -3,6 +3,7 @@ import CockpitChatStream from './CockpitChatStream';
 import AgentStageBackground, { type AgentMode } from './AgentStageBackground';
 import { TextShimmer } from '@/components/ui/text-shimmer';
 import InterviewInstructionsModal from './InterviewInstructionsModal';
+import { WarpCountdownBackdrop } from '@/components/ui/motion/WarpCountdownBackdrop';
 import { SessionWarningDialog } from './SessionWarningDialog';
 import { useVoiceFirstInterview } from '../hooks/useVoiceFirstInterview';
 import { Message, CoachFeedbackState } from '@/hooks/useInterviewSession';
@@ -202,14 +203,17 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
         <InterviewInstructionsModal isOpen onClose={handleInstructionsDismiss} />
       )}
 
-      {/* ── Countdown Overlay ── */}
+      {/* ── Countdown Overlay (BG4 Warp Perspective Grid) ── */}
       {phase === 'countdown' && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/75 backdrop-blur-sm">
-          <p className="text-white text-base font-semibold mb-4 tracking-wide">Starting interview in</p>
-          <div className="w-24 h-24 rounded-full border-4 border-[#947AFC] flex items-center justify-center shadow-[0_0_40px_rgba(148,122,252,0.45)]">
-            <span className="text-5xl font-bold text-white font-mono">{countdown}</span>
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center">
+          <WarpCountdownBackdrop />
+          <div className="relative z-10 flex flex-col items-center">
+            <p className="text-[#0A0A0A] text-base font-semibold mb-4 tracking-wide">Starting interview in</p>
+            <div className="w-24 h-24 rounded-full bg-white border-4 border-[#6D28D9] flex items-center justify-center shadow-[0_0_50px_rgba(109,40,217,0.3)] animate-pulse">
+              <span className="text-5xl font-bold text-[#6D28D9] font-mono">{countdown}</span>
+            </div>
+            <p className="text-[#52525B] text-xs mt-5 font-medium">Preparing voice session…</p>
           </div>
-          <p className="text-white/65 text-xs mt-5">Preparing voice session…</p>
         </div>
       )}
 
@@ -371,7 +375,9 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
                 type="button"
                 onClick={finishAnswer}
                 disabled={turnState !== 'user'}
-                className="h-10 px-5 rounded-full bg-[#6D28D9] hover:bg-black disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                className={`relative h-10 px-5 rounded-full bg-[#6D28D9] hover:bg-black disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0 ${
+                  turnState === 'user' && isListening ? 'ring-4 ring-[#947AFC]/35' : ''
+                }`}
               >
                 <CheckCircle size={14} />
                 <span>Finish turn</span>

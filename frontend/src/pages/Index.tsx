@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from '@/config/api';
+import { MovingBorderButton } from '@/components/ui/motion/MovingBorderButton';
 import { useInterviewSession } from '@/hooks/useInterviewSession';
 import Header from '@/components/Header';
 import { CandidateLayout } from '@/components/CandidateLayout';
@@ -766,13 +767,13 @@ const Index = () => {
                 <span>Initializing Voice Session...</span>
               </button>
             ) : (
-              <InteractiveHoverButton
+              <MovingBorderButton
                 type="button"
-                text="Start AI Voice Interview"
-                variant="violet"
                 onClick={handleStartInterview}
                 className="py-3.5 px-10 text-sm"
-              />
+              >
+                <span>Start AI Voice Interview</span>
+              </MovingBorderButton>
             )}
             {!jobRole.trim() && (
               <p className="mt-2.5 text-xs text-rose-600 font-medium">

@@ -8,6 +8,10 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { API_BASE_URL } from "@/config/api";
+import { ScrollProgressBar } from "@/components/ui/motion/ScrollProgressBar";
+import { BorderBeam } from "@/components/ui/motion/BorderBeam";
+import { NumberTicker } from "@/components/ui/motion/NumberTicker";
+import { TracingBeam } from "@/components/ui/motion/TracingBeam";
 
 export interface QAEvaluationItem {
   question: string;
@@ -186,6 +190,7 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
 
   return (
     <div className="space-y-6">
+      <ScrollProgressBar />
       {/* Historical Attempts Selector if multiple exist */}
       {history.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -211,7 +216,8 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
       )}
 
       {/* Main Card */}
-      <div className="bg-white rounded-3xl border border-[#EBEBEB] overflow-hidden">
+      <div className="relative bg-white rounded-3xl border border-[#EBEBEB] overflow-hidden">
+        <BorderBeam duration={10} />
         {/* Top Header Banner */}
         <div className="px-6 py-6 border-b border-[#EBEBEB] bg-gradient-to-r from-[#FAFAFA] via-white to-[#F3EFFE]/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -243,7 +249,7 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
               </span>
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-bold text-[#0A0A0A] font-mono tracking-tight">
-                  {activeData.overallScore}
+                  <NumberTicker value={activeData.overallScore} />
                 </span>
                 <span className="text-xs font-semibold text-[#71717A]">/ 100</span>
               </div>
@@ -393,8 +399,9 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
                 </div>
               </div>
 
-              <div className="space-y-3">
-                {items.map((qa, idx) => {
+              <TracingBeam>
+                <div className="space-y-3">
+                  {items.map((qa, idx) => {
                   const badge = verdictBadge(qa.verdict);
                   return (
                     <div
@@ -434,7 +441,8 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
                     </div>
                   );
                 })}
-              </div>
+                </div>
+              </TracingBeam>
             </div>
           );
         })()}

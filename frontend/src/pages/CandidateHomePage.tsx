@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { CandidateLayout } from '@/components/CandidateLayout';
+import { NumberTicker } from '@/components/ui/motion/NumberTicker';
+import { BlurFade } from '@/components/ui/motion/BlurFade';
+import { BorderBeam } from '@/components/ui/motion/BorderBeam';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { INTERVIEW_PRESETS } from '@/data/interviewPresets';
@@ -72,24 +75,29 @@ const CandidateHomePage: React.FC = () => {
 
         {/* Compact Summary Strip (only shown once user has completed interviews) */}
         {history.length > 0 && (
-          <div className="mt-6 bg-white rounded-2xl border border-[#EBEBEB] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#EBEBEB]">
-            <div className="px-6 py-4">
-              <p className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">Completed Sessions</p>
-              <p className="text-2xl font-bold text-[#0A0A0A] font-mono mt-1">{history.length}</p>
+          <BlurFade delay={0.05}>
+            <div className="relative mt-6 bg-white rounded-2xl border border-[#EBEBEB] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#EBEBEB] overflow-hidden">
+              <BorderBeam duration={9} />
+              <div className="px-6 py-4">
+                <p className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">Completed Sessions</p>
+                <p className="text-2xl font-bold text-[#0A0A0A] font-mono mt-1">
+                  <NumberTicker value={history.length} />
+                </p>
+              </div>
+              <div className="px-6 py-4">
+                <p className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">Latest Score</p>
+                <p className="text-2xl font-bold text-[#0A0A0A] font-mono mt-1">
+                  {latestScore !== null ? <NumberTicker value={latestScore} suffix="%" /> : '—'}
+                </p>
+              </div>
+              <div className="px-6 py-4">
+                <p className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">Average Readiness</p>
+                <p className="text-2xl font-bold text-[#15803D] font-mono mt-1">
+                  {avgScore !== null ? <NumberTicker value={avgScore} suffix="%" /> : '—'}
+                </p>
+              </div>
             </div>
-            <div className="px-6 py-4">
-              <p className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">Latest Score</p>
-              <p className="text-2xl font-bold text-[#0A0A0A] font-mono mt-1">
-                {latestScore !== null ? `${latestScore}%` : '—'}
-              </p>
-            </div>
-            <div className="px-6 py-4">
-              <p className="text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">Average Readiness</p>
-              <p className="text-2xl font-bold text-[#15803D] font-mono mt-1">
-                {avgScore !== null ? `${avgScore}%` : '—'}
-              </p>
-            </div>
-          </div>
+          </BlurFade>
         )}
 
         {/* Ready-made role tracks (clean, minimal, company-branded) */}
@@ -128,7 +136,7 @@ const CandidateHomePage: React.FC = () => {
                   type="button"
                   onClick={() => navigate(`/interview?preset=${preset.id}&autoStart=true`)}
                   title={`Start ${preset.company} ${preset.title} interview`}
-                  className="relative z-10 inline-flex items-center gap-1 px-4 py-2 min-h-[36px] rounded-full bg-[#F4F4F5] group-hover:bg-[#6D28D9] text-[#0A0A0A] group-hover:text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                  className="relative z-10 inline-flex items-center gap-1 px-4 py-2 min-h-[36px] rounded-full bg-[#F4F4F5] group-hover:bg-[#6D28D9] text-[#0A0A0A] group-hover:text-white text-xs font-semibold transition-all active:scale-95 cursor-pointer shrink-0"
                 >
                   <span>Start</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />

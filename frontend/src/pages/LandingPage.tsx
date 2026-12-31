@@ -7,6 +7,8 @@ import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { AuroraBackground } from '@/components/ui/aurora-background';
 import { BentoCard } from '@/components/ui/bento-grid';
 import WebThreads from '@/components/ui/WebThreads';
+import { ScrollProgressBar } from '@/components/ui/motion/ScrollProgressBar';
+import { CompanyMarquee } from '@/components/ui/motion/CompanyMarquee';
 import {
   Mic,
   FileSearch,
@@ -100,6 +102,7 @@ const LandingPage: React.FC = () => {
       className="min-h-screen bg-white text-[#0A0A0A] flex flex-col antialiased"
       style={{ fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif' }}
     >
+      <ScrollProgressBar />
       {/* 1. Split Editorial Hero on Light-Mode Lavender Aurora + Dot Grid */}
       <AuroraBackground
         id="hero-section"
@@ -207,6 +210,13 @@ const LandingPage: React.FC = () => {
               </span>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* 2b. Infinite Company Marquee (C7) */}
+      <section className="bg-[#FAFAFA] border-b border-[#EBEBEB] py-3">
+        <div className="max-w-6xl mx-auto px-6">
+          <CompanyMarquee />
         </div>
       </section>
 
