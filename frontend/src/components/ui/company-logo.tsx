@@ -45,7 +45,7 @@ export const CompanyLogo: React.FC<CompanyLogoProps> = ({
     case 'zoho':
       return (
         <div
-          className={cn(box, 'bg-[#FFF5F5] border border-[#F3D0D0] text-[#E42527] flex items-center justify-center shrink-0', className)}
+          className={cn(box, 'bg-[#E42527] text-white flex items-center justify-center shrink-0', className)}
           aria-label="Zoho"
         >
           <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor" aria-hidden="true">

@@ -101,10 +101,10 @@ const InterviewInstructionsModal: React.FC<InterviewInstructionsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep((s) => Math.min(BRIEFING_STEPS.length - 1, s + 1))}
-                  className="inline-flex items-center gap-2 bg-black hover:bg-[#6D28D9] text-white font-semibold text-xs py-2.5 px-6 rounded-full transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 bg-[#6D28D9] hover:bg-black !text-white font-semibold text-xs py-2.5 px-6 rounded-full transition-colors cursor-pointer"
                 >
-                  <span>Next</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span className="!text-white" style={{ color: '#FFFFFF' }}>Next</span>
+                  <ArrowRight className="w-3.5 h-3.5 !text-white" />
                 </button>
               )}
             </div>

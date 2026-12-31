@@ -61,7 +61,9 @@ export const ScoreHero: React.FC<ScoreHeroProps> = ({
           {rubricBand}
         </span>
         {overallScore !== undefined && (
-          <p className="text-sm text-gray-500 mt-2">Raw score: {overallScore.toFixed(1)} / 10</p>
+          <p className="text-sm text-gray-500 mt-2">
+            Overall score: {Math.round(overallScore > 10 ? overallScore : overallScore * 10)} / 100
+          </p>
         )}
       </div>
     </div>

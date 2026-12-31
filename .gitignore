@@ -65,6 +65,8 @@ backend/BACKEND_DOCUMENTATION.md
 # docs/   ← unignored so architecture diagrams are tracked
 integration/
 scripts/
+!frontend/scripts/
+!frontend/scripts/verify-prod-bundle.mjs
 tests/PHASE_IV_VALIDATION.md
 frontend/README.md
 

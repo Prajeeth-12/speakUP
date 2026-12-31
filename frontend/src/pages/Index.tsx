@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { API_BASE_URL } from '@/config/api';
 import { useInterviewSession } from '@/hooks/useInterviewSession';
 import Header from '@/components/Header';
 import { CandidateLayout } from '@/components/CandidateLayout';
@@ -97,13 +98,7 @@ const Index = () => {
     let active = true;
     if (!user?.id) return;
     const token = getToken();
-    const apiBase =
-      (import.meta as any).env?.VITE_API_BASE_URL !== undefined && (import.meta as any).env.VITE_API_BASE_URL !== ''
-        ? (import.meta as any).env.VITE_API_BASE_URL
-        : typeof window !== 'undefined' && (window.location.port === '5173' || window.location.port === '3000')
-        ? ''
-        : 'http://localhost:8000';
-    fetch(`${apiBase}/resumes/${encodeURIComponent(user.id)}`, {
+    fetch(`${API_BASE_URL}/resumes/${encodeURIComponent(user.id)}`, {
       headers: { Authorization: token ? `Bearer ${token}` : '' },
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -567,7 +562,7 @@ const Index = () => {
           </BentoCard>
 
             {/* Right column */}
-            <div className="lg:col-span-4 space-y-6 flex flex-col justify-between">
+            <div className="lg:col-span-4 space-y-6 flex flex-col">
               {/* Company */}
               <BentoCard>
                 <div className="flex items-center gap-2.5 mb-3">

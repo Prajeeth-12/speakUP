@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => ({
       },
       "/api": {
         target: "http://localhost:8000",
+        ws: true,
         changeOrigin: true,
       },
       "/interview": {
@@ -59,6 +60,18 @@ export default defineConfig(({ mode }) => ({
       "/ws": {
         target: "http://localhost:8000",
         ws: true,
+        changeOrigin: true,
+      },
+      "/health": {
+        target: "http://localhost:8000",
+        changeOrigin: true,
+      },
+      "/me": {
+        target: "http://localhost:8000",
+        changeOrigin: true,
+      },
+      "/orgs": {
+        target: "http://localhost:8000",
         changeOrigin: true,
       },
     },

@@ -11,6 +11,8 @@ import {
   AlertTriangle,
   CheckCircle,
   Mic,
+  Send,
+  Keyboard,
 } from 'lucide-react';
 
 interface InterviewSessionProps {
@@ -48,6 +50,8 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
   const [sessionStartTime, setSessionStartTime] = useState<number | null>(null);
   const [currentTime, setCurrentTime] = useState(Date.now());
   const [showEndConfirm, setShowEndConfirm] = useState(false);
+  const [showTextFallback, setShowTextFallback] = useState(false);
+  const [textAnswer, setTextAnswer] = useState('');
   const [processingPhase, setProcessingPhase] = useState<'analyse' | 'thinking'>('analyse');
   const [speakingLevel, setSpeakingLevel] = useState(0);
   const autoEndedRef = useRef(false);
@@ -64,6 +68,7 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
     turnState,
     audioPlaying,
     startVoiceSession,
+    stopVoiceSession,
     finishAnswer,
   } = useVoiceFirstInterview(
     { messages, isLoading, state: 'interviewing', selectedVoice, sessionId },
@@ -303,47 +308,105 @@ const InterviewSession: React.FC<InterviewSessionProps> = ({
         </div>
       )}
 
-      {/* ── Mic-Only Bottom Control Bar ── */}
+      {/* ── Voice + Text Fallback Bottom Control Bar ── */}
       {phase === 'live' && (
         <footer className="shrink-0 bg-white border-t border-[#EBEBEB] px-4 sm:px-6 py-3 z-20">
-          <div className="max-w-3xl mx-auto flex items-center gap-3">
-            <div className="flex-1 min-w-0 h-10 px-4 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] flex items-center gap-2 text-xs text-[#52525B] truncate">
-              <Mic
-                size={14}
-                className={
-                  turnState === 'user' && isListening
-                    ? 'text-[#6D28D9] shrink-0'
-                    : 'text-[#71717A] shrink-0'
-                }
-              />
-              <span className="truncate">
-                {liveAgentMode === 'analyse' ? (
-                  <TextShimmer className="font-medium">
-                    Analysing your answer…
-                  </TextShimmer>
-                ) : liveAgentMode === 'thinking' ? (
-                  <TextShimmer className="font-medium">
-                    Thinking of a follow-up…
-                  </TextShimmer>
-                ) : liveAgentMode === 'speaking' ? (
-                  'Interviewer is speaking…'
-                ) : isListening ? (
-                  'Mic active — speak clearly, your words stream live above'
-                ) : (
-                  <TextShimmer className="font-medium">Connecting microphone…</TextShimmer>
-                )}
-              </span>
+          <div className="max-w-3xl mx-auto space-y-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex-1 min-w-0 h-10 px-4 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] flex items-center gap-2 text-xs text-[#52525B] truncate">
+                <Mic
+                  size={14}
+                  className={
+                    turnState === 'user' && isListening
+                      ? 'text-[#6D28D9] shrink-0'
+                      : 'text-[#71717A] shrink-0'
+                  }
+                />
+                <span className="truncate">
+                  {liveAgentMode === 'analyse' ? (
+                    <TextShimmer className="font-medium">
+                      Analysing your answer…
+                    </TextShimmer>
+                  ) : liveAgentMode === 'thinking' ? (
+                    <TextShimmer className="font-medium">
+                      Thinking of a follow-up…
+                    </TextShimmer>
+                  ) : liveAgentMode === 'speaking' ? (
+                    'Interviewer is speaking…'
+                  ) : isListening ? (
+                    'Mic active — speak clearly, your words stream live above'
+                  ) : (
+                    <TextShimmer className="font-medium">Connecting microphone…</TextShimmer>
+                  )}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTextFallback((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      // Pause Deepgram STT WebSocket while typing to avoid idle 1011 errors
+                      stopVoiceSession();
+                    } else if (phase === 'live') {
+                      startVoiceSession();
+                    }
+                    return next;
+                  });
+                }}
+                aria-label="Toggle text answer input"
+                title="Type answer instead of voice"
+                className={`h-10 px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
+                  showTextFallback
+                    ? 'bg-[#F3EFFE] border-[#947AFC] text-[#6D28D9]'
+                    : 'bg-white border-[#EBEBEB] hover:border-[#947AFC]/60 text-[#52525B]'
+                }`}
+              >
+                <Keyboard size={14} />
+                <span className="hidden sm:inline">Type</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={finishAnswer}
+                disabled={turnState !== 'user'}
+                className="h-10 px-5 rounded-full bg-[#6D28D9] hover:bg-black disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              >
+                <CheckCircle size={14} />
+                <span>Finish turn</span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={finishAnswer}
-              disabled={turnState !== 'user'}
-              className="h-10 px-5 rounded-full bg-[#6D28D9] hover:bg-black disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-            >
-              <CheckCircle size={14} />
-              <span>Finish turn</span>
-            </button>
+            {showTextFallback && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = textAnswer.trim();
+                  if (!trimmed || isLoading) return;
+                  onSendMessage(trimmed);
+                  setTextAnswer('');
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={textAnswer}
+                  onChange={(e) => setTextAnswer(e.target.value)}
+                  placeholder="Type your response here and press Enter (fallback when mic is unavailable)..."
+                  disabled={isLoading}
+                  className="flex-1 h-10 px-4 rounded-full bg-[#FAFAFA] border border-[#EBEBEB] focus:bg-white focus:border-[#6D28D9] focus:outline-none text-xs text-[#0A0A0A] placeholder:text-[#71717A]"
+                />
+                <button
+                  type="submit"
+                  disabled={!textAnswer.trim() || isLoading}
+                  className="h-10 px-4 rounded-full bg-[#0A0A0A] hover:bg-[#6D28D9] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                >
+                  <Send size={13} />
+                  <span>Send</span>
+                </button>
+              </form>
+            )}
           </div>
         </footer>
       )}

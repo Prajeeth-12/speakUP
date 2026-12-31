@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useRef } from 'react';
+import { API_BASE_URL } from '@/config/api';
 import { 
   AgentResponse, 
   InterviewStartRequest, 
@@ -199,16 +200,21 @@ export function useInterviewSession() {
     const handleBeforeUnload = () => {
       if (!sessionId) return;
 
-      const cleanupUrl = `${import.meta.env.VITE_API_BASE_URL ?? ''}/interview/session/cleanup`;
+      const cleanupUrl = `${API_BASE_URL}/interview/session/cleanup`;
 
-      // Prefer fetch with keepalive so we can include the required header
+      // Prefer fetch with keepalive so we can include both session & auth headers
       try {
+        const token = localStorage.getItem('aia_access_token');
+        const headers: Record<string, string> = {
+          'X-Session-ID': sessionId,
+        };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
         // Using keepalive ensures the request is allowed to outlive the page lifecycle
         fetch(cleanupUrl, {
           method: 'POST',
-          headers: {
-            'X-Session-ID': sessionId,
-          },
+          headers,
           // keepalive is critical for requests fired during the unload phase
           keepalive: true,
         });

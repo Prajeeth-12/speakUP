@@ -16,10 +16,30 @@ interface CompetencyGridProps {
   maxScore?: number;
 }
 
+const LABEL_MAP: Record<string, string> = {
+  correctness: 'Technical Correctness',
+  complexity: 'Complexity Analysis',
+  systemDesign: 'System Design',
+  system_design: 'System Design',
+  communication: 'Communication',
+  veracity: 'Resume Veracity',
+  problemSolving: 'Problem Solving',
+  problem_solving: 'Problem Solving',
+};
+
+const formatLabel = (raw: string): string =>
+  LABEL_MAP[raw] ??
+  raw
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
 export const CompetencyGrid: React.FC<CompetencyGridProps> = ({ dimensionScores, maxScore = 10 }) => {
   const items: CompetencyScore[] = Array.isArray(dimensionScores)
     ? dimensionScores
-    : Object.entries(dimensionScores).map(([name, score]) => ({ name, score }));
+    : Object.entries(dimensionScores)
+        .filter(([, score]) => typeof score === 'number' && !Number.isNaN(score))
+        .map(([name, score]) => ({ name: formatLabel(name), score }));
 
   const color = (score: number) => {
     const pct = score / maxScore;

@@ -95,23 +95,21 @@ const SettingsPage: React.FC = () => {
 
   return (
     <CandidateLayout>
-      <div className="max-w-3xl">
+      <div className="max-w-3xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-6 border-b border-[#EBEBEB]">
           <div>
             <h1 className="text-2xl font-bold text-[#0A0A0A] tracking-[-0.4px]">Settings</h1>
             <p className="text-sm text-[#52525B] mt-1">Manage your account details, voice preference, and user data</p>
           </div>
-          {dirty && (
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={saving}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#6D28D9] hover:bg-black text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer shrink-0"
-            >
-              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-              <span>{saving ? 'Saving...' : 'Save changes'}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={!dirty || saving}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#6D28D9] hover:bg-black text-white text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          >
+            {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+            <span>{saving ? 'Saving...' : dirty ? 'Save changes' : 'Saved'}</span>
+          </button>
         </div>
 
         <div className="space-y-5">

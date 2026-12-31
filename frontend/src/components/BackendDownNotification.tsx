@@ -38,11 +38,7 @@ const BackendDownNotification: React.FC<BackendDownNotificationProps> = ({ isOpe
 
           <div className="space-y-3 mb-5">
             <p className="text-xs text-[#52525B] leading-relaxed bg-[#FAFAFA] rounded-xl p-3.5 border border-[#EBEBEB]">
-              The FastAPI interview server on port{' '}
-              <code className="bg-[#F3EFFE] text-[#6D28D9] px-1.5 py-0.5 rounded font-mono text-[11px]">
-                8000
-              </code>{' '}
-              is currently unreachable. Start the backend server to run live voice interviews and scorecards.
+              The interview server is currently unreachable. Please check your connection or try again in a moment.
             </p>
           </div>
 

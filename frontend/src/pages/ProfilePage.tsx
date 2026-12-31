@@ -1,5 +1,6 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { API_BASE_URL } from '@/config/api';
 import { CandidateLayout } from '@/components/CandidateLayout';
 import { ProgressiveFluxLoader } from '@/components/ui/progressive-flux-loader';
 import { FileUpload } from '@/components/ui/file-upload';
@@ -64,12 +65,7 @@ function mapHistoryItemToEvaluationData(item: ScorecardHistoryItem): EvaluationD
   };
 }
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_BASE_URL !== undefined && (import.meta as any).env.VITE_API_BASE_URL !== ''
-    ? (import.meta as any).env.VITE_API_BASE_URL
-    : typeof window !== 'undefined' && (window.location.port === '5173' || window.location.port === '3000')
-    ? ''
-    : 'http://localhost:8000';
+const API_BASE = API_BASE_URL;
 
 interface ExtractedSkillItem {
   name: string;
@@ -372,6 +368,14 @@ const ProfilePage: React.FC = () => {
                   <p className="text-xs text-[#52525B] mt-1 max-w-md mx-auto">
                     Complete your first live AI voice interview to view scorecards and turn-grounded feedback here.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/interview')}
+                    className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#6D28D9] hover:bg-black text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <span>Start an Interview</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -443,7 +447,7 @@ const ProfilePage: React.FC = () => {
         </div>
       ) : (
         /* ================= RESUME INTELLIGENCE & CLAIM PREP ================= */
-        <div className="max-w-4xl space-y-6">
+        <div className="max-w-4xl mx-auto space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#EBEBEB]">
             <div>
               <h1 className="text-2xl font-bold text-[#0A0A0A] tracking-[-0.4px]">Resume &amp; Claims</h1>

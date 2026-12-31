@@ -1,3 +1,5 @@
+import { API_BASE_URL } from '@/config/api';
+
 export interface InterviewPreferences {
   voice: string;
   targetRole: string;
@@ -17,7 +19,7 @@ export const DEFAULT_INTERVIEW_PREFERENCES: InterviewPreferences = {
 };
 
 const PREFS_STORAGE_KEY = 'aia_interview_prefs';
-const API_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000';
+const API_URL = API_BASE_URL;
 
 export function readLocalPreferences(): InterviewPreferences {
   try {

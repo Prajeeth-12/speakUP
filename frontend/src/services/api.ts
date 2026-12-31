@@ -1,14 +1,5 @@
 // API service for all backend interactions
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
-// WebSocket URL: use explicit VITE_API_WS_URL, or auto-derive wss:///ws:// from VITE_API_BASE_URL
-const WS_BASE_URL = (
-  import.meta.env.VITE_API_WS_URL ??
-  (API_BASE_URL
-    ? API_BASE_URL.replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://')
-    : typeof window !== 'undefined'
-    ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`
-    : '')
-).replace(/\/+$/, '');
+import { API_BASE_URL, WS_BASE_URL } from '@/config/api';
 
 // Authentication interfaces
 export interface LoginRequest {
@@ -722,7 +713,7 @@ export async function cleanupSession(sessionId: string): Promise<SessionCleanupR
 export const api = {
   // Health check
   checkHealth: async () => {
-    const response = await fetch(`${API_BASE_URL}/`);
+    const response = await fetch(`${API_BASE_URL}/health`);
     return handleResponse(response);
   },
   

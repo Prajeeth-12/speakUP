@@ -680,7 +680,7 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                     rel="noopener noreferrer"
                     className="group/link inline-flex items-center"
                   >
-                    <h4 className="text-lg font-medium text-white group-hover/link:text-[#6D28D9] transition-colors duration-300 mr-2">
+                    <h4 className="text-lg font-semibold text-[#0A0A0A] group-hover/link:text-[#6D28D9] transition-colors duration-300 mr-2">
                       {resource.title}
                     </h4>
                     <ExternalLink className="w-4 h-4 text-gray-500 group-hover/link:text-[#6D28D9] opacity-60 group-hover/link:opacity-100 transition-all duration-300" />
@@ -799,8 +799,32 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                             <span className="text-xs font-semibold text-[#6D28D9] uppercase tracking-wide">AI Coach Analysis</span>
                           </div>
                           
-                          {/* Simple feedback content */}
-                          <p className="text-[#111827] leading-relaxed text-sm">{item.feedback}</p>
+                          {/* Formatted bullet feedback content */}
+                          <div className="space-y-2 text-[#111827] leading-relaxed text-sm">
+                            {String(item.feedback || '')
+                              .split('\n')
+                              .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+                              .filter(Boolean)
+                              .map((line, idx) => {
+                                const parts = line.split(/\*\*(.*?)\*\*/g);
+                                return (
+                                  <p key={idx} className="flex items-start gap-2">
+                                    <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#6D28D9] shrink-0" />
+                                    <span>
+                                      {parts.map((part, j) =>
+                                        j % 2 === 1 ? (
+                                          <strong key={j} className="font-semibold text-[#0A0A0A]">
+                                            {part}
+                                          </strong>
+                                        ) : (
+                                          part
+                                        )
+                                      )}
+                                    </span>
+                                  </p>
+                                );
+                              })}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1038,9 +1062,21 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                       <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8 text-[#6D28D9]" />
                       <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#111827]">Observed Patterns</h3>
                     </div>
-                    <p className="text-[#374151] text-sm sm:text-base leading-relaxed">
-                      {(timingControl.actualSummaryData?.patterns_tendencies || finalSummary.data?.patterns_tendencies) || 'No specific patterns identified.'}
-                    </p>
+                    <div className="space-y-2.5 text-[#374151] text-sm sm:text-base leading-relaxed">
+                      {String((timingControl.actualSummaryData?.patterns_tendencies || finalSummary.data?.patterns_tendencies) || 'No specific patterns identified.')
+                        .split('\n')
+                        .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+                        .filter(Boolean)
+                        .map((line, i) => {
+                          const parts = line.split(/\*\*(.*?)\*\*/g);
+                          return (
+                            <p key={i} className="flex items-start gap-2">
+                              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#6D28D9] shrink-0" />
+                              <span>{parts.map((part, j) => (j % 2 === 1 ? <strong key={j} className="text-[#111827] font-semibold">{part}</strong> : part))}</span>
+                            </p>
+                          );
+                        })}
+                    </div>
                   </div>
 
                   {/* Strengths */}
@@ -1049,9 +1085,21 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                       <Award className="w-6 h-6 sm:w-8 sm:h-8 text-[#6D28D9]" />
                       <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#111827]">Key Strengths</h3>
                     </div>
-                    <p className="text-[#374151] text-sm sm:text-base leading-relaxed">
-                      {(timingControl.actualSummaryData?.strengths || finalSummary.data?.strengths) || 'No specific strengths identified.'}
-                    </p>
+                    <div className="space-y-2.5 text-[#374151] text-sm sm:text-base leading-relaxed">
+                      {String((timingControl.actualSummaryData?.strengths || finalSummary.data?.strengths) || 'No specific strengths identified.')
+                        .split('\n')
+                        .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+                        .filter(Boolean)
+                        .map((line, i) => {
+                          const parts = line.split(/\*\*(.*?)\*\*/g);
+                          return (
+                            <p key={i} className="flex items-start gap-2">
+                              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#15803D] shrink-0" />
+                              <span>{parts.map((part, j) => (j % 2 === 1 ? <strong key={j} className="text-[#111827] font-semibold">{part}</strong> : part))}</span>
+                            </p>
+                          );
+                        })}
+                    </div>
                   </div>
 
                   {/* Areas for Development */}
@@ -1060,9 +1108,21 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                       <Target className="w-6 h-6 sm:w-8 sm:h-8 text-[#947AFC]" />
                       <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#111827]">Development Areas</h3>
                     </div>
-                    <p className="text-[#374151] text-sm sm:text-base leading-relaxed">
-                      {(timingControl.actualSummaryData?.weaknesses || finalSummary.data?.weaknesses) || 'No specific weaknesses identified.'}
-                    </p>
+                    <div className="space-y-2.5 text-[#374151] text-sm sm:text-base leading-relaxed">
+                      {String((timingControl.actualSummaryData?.weaknesses || finalSummary.data?.weaknesses) || 'No specific weaknesses identified.')
+                        .split('\n')
+                        .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+                        .filter(Boolean)
+                        .map((line, i) => {
+                          const parts = line.split(/\*\*(.*?)\*\*/g);
+                          return (
+                            <p key={i} className="flex items-start gap-2">
+                              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#B45309] shrink-0" />
+                              <span>{parts.map((part, j) => (j % 2 === 1 ? <strong key={j} className="text-[#111827] font-semibold">{part}</strong> : part))}</span>
+                            </p>
+                          );
+                        })}
+                    </div>
                   </div>
 
                   {/* Improvement Focus */}
@@ -1071,9 +1131,21 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
                       <Lightbulb className="w-6 h-6 sm:w-8 sm:h-8 text-[#6D28D9]" />
                       <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#111827]">Focus Areas</h3>
                     </div>
-                    <p className="text-[#374151] text-sm sm:text-base leading-relaxed">
-                      {(timingControl.actualSummaryData?.improvement_focus_areas || finalSummary.data?.improvement_focus_areas) || 'No specific focus areas identified.'}
-                    </p>
+                    <div className="space-y-2.5 text-[#374151] text-sm sm:text-base leading-relaxed">
+                      {String((timingControl.actualSummaryData?.improvement_focus_areas || finalSummary.data?.improvement_focus_areas) || 'No specific focus areas identified.')
+                        .split('\n')
+                        .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+                        .filter(Boolean)
+                        .map((line, i) => {
+                          const parts = line.split(/\*\*(.*?)\*\*/g);
+                          return (
+                            <p key={i} className="flex items-start gap-2">
+                              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#6D28D9] shrink-0" />
+                              <span>{parts.map((part, j) => (j % 2 === 1 ? <strong key={j} className="text-[#111827] font-semibold">{part}</strong> : part))}</span>
+                            </p>
+                          );
+                        })}
+                    </div>
                   </div>
                 </div>
 
@@ -1185,7 +1257,10 @@ const PostInterviewReport: React.FC<PostInterviewReportProps> = ({
             {/* Two action buttons */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
               <Button
-                onClick={handleGoHome}
+                onClick={() => {
+                  handleGoHome();
+                  window.location.assign('/home');
+                }}
                 className="bg-[#6D28D9] hover:bg-[#0A0A0A] text-white text-lg font-semibold px-8 py-4 rounded-2xl shadow-2xl hover:shadow-[0_4px_14px_rgba(220,38,38,0.3)] transition-all duration-300 group border-0"
               >
                 <Home className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />

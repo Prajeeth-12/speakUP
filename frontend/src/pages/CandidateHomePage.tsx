@@ -21,7 +21,7 @@ const CandidateHomePage: React.FC = () => {
     let active = true;
     const loadHistory = async () => {
       try {
-        const items = await getScorecardHistory(10);
+        const items = await getScorecardHistory(50);
         if (active) setHistory(Array.isArray(items) ? items : []);
       } catch (err) {
         console.error('Failed to load interview history:', err);
@@ -118,7 +118,7 @@ const CandidateHomePage: React.FC = () => {
                         {preset.title}
                       </h3>
                     </div>
-                    <p className="text-xs text-[#52525B] truncate mt-0.5">
+                    <p className="text-xs text-[#52525B] line-clamp-2 mt-0.5 leading-snug">
                       {preset.company} · <span className="font-mono text-xs">{preset.duration}m</span> · {preset.summary}
                     </p>
                   </div>
@@ -199,7 +199,7 @@ const CandidateHomePage: React.FC = () => {
                 </div>
               </SpotlightCard>
             ) : (
-              history.map((item) => {
+              history.slice(0, 10).map((item) => {
                 const score = Math.round(item.overall_score ?? 0);
                 const dateStr = item.date
                   ? new Date(item.date).toLocaleDateString('en-US', {

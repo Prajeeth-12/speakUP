@@ -7,6 +7,7 @@ import {
   Sparkles, Target, Compass, ChevronRight, BookOpen, ShieldCheck 
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { API_BASE_URL } from "@/config/api";
 
 export interface QAEvaluationItem {
   question: string;
@@ -81,7 +82,24 @@ const defaultData: EvaluationData = {
   ],
 };
 
-const API = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000';
+const API = API_BASE_URL;
+
+const renderLabeledText = (raw: string) => {
+  const clean = String(raw || '').trim();
+  const colonIdx = clean.indexOf(':');
+  if (colonIdx > 0 && colonIdx <= 60) {
+    const label = clean.slice(0, colonIdx + 1);
+    const rest = clean.slice(colonIdx + 1).trim();
+    if (rest) {
+      return (
+        <>
+          <strong className="font-semibold text-[#0A0A0A]">{label}</strong> {rest}
+        </>
+      );
+    }
+  }
+  return clean;
+};
 
 export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId }) => {
   const { getToken } = useAuth();
@@ -278,12 +296,32 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
               <Sparkles size={16} />
             </div>
             <div>
-              <h2 className="text-xs font-semibold text-[#6D28D9] uppercase tracking-wider mb-1">
+              <h2 className="text-xs font-semibold text-[#6D28D9] uppercase tracking-wider mb-1.5">
                 Executive Synthesis
               </h2>
-              <p className="text-sm text-[#18181B] leading-relaxed font-medium">
-                {activeData.summary}
-              </p>
+              {(() => {
+                const lines = String(activeData.summary || '')
+                  .split(/\n|(?:\s+-\s+)/)
+                  .map((l) => l.replace(/^[-•*]\s*/, '').trim())
+                  .filter(Boolean);
+                if (lines.length <= 1) {
+                  return (
+                    <p className="text-sm text-[#18181B] leading-relaxed font-medium">
+                      {lines[0] || activeData.summary}
+                    </p>
+                  );
+                }
+                return (
+                  <ul className="space-y-1.5">
+                    {lines.map((line, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm text-[#18181B] leading-relaxed">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#6D28D9] mt-2 shrink-0" />
+                        <span>{renderLabeledText(line)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -297,9 +335,9 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
             </div>
             <ul className="space-y-2">
               {activeData.strengths.map((s, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-xs text-gray-700 leading-relaxed font-medium">
+                <li key={idx} className="flex items-start gap-2 text-xs text-gray-700 leading-relaxed">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
-                  <span>{s}</span>
+                  <span>{renderLabeledText(s)}</span>
                 </li>
               ))}
             </ul>
@@ -312,9 +350,9 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
             </div>
             <ul className="space-y-2">
               {activeData.weaknesses.map((w, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-xs text-gray-700 leading-relaxed font-medium">
+                <li key={idx} className="flex items-start gap-2 text-xs text-gray-700 leading-relaxed">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
-                  <span>{w}</span>
+                  <span>{renderLabeledText(w)}</span>
                 </li>
               ))}
             </ul>
@@ -402,6 +440,7 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
         })()}
 
         {/* 30-Day Personalized Roadmap (Scroll-Linked Timeline) */}
+        {activeData.roadmap && activeData.roadmap.length > 0 && (
         <div className="p-6 bg-[#FAFAFA]">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
@@ -435,6 +474,7 @@ export const ScorecardView: React.FC<ScorecardViewProps> = ({ data, sessionId })
             }))}
           />
         </div>
+        )}
       </div>
     </div>
   );
