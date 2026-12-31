@@ -36,7 +36,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
   return (
     <div className="w-full h-[240px]">
       <ResponsiveContainer width="100%" height="100%">
-        <RadarChart data={data} cx="50%" cy="50%" outerRadius="72%">
+        <RadarChart data={data} cx="50%" cy="50%" outerRadius="60%">
           <PolarGrid stroke="#E4E4E7" />
           <PolarAngleAxis
             dataKey="skill"

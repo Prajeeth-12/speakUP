@@ -14,7 +14,6 @@ import {
   FileText,
   Menu,
   X,
-  Search,
 } from 'lucide-react';
 
 interface CandidateLayoutProps {
@@ -160,22 +159,8 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
           })}
         </nav>
 
-        {/* Right: Command Palette Trigger + User Menu */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setCmdOpen(true)}
-            aria-label="Open command palette"
-            className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FAFAFA] hover:bg-[#F4F4F5] border border-[#EBEBEB] hover:border-[#947AFC]/50 text-xs text-[#71717A] transition-colors cursor-pointer"
-          >
-            <Search className="w-3.5 h-3.5 text-[#71717A]" />
-            <span>Quick jump…</span>
-            <kbd className="text-[10px] font-mono bg-white px-1.5 py-0.5 rounded border border-[#EBEBEB] text-[#52525B]">
-              ⌘K
-            </kbd>
-          </button>
-
-          <div className="relative" ref={dropdownRef}>
+        {/* Right: User Menu */}
+        <div className="relative shrink-0" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setUserDropdownOpen(!userDropdownOpen)}
@@ -223,7 +208,6 @@ export const CandidateLayout: React.FC<CandidateLayoutProps> = ({ children }) =>
               </button>
             </div>
           )}
-        </div>
         </div>
       </header>
 
