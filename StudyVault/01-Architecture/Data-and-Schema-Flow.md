@@ -12,7 +12,11 @@ keywords: database, schema, postgresql, sqlite, sqlalchemy, persistence
 
 1. **One codebase that runs seamlessly on a local file or a cloud database**
    * *Plain English*: When developing on a laptop, setting up a full database server slows you down, whereas in production you need a real cloud database. Our app automatically uses a real PostgreSQL database in AWS and falls back to a tiny local file database on your laptop if PostgreSQL isn't reachable.
-   * *Technical*: `backend/database.py` initializes an async SQLAlchemy engine against `DATABASE_URL` (`postgresql+asyncpg://...`) and falls back gracefully to `sqlite+aiosqlite:///project08.db` locally. `backend/database/scorecard_store.py` inspects `db.bind.dialect.name` to run dialect-appropriate SQL (`CAST(... AS uuid/jsonb)` + `NOW()` on PostgreSQL vs. `TEXT` + `CURRENT_TIMESTAMP` on SQLite).
+   * *Technical*: `backend/database.py` and `backend/database/__init__.py` initialize an async SQLAlchemy engine against `DATABASE_URL` (`postgresql+asyncpg://...`) with **`pool_pre_ping=True`, `pool_size=10`, `max_overflow=20`, and `pool_recycle=1800`**, falling back gracefully to `sqlite+aiosqlite:///project08.db` locally. Additive DDL migrations in `_apply_schema()` run inside **PostgreSQL savepoints (`conn.begin_nested()`)** so an existing column never aborts the startup transaction. Native PostgreSQL `JSONB` is enforced via `JSON().with_variant(PG_JSONB, "postgresql")` in `backend/models/core.py`, with a **GIN index (`ix_sessions_metadata_gin`)** on `interview_sessions.metadata`.
+
+3. **Incremental 3NF persistence alongside legacy session snapshots**
+   * *Plain English*: Instead of only stuffing every conversation inside one big JSON blob that gets rewritten on every message, we also save each question, answer, coach note, final report, and study link into its own dedicated relational table — ready for SQL analytics and long-term skill tracking.
+   * *Technical*: `DatabaseManager.persist_turn_normalized()` writes incrementally to `interview_session_questions`, `candidate_answers`, and `turn_feedback` on every turn. `persist_report_normalized()` populates `interview_reports` and `recommended_resources` on completion, while `ResumeRepository` syncs uploads to UUID-keyed `candidate_profiles`. `interview_sessions.started_at` and `ended_at` are now populated in UTC, and `SessionStateStore._mem_turns` enforces TTL eviction (`7200s`) to prevent unbounded RAM growth.
 
 2. **Storing resume claims as individual trackable rows instead of one giant text blob**
    * *Plain English*: If you only save a resume as raw text, you can't track which specific claims the candidate proved or failed across multiple interviews. By breaking each resume into individual claim items with a status badge, the system remembers what you already proved and grills you on the remaining gaps next time.
@@ -58,9 +62,9 @@ keywords: database, schema, postgresql, sqlite, sqlalchemy, persistence
 ```
 
 ## Production Database Isolation (AWS Free Tier)
-- Both LevelUP and SpeakUP share the single Free Tier `db.t4g.micro` RDS instance (`levelup-postgres.cp2mwuoqc5ci.ap-south-1.rds.amazonaws.com:5432`), but are strictly isolated into separate logical databases:
+- Both LevelUP and SpeakUP share the single Free Tier `db.t4g.micro` RDS instance (`levelup-postgres.cp2mwuoqc5ci.ap-south-1.rds.amazonaws.com:5432`), strictly isolated into separate logical databases:
   - `levelup` DB → LevelUP tables
-  - `speakup` DB → SpeakUP tables (`users`, `resume_claims`, `resume_claim_items`, `candidate_scorecards`, `sessions`)
+  - `speakup` DB → **26 SpeakUP tables** (live writes verified across `platform_users`, `candidate_profiles`, `resume_claims`, `resume_claim_items`, `interview_sessions` [`JSONB` + GIN], `interview_session_questions`, `candidate_answers`, `turn_feedback`, `interview_reports`, `recommended_resources`, `candidate_scorecards`)
 
 ## Related Notes
 - [[System-Architecture]]

@@ -18,9 +18,9 @@ keywords: interviewer, orchestrator, probing, topic-budget, anti-repetition, str
    * *Plain English*: A mock interviewer that smiles and says "Great answer!" when you say something wrong will hurt you in a real interview. We tuned the interviewer's instructions so it calmly calls out wrong time complexities or missing edge cases in one short sentence, while saving numeric scores for the final report.
    * *Technical*: `INTERVIEWER_SYSTEM_PROMPT` (`backend/agents/templates/interviewer_templates.py`) explicitly evaluates technical accuracy before replying: factually wrong answers get a concise 1-sentence correction/challenge, vague answers get gap-targeted probing, and accurate answers advance immediately — with strict spoken-voice guardrails (2–3 sentences, no markdown/lists, no mid-call scores).
 
-3. **Zero coaching delay during live turns**
-   * *Plain English*: Earlier, our background coach was secretly grading your answer *before* the interviewer even started thinking of the next question, adding two wasted seconds to every reply. Moving that coach onto a separate background thread makes every turn feel crisp and conversational.
-   * *Technical*: `AgentSessionManager` (`backend/agents/orchestrator.py`) offloads `_generate_coaching_feedback()` to `threading.Thread(..., daemon=True)` across `record_voice_turn()`, `stream_voice_reply()`, and `process_message()`, and pre-warms `_get_coach()` asynchronously during `POST /interview/start` via `asyncio.create_task(asyncio.to_thread(...))`.
+3. **Zero coaching delay & decoupled dual-LLM streaming router**
+   * *Plain English*: Earlier, both the live interviewer and the background coach shared the same single AI provider queue, causing 20–54 second stalls during long interviews. Splitting them onto separate providers with instant failover dropped average turn latency by **15×–20×** down to ~1 second.
+   * *Technical*: `LLMService` (`backend/services/llm_service.py`) routes `get_interviewer_llm()` to **native Gemini SSE streaming** (`gemini-3.1-flash-lite` primary → `gemini-flash-lite-latest` fallback → Groq `openai/gpt-oss-120b` fallback), implementing true token-level `_stream()` with pre-first-token failover. `get_evaluator_llm()` routes async Coach & final scorecard work to Groq `openai/gpt-oss-120b` (`GROQ_API_KEY` → `GROQ_API_KEY_2` → Gemini fallback). `AgentSessionManager` also enforces a **programmatic premature wrap-up guard** stripping early closing phrases whenever `not interviewer.should_end_interview()`, and scales `target_question_count` dynamically with `interview_duration_minutes`. `ThreadSafeSessionRegistry` keeps idle sessions alive for `45` minutes for 30-min interviews.
 
 ## Purpose
 Drives the live interview conversation loop, deterministic difficulty adaptation, topic pacing, claim tracking, and streaming token generation for voice playback.
@@ -77,9 +77,12 @@ record_turn("assistant", ai_text) -> detect response_type ("question" | "closing
 ## Configuration
 | Env Var | Purpose | Default |
 |---|---|---|
-| `COACH_LLM_PROVIDER` | Active LLM provider routing | `groq` |
+| `INTERVIEWER_LLM_PROVIDER` | Primary real-time interviewer provider | `gemini` |
+| `GOOGLE_MODEL_NAME` | Primary low-latency Gemini SSE model | `gemini-3.1-flash-lite` |
+| `GOOGLE_FALLBACK_MODEL` | Secondary Gemini fallback model | `gemini-flash-lite-latest` |
+| `COACH_LLM_PROVIDER` | Background evaluator / scorecard provider | `groq` |
 | `GROQ_BASE_URL` | OpenAI-compatible Groq endpoint | `https://api.groq.com/openai/v1` |
-| `GROQ_MODEL` | Primary interviewer & evaluator model | `openai/gpt-oss-120b` |
+| `GROQ_MODEL` | Primary evaluator & fallback model | `openai/gpt-oss-120b` |
 
 ## Testing
 - Run: Live multi-turn probe verifying Turn 1 warmup, `interview_remaining_seconds` countdown, anti-repetition pivot on dodged answers, and `response_type: "closing"` on wrap-up.

@@ -16,7 +16,7 @@ keywords: auth, jwt, hs256, security, ownership, authorization
 
 2. **Replaced external cloud login with lightweight local JWT authentication**
    * *Plain English*: Relying on a heavy external login provider caused setup friction and vendor lock-in for a single-role app. Moving sign-up, login, and password verification directly into our backend keeps authentication fast, self-contained, and zero-cost on AWS.
-   * *Technical*: Removed AWS Cognito dependencies (`USE_MOCK_AUTH`, Cognito JWKS) in favor of `bcrypt`/`passlib` password hashing + `PyJWT` HS256 tokens (`sub`, `email`, `name`, `role`, `exp`), preserving the stored display name on `/auth/login` and validating WebSocket connections via `?token=<jwt>` in `validate_websocket_token()` (`backend/api/speech_api.py`).
+   * *Technical*: Removed AWS Cognito dependencies in favor of stdlib **`scrypt` password hashing with random 16-byte salt** (`_hash_password()` + constant-time `hmac.compare_digest` in `_verify_password()`) stored in `platform_users.password_hash`, paired with `PyJWT` HS256 tokens (`sub`, `email`, `name`, `role`, `exp`). Wrong passwords return **`HTTP 401 Invalid email or password`**; duplicate registrations with mismatched passwords return `HTTP 409`. Session cleanup (`POST /interview/session/cleanup`) also sends `Authorization: Bearer <token>` on `beforeunload` `keepalive` fetches. WebSocket connections validate via `?token=<jwt>` in `validate_websocket_token()`.
 
 ## Purpose
 Authenticates users, manages centralized `InterviewPreferences` (preferred Deepgram voice), and enforces strict per-owner authorization boundaries across all REST and WebSocket endpoints.

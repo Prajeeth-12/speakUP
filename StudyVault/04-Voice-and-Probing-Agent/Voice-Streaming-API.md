@@ -68,8 +68,16 @@ Browser WS ---> audio_receiver() ---> dg_conn.send(pcm_bytes) ---> Deepgram Nova
 | `DEEPGRAM_API_KEY` | Deepgram Nova-3 STT + Aura-2 TTS API key | Required |
 | `DEEPGRAM_VOICE` | Default neural TTS voice model | `aura-2-asteria-en` |
 
+## Token-Level Streaming & Gemini Live Benchmarks (Dec 31, 2026)
+- **Active Production Pipeline (`Deepgram Nova-3 STT → gemini-3.1-flash-lite SSE _stream() → Deepgram Aura-2 TTS`):**
+  - Cold stream: `ttft = 1,019 ms`, **`first_sentence = 1,152 ms`**, `total = 1,156 ms`
+  - Warm stream: **`ttft = 392 ms`**, **`first_sentence = 566 ms`**, `total = 566 ms`
+  - Live `/health` telemetry (5m + 30m checkup): **`p50_llm_ms = 842 ms`**, **`p95_llm_ms = 1,620 ms`**
+- **Empty-Turn Hang Protection:** When `client_turn_complete` arrives with no speech captured (and no fallback `text`), `speech_api.py` immediately sends `{"type": "turn_ended", "empty_turn": true}` instead of leaving the UI stuck in `AI Thinking`.
+- **Opt-In Experimental Probe (`backend/services/gemini_live_service.py`):** Verified `models/gemini-2.5-flash-native-audio-preview-12-2025` over `BidiGenerateContent` WebSocket (`ok: true`, `setup_ms = 229 ms`, `ttfa_ms = 3,411 ms`, `total_turn_ms = 8,183 ms`, `97` audio chunks / `4.8s` PCM). Retained as opt-in because Deepgram + `gemini-3.1-flash-lite` is **~6× faster on TTFA**.
+
 ## Testing
-- Run: Check `GET /health` (`voice_engine.status == "ready"`) and `GET /api/speech/latency-stats` after completing a live voice session.
+- Run: Check `GET /health` (`voice_engine.status == "ready"`, `latency_telemetry`, `llm_router`) and `GET /api/speech/latency-stats` after completing a live voice session.
 
 ## Related Notes
 - [[00-SpeakUP-MOC]]

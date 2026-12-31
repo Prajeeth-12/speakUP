@@ -14,11 +14,12 @@ keywords: quick-reference, commands, setup, debugging, aws
 |---|---|
 | Run backend locally | `$env:PYTHONPATH="."; backend\venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000` |
 | Run frontend locally | `cd frontend; npm run dev -- --port 5173` |
-| Typecheck + build frontend | `cd frontend; npx tsc --noEmit; npm run build` |
+| Typecheck + build + leak check | `cd frontend; npx tsc --noEmit; npm run build` (runs `scripts/verify-prod-bundle.mjs`) |
+| Python lint (CI parity) | `ruff check backend/` |
 | Python syntax check | `backend\venv\Scripts\python.exe -m py_compile backend/main.py` |
-| Check live prod health | `curl https://speakup.prajeeth.tech/health` |
-| Rebuild backend via CodeBuild | `aws codebuild start-build --profile levelup-new --region ap-south-1 --project-name speakup-backend-build` |
-| Deploy frontend to S3 + CF | `aws s3 sync frontend/dist s3://speakup-frontend-582433957876 --profile levelup-new --delete` + CloudFront invalidation `E3CS50MTTACR5O` |
+| Check live prod health + router | `curl https://speakup.prajeeth.tech/health` |
+| Check GitHub Actions CI/CD | `gh run list --repo Prajeeth-12/speakUP --limit 5` |
+| Trigger full CI/CD deploy | `git push origin main` (auto-runs checks, S3/CF sync, ECR build & EC2 SSM rollout) |
 
 ## Important File Locations
 
@@ -34,8 +35,11 @@ keywords: quick-reference, commands, setup, debugging, aws
 | `backend/agents/agentic_coach.py` | Post-interview `qa_evaluations`, rubric scores, study resources | [[Coach-and-QA-Accuracy]] |
 | `backend/database/scorecard_store.py` | Cross-dialect PostgreSQL + SQLite `candidate_scorecards` store | [[Data-and-Schema-Flow]] |
 | `frontend/src/components/InterviewSession.tsx` | Live mic-only cockpit, right-side `ParticleAgent`, reactive modes | [[Frontend-Architecture]] |
-| `frontend/src/services/api.ts` | REST client + `StreamingSpeechRecognition` + auto `wss://` derivation | [[Frontend-Architecture]] |
-| `Dockerfile.backend` | Hardened Python 3.12 non-root container (`--ws-ping-interval 20`) | [[AWS-Free-Tier-Deployment]] |
+| `backend/services/llm_service.py` | Decoupled dual-LLM router (`gemini-3.1-flash-lite` SSE `_stream()` + Groq failover) | [[Interviewer-and-Orchestrator]] |
+| `backend/services/gemini_live_service.py` | Opt-in `Gemini 2.5 Flash Native Audio Dialog` (`BidiGenerateContent`) probe helper | [[Voice-Streaming-API]] |
+| `frontend/src/config/api.ts` | Single source of truth for same-origin REST/WS URLs (zero localhost fallbacks) | [[Frontend-Architecture]] |
+| `frontend/scripts/verify-prod-bundle.mjs` | Build guardrail failing `npm run build` if any `localhost:<port>` leaks into `dist/` | [[Frontend-Architecture]] |
+| `.github/workflows/deploy.yml` | Full CI/CD for `Prajeeth-12/speakUP` (`backend-checks`, `frontend-checks`, S3/CF, ECR/EC2 SSM) | [[AWS-Free-Tier-Deployment]] |
 
 ## Common Debugging Cheatsheet
 

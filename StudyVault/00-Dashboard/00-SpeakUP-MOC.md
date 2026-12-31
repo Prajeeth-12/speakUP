@@ -9,12 +9,18 @@ keywords: MOC, onboarding, architecture, speakup, voice-interview
 #dashboard #onboarding
 
 > **Live Production URL:** `https://speakup.prajeeth.tech` (AWS Free Tier — `ap-south-1`)  
+> **GitHub Repo & CI/CD:** `https://github.com/Prajeeth-12/speakUP` (GitHub Actions green — S3 + CloudFront + ECR + EC2 SSM)  
 > Every module note below pairs **Plain English first** with **Technical mechanics directly below** so I can explain both the high-level intuition and the exact implementation in interviews.
 
 ## Architecture Overview
 - **Pattern:** Modular Layered Monolith (FastAPI REST + WebSocket Streaming) + React SPA + Async Post-Interview Evaluation
-- **Tech Stack:** Python 3.12, FastAPI, SQLAlchemy (Async), PostgreSQL 16 (RDS) / SQLite (local fallback), Deepgram Nova-3 (STT) + Aura-2 (TTS), Groq OpenAI-compatible LLM (`openai/gpt-oss-120b`), React 18, Vite, Tailwind CSS, WebGL (`ParticleAgent`)
-- **Production Infra:** CloudFront (HTTPS/WSS + OAC) → S3 (`frontend/dist`) + ALB (`3600s` WS idle timeout) → EC2 `t3.micro` (`speakup-backend:8001`) → RDS PostgreSQL (`speakup` DB)
+- **Tech Stack:** Python 3.12, FastAPI, SQLAlchemy (Async), PostgreSQL 16 (RDS `JSONB` + GIN + 3NF tables) / SQLite (local fallback), Deepgram Nova-3 (STT) + Aura-2 (TTS), **Decoupled Dual-LLM Streaming Router** (Google AI Studio `gemini-3.1-flash-lite` SSE primary for real-time turns → `gemini-flash-lite-latest` → Groq `openai/gpt-oss-120b` failover; Groq `openai/gpt-oss-120b` primary for async Coach & scorecards), React 18, Vite, Tailwind CSS, WebGL (`ParticleAgent`)
+- **Production Infra:** CloudFront (HTTPS/WSS + OAC) → S3 (`frontend/dist`) + ALB (`3600s` WS idle timeout) → EC2 `t3.micro` (`speakup-backend:8001`) → RDS PostgreSQL (`speakup` DB, **26 tables**, native `JSONB`)
+- **Verified Live Benchmarks (Dec 31, 2026):**
+  - Token-level streaming (`_stream()` SSE): **`392 ms` warm TTFT / `566 ms` first sentence** (`1,019 ms` / `1,152 ms` cold)
+  - 5-min interview (5 turns): **`1,102 ms` avg** (`0` errors, `premature_close=False`, scorecard saved)
+  - 30-min interview (12 turns): **`1,534 ms` avg** (`p50=842 ms`, `p95=1,620 ms`, `0` errors, `premature_close=False`, scorecard saved)
+  - Gemini 2.5 Flash Native Audio Dialog (`gemini_live_service.py`): opt-in probe verified live (`setup=229 ms`, `ttfa=3,411 ms`, `4.8s` PCM) — kept experimental since Deepgram + `gemini-3.1-flash-lite` is ~6× faster on TTFA.
 - → [[System-Architecture]]
 - → [[Request-and-Voice-Flow]]
 - → [[Data-and-Schema-Flow]]
@@ -23,13 +29,13 @@ keywords: MOC, onboarding, architecture, speakup, voice-interview
 
 | Module | Purpose | Key Entry Point | Note |
 |---|---|---|---|
-| **Auth & Security** | Local HS256 JWT auth, single `user` role, strict per-owner resource isolation | `backend/api/auth_api.py` | [[Auth-and-Ownership]] |
-| **Resume Intelligence** | PDF/DOCX/TXT extraction, skills/projects/claims parsing, cross-session claim sync | `backend/services/resume_intelligence.py` | [[Resume-and-Claim-Engine]] |
-| **Interviewer & Orchestrator** | Probing agent loop, Topic Budget (`35/30/20/15`), Max-2-Retry guard, streaming LLM | `backend/agents/orchestrator.py` | [[Interviewer-and-Orchestrator]] |
-| **Voice Streaming API** | Full-duplex WebSocket PCM stream, Deepgram STT → Sentence-Pipelined TTS, TTFA telemetry | `backend/api/speech_api.py` | [[Voice-Streaming-API]] |
-| **Evaluation & Scorecards** | Async post-interview `CoachAgent`, per-question right/wrong `qa_evaluations`, rubric scoring | `backend/agents/agentic_coach.py` | [[Coach-and-QA-Accuracy]] |
-| **Frontend SPA** | React/Vite UI, WebGL `ParticleAgent`, `AgentChatTranscript`, Chennai company presets | `frontend/src/App.tsx` | [[Frontend-Architecture]] |
-| **DevOps & AWS** | Docker containerization, AWS CodeBuild → ECR, Free Tier EC2 + shared RDS + CloudFront | `Dockerfile.backend` | [[AWS-Free-Tier-Deployment]] |
+| **Auth & Security** | Local HS256 JWT + `scrypt` password hashing, single `user` role, strict per-owner isolation | `backend/api/auth_api.py` | [[Auth-and-Ownership]] |
+| **Resume Intelligence** | PDF/DOCX/TXT extraction, skills/projects/claims parsing, `candidate_profiles` + claim sync | `backend/services/resume_intelligence.py` | [[Resume-and-Claim-Engine]] |
+| **Interviewer & Orchestrator** | Probing agent loop, Topic Budget (`35/30/20/15`), Max-2-Retry + **premature wrap-up guard**, dual-LLM router | `backend/agents/orchestrator.py` | [[Interviewer-and-Orchestrator]] |
+| **Voice Streaming API** | Full-duplex WS PCM stream, Deepgram STT → SSE-streamed LLM → TTS, `Type` fallback + empty-turn guard | `backend/api/speech_api.py` | [[Voice-Streaming-API]] |
+| **Evaluation & Scorecards** | Async `CoachAgent` with compact JSON retry + deterministic fallback, `qa_evaluations`, rubric scoring | `backend/agents/agentic_coach.py` | [[Coach-and-QA-Accuracy]] |
+| **Frontend SPA** | React/Vite UI, centralized `config/api.ts`, `verify-prod-bundle.mjs`, `ParticleAgent`, `Type` toggle | `frontend/src/App.tsx` | [[Frontend-Architecture]] |
+| **DevOps & AWS** | Automated GitHub Actions CI/CD (`Prajeeth-12/speakUP`) → S3/CloudFront + ECR/EC2 SSM rollout | `.github/workflows/deploy.yml` | [[AWS-Free-Tier-Deployment]] |
 | **Practice & Defense** | 20 active-recall trace, config, debugging & FAANG system design exercises | `StudyVault/08-Exercises` | [[FAANG-Defense-and-Onboarding-Exercises]] |
 
 ## API Surface

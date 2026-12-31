@@ -53,9 +53,17 @@ Internet (0.0.0.0/0)
 | `infra/ecs-task-definition.json` | Ready-to-use ECS Fargate template if scaling beyond 1 EC2 later |
 | `scripts/deploy-aws.ps1` | Automated PowerShell deploy helper |
 
-## Redeploying Updates (Quick Steps)
-- **Frontend change:** `cd frontend; $env:VITE_API_BASE_URL=""; npm run build` → `aws s3 sync dist s3://speakup-frontend-582433957876 --profile levelup-new --delete` → `aws cloudfront create-invalidation --profile levelup-new --distribution-id E3CS50MTTACR5O --paths "/*"`
-- **Backend change:** Zip `Dockerfile.backend` + `backend/` with POSIX paths → upload to `s3://speakup-codebuild-582433957876/speakup-src.zip` → trigger `speakup-backend-build` → via AWS SSM on `i-02e3f969dd266bfaa`, `docker pull` + restart `speakup-backend` on `:8001`.
+## Automated CI/CD Pipeline (`Prajeeth-12/speakUP`)
+- **Repository:** `https://github.com/Prajeeth-12/speakUP` (renamed from `project-08`, GitHub Actions secrets `AWS_ACCESS_KEY_ID` & `AWS_SECRET_ACCESS_KEY` configured).
+- **Workflow:** `.github/workflows/deploy.yml` (verified green on run `#52982399737`, `4m25s`):
+  1. `frontend-checks` — `npm ci`, `tsc --noEmit`, `npm run build` (runs `verify-prod-bundle.mjs` zero-localhost guardrail)
+  2. `backend-checks` — `ruff check backend/` + `pytest` smoke suite (`USE_MOCK_AUTH=true USE_MOCK_DB=true`)
+  3. `deploy-frontend` — builds same-origin SPA (`VITE_API_BASE_URL=""`), syncs to `s3://speakup-frontend-582433957876`, invalidates CloudFront `E3CS50MTTACR5O`
+  4. `deploy-backend` — builds `Dockerfile.backend`, pushes `582433957876.dkr.ecr.ap-south-1.amazonaws.com/speakup-backend:latest` (+ commit SHA), and rolls `speakup-backend` on EC2 `i-02e3f969dd266bfaa` via SSM (preserving both container env vars and `/app/backend/.env`, then verifying `/health`)
+
+## Redeploying Updates (Automatic)
+- Push or merge to `main` on **`Prajeeth-12/speakUP`** — GitHub Actions automatically tests, builds, deploys both frontend and backend, and verifies `/health`.
+- Manual fallback script remains available in `scripts/deploy-aws.ps1` (supports `-AwsProfile levelup-new` and same-origin builds).
 
 ## Related Notes
 - [[00-SpeakUP-MOC]]
