@@ -19,7 +19,7 @@ def test_single_role_normalization_ignores_email_escalation():
 async def test_session_ownership_isolation_idor_blocked(monkeypatch):
     from backend.main import app
 
-    monkeypatch.setattr(auth_api, "USE_MOCK_AUTH", True)
+    monkeypatch.setenv("USE_MOCK_AUTH", "true")
 
     with TestClient(app) as client:
         reg_a = client.post("/auth/register", json={"email": "usera@example.com", "password": "Password123", "name": "User A", "role": "admin"})
