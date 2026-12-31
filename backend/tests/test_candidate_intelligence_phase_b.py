@@ -165,8 +165,8 @@ def test_deterministic_adaptive_directive_and_prompt_preservation():
     interviewer.apply_depth_signal(sig, transcript_text=moderate, turn_id=2)
 
     prompt = interviewer.get_system_prompt()
-    assert "Briefly acknowledge what the candidate just said" in INTERVIEWER_SYSTEM_PROMPT
-    assert "Briefly acknowledge what the candidate just said" in prompt
+    assert "Evaluate the technical accuracy of what the candidate just said" in INTERVIEWER_SYSTEM_PROMPT
+    assert "Evaluate the technical accuracy of what the candidate just said" in prompt
     assert "Adaptive directive (MUST follow):" in prompt
     assert "Redis TTL invalidation" in prompt
 
