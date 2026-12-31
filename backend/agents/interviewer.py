@@ -270,6 +270,12 @@ TIME AWARENESS:
             retry_guard = (
                 "\n- Retry budget: You have 1 retry remaining on the current question. If the candidate still sidesteps, move on next turn."
             )
+        closing_guard = (
+            "\n- CLOSING RULE: The interview is NOT over yet. Do NOT say 'Thank you for your time', "
+            "'That covers what I wanted to discuss', or conclude the interview. Ask the next substantive question."
+            if not self.should_end_interview()
+            else "\n- CLOSING RULE: Time/question budget is complete. Deliver a brief, natural closing statement."
+        )
         state_context = f"""
 CURRENT INTERVIEW STATE:
 - Questions asked so far: {self.state.asked_question_count}
@@ -277,7 +283,7 @@ CURRENT INTERVIEW STATE:
 - Rubric pillar coverage (target 35% Resume / 30% DSA / 20% LLD / 15% Behavioral): {pillar_summary}
 - Recommended next pillar: {next_pillar}
 - Interview phase: {self.state.phase.value}
-- Difficulty level: {self.difficulty_level}{directive_line}{retry_guard}
+- Difficulty level: {self.difficulty_level}{directive_line}{retry_guard}{closing_guard}
 {memory_block}
 """
 

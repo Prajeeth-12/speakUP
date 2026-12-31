@@ -1,11 +1,14 @@
 """Repository for normalized ResumeClaim and ResumeClaimItem records."""
 
+import hashlib
 import json
+import uuid
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.models.core import ResumeClaimItem
+from backend.models.core import CandidateProfile, ResumeClaimItem
 from backend.models.resume_claim import ResumeClaim
 
 
@@ -42,6 +45,35 @@ class ResumeRepository:
                     verification_status=item.get("verification_status", "untested"),
                 )
             )
+
+        # Also sync into normalized UUID-keyed candidate_profiles table
+        try:
+            uid = uuid.UUID(str(user_id))
+            rhash = hashlib.sha256(f"{user_id}:{raw_text}".encode("utf-8")).hexdigest()
+            existing_profile = (await self.db.execute(
+                select(CandidateProfile).where(CandidateProfile.resume_hash == rhash)
+            )).scalar_one_or_none()
+            if existing_profile:
+                existing_profile.skills = skills
+                existing_profile.claims = claims
+                existing_profile.sections = {"projects": projects}
+                existing_profile.parsed_at = datetime.utcnow()
+            else:
+                self.db.add(
+                    CandidateProfile(
+                        id=uuid.uuid4(),
+                        user_id=uid,
+                        resume_hash=rhash,
+                        raw_text=raw_text,
+                        skills=skills,
+                        claims=claims,
+                        sections={"projects": projects},
+                        parsed_at=datetime.utcnow(),
+                    )
+                )
+        except Exception:
+            pass
+
         await self.db.flush()
         return record
 

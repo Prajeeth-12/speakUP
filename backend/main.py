@@ -293,6 +293,20 @@ async def health_check():
         except Exception:
             llm_status = "unavailable"
 
+        # Latency percentiles & cache diagnostics
+        latency_stats = {}
+        try:
+            from backend.api.speech_api import get_latency_percentiles
+            latency_stats = get_latency_percentiles()
+        except Exception:
+            pass
+        cache_stats = {}
+        try:
+            from backend.infrastructure.cache.session_store import get_session_store
+            cache_stats = get_session_store().get_stats()
+        except Exception:
+            pass
+
         health_status = {
             "status": "healthy",
             "timestamp": datetime.utcnow().isoformat(),
@@ -300,6 +314,14 @@ async def health_check():
             "active_sessions": active_sessions,
             "memory_stats": memory_stats,
             "voice_engine": nova_status,
+            "latency_telemetry": latency_stats,
+            "session_cache": cache_stats,
+            "llm_router": {
+                "interviewer_provider": os.getenv("INTERVIEWER_LLM_PROVIDER", "gemini"),
+                "interviewer_model": os.getenv("GOOGLE_MODEL_NAME", "gemini-flash-lite-latest"),
+                "coach_provider": os.getenv("COACH_LLM_PROVIDER", "groq"),
+                "coach_model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+            },
             "services": {
                 "database": db_status,
                 "database_driver": db_driver,

@@ -859,12 +859,21 @@ def create_speech_api(app):
                             msg_type = parsed.get("type")
                             logger.info(f"📨 Text msg from browser: {msg_type}")
                             if msg_type == "client_turn_complete":
-                                # Tab pressed — flush any pending transcript to LLM
-                                if pending_transcript[0]:
+                                # Tab/button pressed — flush pending transcript (or explicit text fallback) to LLM
+                                fallback_text = str(parsed.get("text") or "").strip()
+                                to_send = pending_transcript[0].strip() if pending_transcript[0] else fallback_text
+                                pending_transcript[0] = ""
+                                if to_send:
                                     loop.call_soon_threadsafe(
-                                        transcript_queue.put_nowait, pending_transcript[0]
+                                        transcript_queue.put_nowait, to_send
                                     )
-                                    pending_transcript[0] = ""
+                                else:
+                                    # Never leave frontend stuck in "AI Thinking" when no speech was captured
+                                    await outgoing.put(json.dumps({
+                                        "type": "turn_ended",
+                                        "text": "",
+                                        "empty_turn": True,
+                                    }))
                             elif msg_type == "KeepAlive":
                                 # Forward keepalive to Deepgram only while socket is still open
                                 if dg_alive[0]:

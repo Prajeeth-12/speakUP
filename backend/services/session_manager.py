@@ -42,7 +42,7 @@ class ThreadSafeSessionRegistry:
         self._cleanup_task: asyncio.Task | None = None
         logger.info("ThreadSafeSessionRegistry initialized")
 
-    async def start_cleanup_task(self, cleanup_interval_minutes: int = 5, max_idle_minutes: int = 15) -> None:
+    async def start_cleanup_task(self, cleanup_interval_minutes: int = 5, max_idle_minutes: int = 45) -> None:
         """
         Start background task to cleanup inactive sessions.
         

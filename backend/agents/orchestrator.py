@@ -259,7 +259,7 @@ class AgentSessionManager:
             from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
             from backend.services.interview import build_bounded_context
 
-            llm = self.llm_service.get_llm()
+            llm = self.llm_service.get_interviewer_llm()
             system_prompt = self._get_interviewer().get_system_prompt()
             summary, recent_history = build_bounded_context(self.conversation_history, recent_limit=6)
             if summary:
@@ -309,8 +309,33 @@ class AgentSessionManager:
             self.logger.error(f"Text-path LLM call failed: {e}")
             ai_text = "I appreciate your response. Could you tell me more about your experience?"
 
-        interviewer.record_turn("assistant", ai_text)
+        # Programmatic premature wrap-up guard: never conclude before should_end_interview()
+        import re as _re
         ai_low = ai_text.lower()
+        has_closing_phrase = (
+            "that covers what i wanted to discuss" in ai_low
+            or "thank you for your time" in ai_low
+            or "this concludes the interview" in ai_low
+        )
+        if has_closing_phrase and not interviewer.should_end_interview():
+            cleaned = _re.sub(
+                r"(that covers what i wanted to discuss[^.!?]*[.!?]?|thank you for your time[^.!?]*[.!?]?|this concludes the interview[^.!?]*[.!?]?)",
+                "",
+                ai_text,
+                flags=_re.IGNORECASE,
+            ).strip()
+            next_pillar = interviewer.next_recommended_pillar()
+            follow_up_map = {
+                "dsa": "Let's move to algorithms and data structures: how would you design an efficient rate limiter or LRU cache under high concurrency, and what are its time and space complexities?",
+                "lld": "Let's switch to low-level system design: how would you structure the core classes, interfaces, and concurrency controls for a fault-tolerant job scheduler?",
+                "behavioral": "Let's shift to a behavioral scenario: tell me about a high-stakes production incident you owned end-to-end, what trade-offs you made under pressure, and what changed afterward.",
+                "resume": "Let's dig deeper into your architecture: what was the hardest scaling bottleneck or failure mode you hit in production, and how did you diagnose and fix it?",
+            }
+            continuation = follow_up_map.get(next_pillar, follow_up_map["resume"])
+            ai_text = f"{cleaned} {continuation}".strip() if cleaned else continuation
+            ai_low = ai_text.lower()
+
+        interviewer.record_turn("assistant", ai_text)
         is_closing = (
             interviewer.should_end_interview()
             or "that covers what i wanted to discuss" in ai_low
@@ -366,7 +391,7 @@ class AgentSessionManager:
         # Offload per-turn coach evaluation so it never adds 1.5-2s to live voice latency
         threading.Thread(target=self._generate_coaching_feedback, args=(user_msg,), daemon=True).start()
 
-        llm = self.llm_service.get_llm()
+        llm = self.llm_service.get_interviewer_llm()
         system_prompt = interviewer.get_system_prompt()
         summary, recent_history = build_bounded_context(self.conversation_history, recent_limit=6)
         if summary:
@@ -475,10 +500,21 @@ class AgentSessionManager:
                 filtered_history.append(filtered_message)
         return filtered_history
 
+    @staticmethod
+    def _truncate_word_boundary(text: str, limit: int = 400) -> str:
+        s = (text or "").strip()
+        if len(s) <= limit:
+            return s
+        cut = s[:limit]
+        last_space = cut.rfind(" ")
+        if last_space > int(limit * 0.6):
+            cut = cut[:last_space]
+        return cut.rstrip(" ,;:-") + "…"
+
     def _log_coach_feedback(self, question: str, answer: str, feedback: str) -> None:
         self.per_turn_coaching_feedback_log.append({
-            "question": question[:200],
-            "answer": answer[:200],
+            "question": self._truncate_word_boundary(question, 400),
+            "answer": self._truncate_word_boundary(answer, 400),
             "feedback": feedback
         })
 

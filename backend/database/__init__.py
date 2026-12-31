@@ -18,7 +18,7 @@ DB_DRIVER = "postgresql" if _is_postgres else "sqlite"  # exposed for health che
 _engine = create_async_engine(
     _db_url, echo=False, future=True,
     pool_pre_ping=True,
-    **({"pool_size": 5, "max_overflow": 10} if _is_postgres else {}),
+    **({"pool_size": 10, "max_overflow": 20, "pool_recycle": 1800} if _is_postgres else {}),
 )
 _AsyncSessionLocal = async_sessionmaker(
     bind=_engine, class_=AsyncSession,
@@ -103,13 +103,14 @@ async def _apply_schema(conn) -> None:
     await conn.execute(text(
         "CREATE INDEX IF NOT EXISTS ix_scorecard_user ON candidate_scorecards(user_id)"
     ))
-    # Safe additive column migrations for existing dev databases
+    # Safe additive column migrations for existing databases (use savepoints so PostgreSQL never aborts the transaction)
     for ddl in (
         "ALTER TABLE placement_drives ADD COLUMN topic_focus TEXT DEFAULT ''",
         "ALTER TABLE placement_drives ADD COLUMN question_count INTEGER DEFAULT 5",
         "ALTER TABLE placement_drives ADD COLUMN rubric_template_id VARCHAR(36)",
         "ALTER TABLE platform_users ADD COLUMN org_id VARCHAR(36)",
         "ALTER TABLE platform_users ADD COLUMN preferences TEXT DEFAULT '{}'",
+        "ALTER TABLE platform_users ADD COLUMN password_hash VARCHAR(255)",
         "ALTER TABLE interview_sessions ADD COLUMN org_id VARCHAR(36)",
         "ALTER TABLE interview_sessions ADD COLUMN allocation_id VARCHAR(36)",
         "ALTER TABLE rubric_evaluations ADD COLUMN rubric_template_id VARCHAR(36)",
@@ -117,7 +118,10 @@ async def _apply_schema(conn) -> None:
         "ALTER TABLE rubric_evaluations ADD COLUMN claim_audit TEXT DEFAULT '[]'",
     ):
         try:
-            await conn.execute(text(ddl))
+            async with conn.begin_nested():
+                await conn.execute(text(ddl))
+        except Exception:
+            pass
         except Exception:
             pass  # Column already exists
 

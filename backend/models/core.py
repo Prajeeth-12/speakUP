@@ -11,7 +11,10 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import JSON as JSONB  # JSONB in PostgreSQL, JSON in SQLite (local dev)
+from sqlalchemy import JSON
+from sqlalchemy.dialects.postgresql import JSONB as PG_JSONB
+
+JSONB = JSON().with_variant(PG_JSONB, "postgresql")  # Native JSONB in PostgreSQL, JSON in SQLite
 from sqlalchemy import (
     Boolean,
     DateTime,
@@ -105,6 +108,7 @@ class PlatformUser(Base):
     auth_provider: Mapped[str] = mapped_column(String(50), default="local")
     auth_provider_id: Mapped[str | None] = mapped_column(String(255), index=True)
     role: Mapped[str] = mapped_column(String(50), default="user")
+    password_hash: Mapped[str | None] = mapped_column(String(255))
     preferences: Mapped[dict | None] = mapped_column(JSONB)
     data_consent_given: Mapped[bool] = mapped_column(Boolean, default=False)
     consent_given_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

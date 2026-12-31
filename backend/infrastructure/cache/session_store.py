@@ -18,7 +18,7 @@ class SessionStateStore:
     def __init__(self, ttl_seconds: int = 7200) -> None:
         self.ttl_seconds = ttl_seconds
         self._redis = None
-        self._mem_turns: dict[str, list[dict[str, Any]]] = {}
+        self._mem_turns: dict[str, tuple[float, list[dict[str, Any]]]] = {}
         self._mem_state: dict[str, tuple[float, dict[str, Any]]] = {}
         self._mem_cache: dict[str, tuple[float, Any]] = {}
 
@@ -44,11 +44,16 @@ class SessionStateStore:
             except Exception as exc:
                 logger.debug(f"Redis save_turn fallback: {exc}")
 
-        turns = self._mem_turns.setdefault(session_id, [])
+        now = time.time()
+        # Evict expired in-memory turn lists to prevent unbounded RAM growth
+        for sid in [k for k, (exp, _) in self._mem_turns.items() if now > exp]:
+            self._mem_turns.pop(sid, None)
+        _, turns = self._mem_turns.get(session_id, (now + self.ttl_seconds, []))
         idx = turn.get("turn_index")
         if not any(t.get("turn_index") == idx for t in turns):
             turns.append(turn)
             turns.sort(key=lambda t: int(t.get("turn_index", 0)))
+        self._mem_turns[session_id] = (now + self.ttl_seconds, turns)
 
     async def get_turns_since(self, session_id: str, last_turn_index: int) -> list[dict[str, Any]]:
         if not session_id:
@@ -62,7 +67,13 @@ class SessionStateStore:
             except Exception as exc:
                 logger.debug(f"Redis get_turns_since fallback: {exc}")
 
-        turns = self._mem_turns.get(session_id, [])
+        entry = self._mem_turns.get(session_id)
+        if not entry:
+            return []
+        expires_at, turns = entry
+        if time.time() > expires_at:
+            self._mem_turns.pop(session_id, None)
+            return []
         return [t for t in turns if int(t.get("turn_index", -1)) > last_turn_index]
 
     async def save_state(self, session_id: str, state: dict[str, Any]) -> None:
@@ -130,6 +141,14 @@ class SessionStateStore:
                 pass
         for k in [k for k in self._mem_cache if k.startswith(prefix)]:
             self._mem_cache.pop(k, None)
+
+
+    def get_stats(self) -> dict[str, Any]:
+        return {
+            "backend": "redis" if self._redis is not None else "memory",
+            "active_sessions": len(self._mem_turns),
+            "ttl_seconds": self.ttl_seconds,
+        }
 
 
 _store: SessionStateStore | None = None

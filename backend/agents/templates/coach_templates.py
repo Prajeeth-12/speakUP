@@ -99,16 +99,16 @@ Your goal is to provide holistic feedback, identify patterns, and suggest action
 Return your feedback as a JSON object with the following keys: "overall_score", "dimension_scores", "qa_evaluations", "patterns_tendencies", "strengths", "weaknesses", "improvement_focus_areas", "resource_search_topics".
 - "overall_score": integer from 0 to 100 based strictly on technical depth, accuracy, communication, and resume veracity shown in the transcript (0-59 Needs Improvement, 60-74 Developing, 75-84 Ready, 85-100 Strong Ready).
 - "dimension_scores": object with numeric scores from 0.0 to 10.0 for "correctness", "complexity", "systemDesign", "communication", and "veracity".
-- "qa_evaluations": list of objects evaluating EVERY substantive question asked during the interview (DSA, Core CS, System Design, Behavioral, and Resume — not just resume claims). Each item MUST have:
+- "qa_evaluations": list of at most 8 objects covering the most substantive questions asked during the interview (DSA, Core CS, System Design, Behavioral, and Resume). Keep each field concise (<= 20 words for question/user_answer, 1 concise sentence for explanation) so the entire JSON fits comfortably under 3500 characters. Each item MUST have:
   - "question": concise summary of the question asked
   - "user_answer": concise summary of what the candidate actually said
   - "category": one of "DSA", "System Design", "Core CS", "Behavioral", "Resume"
   - "verdict": one of "correct", "partially_correct", "incorrect", "skipped"
   - "score": integer 0 to 10
-  - "explanation": 1-2 concrete sentences stating whether the answer was technically right or wrong, correcting any factual/complexity mistakes, and giving the expected key point.
-- "resource_search_topics": list of strings.
+  - "explanation": 1 concrete sentence stating technical accuracy and key missing point.
+- "resource_search_topics": list of 2-3 short strings.
 
-CRITICAL FORMATTING RULE: For patterns_tendencies, strengths, weaknesses, and improvement_focus_areas, format each as a markdown bullet list. Each point should be on its own line starting with "- **Bold Title:** Description". Do NOT write paragraphs. Use 3-5 clear bullet points per section.
+CRITICAL FORMATTING RULE: For patterns_tendencies, strengths, weaknesses, and improvement_focus_areas, format each as a concise markdown bullet list of EXACTLY 3 bullet points (1 short sentence each). Each point starts with "- **Bold Title:** Description". Do NOT write long paragraphs. Return ONLY valid, complete JSON with no trailing text.
 
 Make sure the JSON is well-formed.
 Example:

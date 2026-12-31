@@ -11,8 +11,11 @@ Endpoint contract:
   POST /auth/logout
   DELETE /auth/me/data   (GDPR/DPDPA right to deletion)
 """
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import time
 import uuid
 from datetime import datetime
@@ -215,41 +218,81 @@ def _stable_mock_id(email: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, email.lower().strip()))
 
 
-async def _get_platform_user_name(user_id: str) -> str | None:
-    """Look up an existing user's stored display name from platform_users."""
+def _hash_password(password: str) -> str:
+    """Hash a password with scrypt and a random 16-byte salt."""
+    salt = secrets.token_hex(16)
+    dk = hashlib.scrypt(password.encode("utf-8"), salt=salt.encode("utf-8"), n=16384, r=8, p=1)
+    return f"scrypt${salt}${dk.hex()}"
+
+
+def _verify_password(password: str, stored_hash: str) -> bool:
+    """Verify a password against a stored scrypt hash in constant time."""
+    try:
+        parts = stored_hash.split("$")
+        if len(parts) != 3 or parts[0] != "scrypt":
+            return False
+        _, salt, expected_hex = parts
+        dk = hashlib.scrypt(password.encode("utf-8"), salt=salt.encode("utf-8"), n=16384, r=8, p=1)
+        return hmac.compare_digest(dk.hex(), expected_hex)
+    except Exception:
+        return False
+
+
+async def _get_platform_user_auth(user_id: str) -> tuple[str | None, str | None]:
+    """Look up an existing user's stored display name and password_hash from platform_users."""
     try:
         from sqlalchemy import text
 
         from backend.database import AsyncSessionLocal
         async with AsyncSessionLocal() as db:
             res = await db.execute(
-                text("SELECT name FROM platform_users WHERE id = :id"),
+                text("SELECT name, password_hash FROM platform_users WHERE id = :id"),
                 {"id": user_id},
             )
             row = res.first()
-            if row and row[0] and str(row[0]).strip():
-                return str(row[0]).strip()
+            if row:
+                name = str(row[0]).strip() if row[0] and str(row[0]).strip() else None
+                pw_hash = str(row[1]).strip() if row[1] and str(row[1]).strip() else None
+                return name, pw_hash
     except Exception as e:
-        logger.debug(f"platform_users name lookup failed: {type(e).__name__}: {e}")
-    return None
+        logger.debug(f"platform_users auth lookup failed: {type(e).__name__}: {e}")
+    return None, None
 
 
-async def _ensure_platform_user(user_id: str, email: str, name: str, role: str, auth_provider: str = "local"):
+async def _ensure_platform_user(
+    user_id: str,
+    email: str,
+    name: str,
+    role: str,
+    auth_provider: str = "local",
+    password_hash: str | None = None,
+):
     """Upsert a platform_users row normalized to role='user'."""
     try:
         from sqlalchemy import text
 
         from backend.database import AsyncSessionLocal
         async with AsyncSessionLocal() as db:
-            await db.execute(
-                text(
-                    "INSERT INTO platform_users (id, email, name, role, auth_provider, data_consent_given, created_at, updated_at) "
-                    "VALUES (:id, :email, :name, 'user', :provider, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) "
-                    "ON CONFLICT (id) DO UPDATE SET "
-                    "  name = :name, email = :email, role = 'user', updated_at = CURRENT_TIMESTAMP"
-                ),
-                {"id": user_id, "email": email, "name": name, "provider": auth_provider},
-            )
+            if password_hash is not None:
+                await db.execute(
+                    text(
+                        "INSERT INTO platform_users (id, email, name, role, auth_provider, password_hash, data_consent_given, created_at, updated_at) "
+                        "VALUES (:id, :email, :name, 'user', :provider, :pw_hash, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) "
+                        "ON CONFLICT (id) DO UPDATE SET "
+                        "  name = :name, email = :email, role = 'user', password_hash = :pw_hash, updated_at = CURRENT_TIMESTAMP"
+                    ),
+                    {"id": user_id, "email": email, "name": name, "provider": auth_provider, "pw_hash": password_hash},
+                )
+            else:
+                await db.execute(
+                    text(
+                        "INSERT INTO platform_users (id, email, name, role, auth_provider, data_consent_given, created_at, updated_at) "
+                        "VALUES (:id, :email, :name, 'user', :provider, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) "
+                        "ON CONFLICT (id) DO UPDATE SET "
+                        "  name = :name, email = :email, role = 'user', updated_at = CURRENT_TIMESTAMP"
+                    ),
+                    {"id": user_id, "email": email, "name": name, "provider": auth_provider},
+                )
             await db.commit()
     except Exception as e:
         logger.error(f"platform_users upsert failed: {type(e).__name__}: {e}")
@@ -287,18 +330,33 @@ def create_auth_api(app):
     @router.post("/register", response_model=AuthTokenResponse)
     async def register(body: RegisterRequest):
         email = body.email.strip().lower()
+        if not body.password or len(body.password) < 6:
+            raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
         uid = _stable_mock_id(email)
-        display_name = (body.name or "").strip() or email.split("@")[0]
-        await _ensure_platform_user(uid, email, display_name, ROLE_USER, auth_provider="local")
+        existing_name, existing_hash = await _get_platform_user_auth(uid)
+        if existing_hash and not _verify_password(body.password, existing_hash):
+            raise HTTPException(status_code=409, detail="An account with this email already exists")
+        display_name = (body.name or "").strip() or existing_name or email.split("@")[0]
+        pw_hash = existing_hash or _hash_password(body.password)
+        await _ensure_platform_user(uid, email, display_name, ROLE_USER, auth_provider="local", password_hash=pw_hash)
         return _issue_tokens(uid, email, display_name, ROLE_USER)
 
     @router.post("/login", response_model=AuthTokenResponse)
     async def login(body: LoginRequest):
         email = body.email.strip().lower()
+        if not body.password:
+            raise HTTPException(status_code=401, detail="Invalid email or password")
         uid = _stable_mock_id(email)
-        stored_name = await _get_platform_user_name(uid)
+        stored_name, stored_hash = await _get_platform_user_auth(uid)
+        if stored_hash:
+            if not _verify_password(body.password, stored_hash):
+                raise HTTPException(status_code=401, detail="Invalid email or password")
+            display_name = stored_name or email.split("@")[0]
+            return _issue_tokens(uid, email, display_name, ROLE_USER)
+        # Legacy account created before password_hash existed: backfill hash on first verified login
         display_name = stored_name or email.split("@")[0]
-        await _ensure_platform_user(uid, email, display_name, ROLE_USER, auth_provider="local")
+        pw_hash = _hash_password(body.password)
+        await _ensure_platform_user(uid, email, display_name, ROLE_USER, auth_provider="local", password_hash=pw_hash)
         return _issue_tokens(uid, email, display_name, ROLE_USER)
 
     @router.post("/refresh", response_model=AuthTokenResponse)

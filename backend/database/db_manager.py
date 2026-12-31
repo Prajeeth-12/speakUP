@@ -133,6 +133,7 @@ class DatabaseManager:
                 id=uuid.UUID(session_id),
                 user_id=resolved_uid,
                 status="active",
+                started_at=datetime.utcnow(),
                 metadata_={"session_config": initial_config or {},
                            "conversation_history": [],
                            "per_turn_feedback_log": [],
@@ -179,10 +180,124 @@ class DatabaseManager:
                 if key in state_data:
                     meta[key] = state_data[key]
             row.metadata_ = meta
-            row.status = state_data.get("status", row.status)
-            row.updated_at = datetime.utcnow()
+            new_status = state_data.get("status", row.status)
+            row.status = new_status
+            now = datetime.utcnow()
+            if row.started_at is None:
+                row.started_at = now
+            if new_status in ("completed", "cancelled", "failed") and row.ended_at is None:
+                row.ended_at = now
+            row.updated_at = now
             await s.commit()
         return True
+
+    async def persist_turn_normalized(
+        self,
+        session_id: str,
+        sequence_number: int,
+        question_text: str,
+        answer_text: str,
+        feedback_text: str | None = None,
+    ) -> bool:
+        """Incrementally persist a Q&A turn into normalized 3NF tables (non-blocking analytics)."""
+        if not _is_valid_uuid(session_id):
+            return False
+        try:
+            from backend.models.core import CandidateAnswer, InterviewQuestion, TurnFeedback
+            sid = uuid.UUID(session_id)
+            now = datetime.utcnow()
+            async with _get_session() as s:
+                q = InterviewQuestion(
+                    id=uuid.uuid4(),
+                    session_id=sid,
+                    sequence_number=sequence_number,
+                    question_text=(question_text or "")[:4000],
+                    question_type="main" if sequence_number == 1 else "followup",
+                    asked_at=now,
+                )
+                s.add(q)
+                await s.flush()
+                ans = CandidateAnswer(
+                    id=uuid.uuid4(),
+                    question_id=q.id,
+                    session_id=sid,
+                    answer_text=(answer_text or "")[:8000],
+                    transcript_status="complete",
+                    started_at=now,
+                    completed_at=now,
+                )
+                s.add(ans)
+                if feedback_text:
+                    await s.flush()
+                    s.add(TurnFeedback(
+                        id=uuid.uuid4(),
+                        session_id=sid,
+                        answer_id=ans.id,
+                        feedback_type="coaching",
+                        feedback_text=feedback_text[:4000],
+                    ))
+                await s.commit()
+            return True
+        except Exception as exc:
+            logger.debug(f"Normalized turn persist skipped: {type(exc).__name__}: {exc}")
+            return False
+
+    async def persist_report_normalized(self, session_id: str, summary: dict[str, Any]) -> bool:
+        """Persist final summary into normalized interview_reports & recommended_resources tables."""
+        if not _is_valid_uuid(session_id) or not isinstance(summary, dict) or "error" in summary:
+            return False
+        try:
+            from backend.models.core import InterviewReport, RecommendedResource
+            sid = uuid.UUID(session_id)
+            now = datetime.utcnow()
+            async with _get_session() as s:
+                existing = (await s.execute(
+                    select(InterviewReport).where(InterviewReport.session_id == sid)
+                )).scalar_one_or_none()
+                if existing:
+                    existing.overall_score = float(summary.get("overall_score") or 0.0)
+                    existing.performance_summary = str(summary.get("patterns_tendencies") or "")
+                    existing.strengths = str(summary.get("strengths") or "")
+                    existing.weaknesses = str(summary.get("weaknesses") or "")
+                    existing.recommendations = str(summary.get("improvement_focus_areas") or "")
+                    existing.dimension_scores = summary.get("dimension_scores") or {}
+                    existing.report_status = "completed"
+                    existing.generated_at = now
+                else:
+                    s.add(InterviewReport(
+                        id=uuid.uuid4(),
+                        session_id=sid,
+                        overall_score=float(summary.get("overall_score") or 0.0),
+                        performance_summary=str(summary.get("patterns_tendencies") or ""),
+                        strengths=str(summary.get("strengths") or ""),
+                        weaknesses=str(summary.get("weaknesses") or ""),
+                        recommendations=str(summary.get("improvement_focus_areas") or ""),
+                        dimension_scores=summary.get("dimension_scores") or {},
+                        report_status="completed",
+                        generated_at=now,
+                    ))
+
+                resources = summary.get("recommended_resources") or []
+                if isinstance(resources, list) and resources:
+                    await s.execute(delete(RecommendedResource).where(RecommendedResource.session_id == sid))
+                    for idx, res in enumerate(resources[:10]):
+                        if not isinstance(res, dict) or not res.get("url"):
+                            continue
+                        s.add(RecommendedResource(
+                            id=uuid.uuid4(),
+                            session_id=sid,
+                            title=str(res.get("title") or "Resource")[:500],
+                            description=str(res.get("description") or ""),
+                            resource_url=str(res.get("url")),
+                            resource_type=str(res.get("resource_type") or "article")[:50],
+                            reason=str(res.get("reasoning") or ""),
+                            priority=idx,
+                        ))
+                await s.commit()
+            return True
+        except Exception as exc:
+            logger.debug(f"Normalized report persist skipped: {type(exc).__name__}: {exc}")
+            return False
 
     # ── Speech tasks ──────────────────────────────────────────────────────
 

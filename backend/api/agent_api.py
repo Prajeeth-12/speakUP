@@ -217,6 +217,13 @@ def create_agent_api(app):
                 role=role_name,
             )
 
+            # Persist into normalized interview_reports & recommended_resources tables
+            try:
+                from backend.database.db_manager import DatabaseManager
+                await DatabaseManager().persist_report_normalized(session_manager.session_id, summary)
+            except Exception as norm_err:
+                logger.debug(f"Normalized report persist skipped: {norm_err}")
+
             # Sync claim_audit verdicts back into resume_claim_items so /profile updates live
             claim_audit = summary.get("claim_audit") or []
             from sqlalchemy import text
@@ -283,7 +290,7 @@ def create_agent_api(app):
 
         except Exception as e:
             logger.exception(f"Error creating session: {e}")
-            raise HTTPException(status_code=500, detail=f"Failed to create session: {e}")
+            raise HTTPException(status_code=500, detail="Failed to create interview session. Please try again.")
 
     @router.post("/start", response_model=AgentResponse)
     async def start_interview(
@@ -299,8 +306,12 @@ def create_agent_api(app):
         user_email = current_user["email"] if current_user else "anonymous"
         logger.info(f"Configuring session {session_manager.session_id} for user: {user_email} with: {start_request.dict()}")
         try:
-            # Create new SessionConfig from request
-            new_config = SessionConfig(**start_request.dict(exclude_unset=True))
+            # Create new SessionConfig from request & scale question count to interview duration
+            req_data = start_request.dict(exclude_unset=True)
+            if "interview_duration_minutes" in req_data and "target_question_count" not in req_data:
+                dur = int(req_data["interview_duration_minutes"] or 15)
+                req_data["target_question_count"] = max(4, min(18, round(dur * 0.65)))
+            new_config = SessionConfig(**req_data)
 
             # Update the session manager's config
             session_manager.session_config = new_config
@@ -346,7 +357,7 @@ def create_agent_api(app):
 
         except Exception as e:
             logger.exception(f"Error configuring session: {e}")
-            raise HTTPException(status_code=500, detail=f"Failed to configure session: {e}")
+            raise HTTPException(status_code=500, detail="Failed to start interview session. Please try again.")
 
     @router.post("/message", response_model=AgentResponse)
     async def post_message(
@@ -362,17 +373,46 @@ def create_agent_api(app):
         user_email = current_user["email"] if current_user else "anonymous"
         logger.info(f"Session {session_manager.session_id} received message from {user_email}: '{user_input.message[:50]}...'")
         try:
+            import time as _time
+            t0 = _time.perf_counter()
             interviewer_response_dict = session_manager.process_message(message=user_input.message)
-            logger.info(f"Session {session_manager.session_id} generated response")
+            llm_ms = int((_time.perf_counter() - t0) * 1000)
+            try:
+                from backend.api.speech_api import record_turn_latency
+                record_turn_latency(llm_ms, llm_ms)
+            except Exception:
+                pass
+            logger.info(f"Session {session_manager.session_id} generated response in {llm_ms}ms")
             
-            # FIXED: Make database save non-blocking to improve response time
+            # Non-blocking session save + incremental normalized 3NF turn persistence
             asyncio.create_task(_save_session_async(session_registry, session_manager.session_id, "message"))
+            try:
+                hist = getattr(session_manager, "conversation_history", []) or []
+                prev_q = ""
+                for m in reversed(hist[:-2]):
+                    if m.get("role") == "assistant" and m.get("content"):
+                        prev_q = str(m["content"])
+                        break
+                fb_log = getattr(session_manager, "per_turn_coaching_feedback_log", []) or []
+                latest_fb = str(fb_log[-1].get("feedback", "")) if fb_log else None
+                seq_num = sum(1 for m in hist if m.get("role") == "user")
+                asyncio.create_task(
+                    session_registry.db_manager.persist_turn_normalized(
+                        session_manager.session_id,
+                        seq_num,
+                        prev_q or str(interviewer_response_dict.get("content", "")),
+                        user_input.message,
+                        latest_fb,
+                    )
+                )
+            except Exception:
+                pass
             
             return interviewer_response_dict
 
         except Exception as e:
             logger.exception(f"Error processing message in session {session_manager.session_id}: {e}")
-            raise HTTPException(status_code=500, detail=f"Error processing message: {e}")
+            raise HTTPException(status_code=500, detail="Failed to process interview message. Please try again.")
 
     @router.post("/end", response_model=EndResponse)
     async def end_interview(
@@ -418,7 +458,7 @@ def create_agent_api(app):
 
         except Exception as e:
             logger.exception(f"Error ending session {session_manager.session_id}: {e}")
-            raise HTTPException(status_code=500, detail=f"Error ending session: {e}")
+            raise HTTPException(status_code=500, detail="Failed to end interview session. Please try again.")
 
     @router.get("/final-summary-status", response_model=FinalSummaryStatusResponse)
     async def get_final_summary_status(
