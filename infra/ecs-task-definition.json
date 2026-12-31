@@ -21,6 +21,10 @@
         { "name": "ENVIRONMENT", "value": "production" },
         { "name": "PORT", "value": "8000" },
         { "name": "COACH_LLM_PROVIDER", "value": "groq" },
+        { "name": "INTERVIEWER_LLM_PROVIDER", "value": "gemini" },
+        { "name": "GOOGLE_MODEL_NAME", "value": "gemini-3.1-flash-lite" },
+        { "name": "GOOGLE_FALLBACK_MODEL", "value": "gemini-flash-lite-latest" },
+        { "name": "INTERVIEWER_GROQ_MODEL", "value": "llama-3.3-70b-versatile" },
         { "name": "GROQ_BASE_URL", "value": "https://api.groq.com/openai/v1" },
         { "name": "GROQ_MODEL", "value": "openai/gpt-oss-120b" },
         { "name": "DEEPGRAM_VOICE", "value": "aura-2-asteria-en" }
@@ -41,6 +45,10 @@
         {
           "name": "DEEPGRAM_API_KEY",
           "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<AWS_ACCOUNT_ID>:secret:speakup/prod:DEEPGRAM_API_KEY::"
+        },
+        {
+          "name": "GOOGLE_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:<AWS_REGION>:<AWS_ACCOUNT_ID>:secret:speakup/prod:GOOGLE_API_KEY::"
         },
         {
           "name": "GROQ_API_KEY",

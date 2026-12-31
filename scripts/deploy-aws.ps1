@@ -23,6 +23,7 @@ param(
     [string]$S3Bucket = "",
     [string]$CloudFrontDistributionId = "",
     [string]$ApiBaseUrl = "",
+    [string]$AwsProfile = "",
     [switch]$SkipBackend,
     [switch]$SkipFrontend
 )
@@ -54,26 +55,31 @@ if (-not $SkipBackend) {
 }
 
 if (-not $SkipFrontend) {
-    if (-not $S3Bucket -or -not $ApiBaseUrl) {
-        Write-Host "`nSkipping frontend deploy (pass -S3Bucket and -ApiBaseUrl to deploy SPA)." -ForegroundColor DarkYellow
+    if (-not $S3Bucket) {
+        Write-Host "`nSkipping frontend deploy (pass -S3Bucket to deploy SPA)." -ForegroundColor DarkYellow
     } else {
-        Write-Host "`n[Frontend] Building Vite SPA with VITE_API_BASE_URL=$ApiBaseUrl..." -ForegroundColor Yellow
+        $effectiveLabel = if ($ApiBaseUrl) { $ApiBaseUrl } else { "(same-origin)" }
+        Write-Host "`n[Frontend] Building Vite SPA with VITE_API_BASE_URL=$effectiveLabel..." -ForegroundColor Yellow
         Push-Location (Join-Path $RepoRoot "frontend")
         try {
             $env:VITE_API_BASE_URL = $ApiBaseUrl
+            $env:VITE_API_WS_URL = ""
             npm run build
             if ($LASTEXITCODE -ne 0) { throw "Frontend build failed" }
         } finally {
             Pop-Location
         }
 
+        $profileArgs = @()
+        if ($AwsProfile) { $profileArgs = @("--profile", $AwsProfile) }
+
         Write-Host "[Frontend] Syncing dist/ to s3://$S3Bucket ..." -ForegroundColor Yellow
-        aws s3 sync (Join-Path $RepoRoot "frontend\dist") "s3://$S3Bucket" --delete --cache-control "public,max-age=31536000,immutable" --exclude "index.html"
-        aws s3 cp (Join-Path $RepoRoot "frontend\dist\index.html") "s3://$S3Bucket/index.html" --cache-control "no-cache,no-store,must-revalidate"
+        aws s3 sync (Join-Path $RepoRoot "frontend\dist") "s3://$S3Bucket" --delete --cache-control "public,max-age=31536000,immutable" --exclude "index.html" @profileArgs
+        aws s3 cp (Join-Path $RepoRoot "frontend\dist\index.html") "s3://$S3Bucket/index.html" --cache-control "no-cache,no-store,must-revalidate" @profileArgs
 
         if ($CloudFrontDistributionId) {
             Write-Host "[Frontend] Invalidating CloudFront distribution $CloudFrontDistributionId ..." -ForegroundColor Yellow
-            aws cloudfront create-invalidation --distribution-id $CloudFrontDistributionId --paths "/*" | Out-Null
+            aws cloudfront create-invalidation --distribution-id $CloudFrontDistributionId --paths "/*" @profileArgs | Out-Null
         }
         Write-Host "Frontend deployed cleanly." -ForegroundColor Green
     }
